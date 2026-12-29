@@ -1069,6 +1069,7 @@ pub(crate) fn draw_rows(
                 rect.right(),
                 &span.text,
                 &style,
+                span.link.as_deref(),
             );
             if x >= rect.right() {
                 break;

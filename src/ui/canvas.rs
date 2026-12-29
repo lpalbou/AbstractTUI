@@ -33,8 +33,8 @@ pub trait StyledCanvas: Canvas {
     /// Mint a hyperlink id for `uri` in the target surface's link
     /// table, for [`Style::link`](crate::render::Style::link).
     ///
-    /// `0` means "this canvas carries no links" — the default, and
-    /// what a plain buffer returns. Text printed with a `0` link is
+    /// `0` means "this canvas carries no links" — the default for
+    /// canvases without a table. Text printed with a `0` link is
     /// ordinary text, so a caller never has to branch: register,
     /// attach, print. Whether the TERMINAL renders it as clickable is
     /// a capability question (`Capabilities::hyperlinks`), and a
@@ -201,6 +201,14 @@ pub struct BufferCanvas {
     size: Size,
     cells: Vec<(char, Rgba, Rgba)>,
     attrs: Vec<crate::render::Attrs>,
+    /// Hyperlink URI table, same shape as a surface's: cell id N
+    /// resolves to `links[N-1]`, 0 = no link (backlog 1210 — the test
+    /// double exposes the table so widget tests can assert links
+    /// without compositing into a real surface).
+    links: Vec<Box<str>>,
+    /// Per-cell link ids recorded by styled writes (parallel grid, like
+    /// `attrs`).
+    link_grid: Vec<u16>,
 }
 
 impl BufferCanvas {
@@ -210,6 +218,8 @@ impl BufferCanvas {
             size,
             cells: vec![(' ', Rgba::WHITE, Rgba::TRANSPARENT); n],
             attrs: vec![crate::render::Attrs::NONE; n],
+            links: Vec::new(),
+            link_grid: vec![0; n],
         }
     }
 
@@ -228,6 +238,31 @@ impl BufferCanvas {
             return crate::render::Attrs::NONE;
         }
         self.attrs[(p.y * self.size.w + p.x) as usize]
+    }
+
+    /// Link id recorded by styled writes at `p` (`0` = no link / out of
+    /// bounds), the test-double twin of `Cell::link`. Resolve it with
+    /// [`BufferCanvas::link_uri`].
+    pub fn link_at(&self, p: Point) -> u16 {
+        if p.x < 0 || p.y < 0 || p.x >= self.size.w || p.y >= self.size.h {
+            return 0;
+        }
+        self.link_grid[(p.y * self.size.w + p.x) as usize]
+    }
+
+    /// Resolves a link id back to its URI (0 = no link = `None`) —
+    /// the same contract as `Surface::link_uri`.
+    pub fn link_uri(&self, id: u16) -> Option<&str> {
+        if id == 0 {
+            None
+        } else {
+            self.links.get(id as usize - 1).map(|u| &**u)
+        }
+    }
+
+    /// Registered URIs (dedup'd) — the dedup assertion's one number.
+    pub fn link_count(&self) -> usize {
+        self.links.len()
     }
 
     /// Row text (chars only) — handy for golden-string assertions.
@@ -254,10 +289,26 @@ impl Canvas for BufferCanvas {
         let bg = if bg.is_transparent() { prev.2 } else { bg };
         self.cells[idx] = (ch, fg, bg);
         self.attrs[idx] = crate::render::Attrs::NONE; // fresh plain write
+        self.link_grid[idx] = 0; // plain writes carry no link
     }
 }
 
 impl StyledCanvas for BufferCanvas {
+    /// A REAL link table, same contract as `Surface::register_link`
+    /// (dedup by URI, id = index + 1, 0 past the u16 id space), so
+    /// headless widget tests exercise the registration door instead of
+    /// the no-table default.
+    fn register_link(&mut self, uri: &str) -> u16 {
+        if let Some(i) = self.links.iter().position(|u| &**u == uri) {
+            return (i + 1) as u16;
+        }
+        if self.links.len() >= u16::MAX as usize {
+            return 0;
+        }
+        self.links.push(uri.into());
+        self.links.len() as u16
+    }
+
     /// The real composite, so headless tests see what a surface would.
     fn tint(&mut self, p: Point, color: Rgba) {
         if color.is_transparent() || p.x < 0 || p.y < 0 || p.x >= self.size.w || p.y >= self.size.h
@@ -282,13 +333,17 @@ impl StyledCanvas for BufferCanvas {
             style.bg.unwrap_or(Rgba::TRANSPARENT),
         );
         // Record the attr patch over the written span so tests can assert
-        // BOLD/REVERSE/UNDERLINE placement.
+        // BOLD/REVERSE/UNDERLINE placement; the link id rides the same
+        // walk (styled writes always overwrite it — `Style::apply`'s
+        // stale-link rule).
         let attrs = crate::render::Attrs::NONE
             .without(style.remove)
             .with(style.add);
         for x in p.x..p.x + advanced {
             if x >= 0 && x < self.size.w && p.y >= 0 && p.y < self.size.h {
-                self.attrs[(p.y * self.size.w + x) as usize] = attrs;
+                let idx = (p.y * self.size.w + x) as usize;
+                self.attrs[idx] = attrs;
+                self.link_grid[idx] = style.link;
             }
         }
         advanced

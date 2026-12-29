@@ -352,6 +352,7 @@ impl CodeView {
                             rect.right(),
                             &span.text,
                             &span.style,
+                            span.link.as_deref(),
                         );
                         if x >= rect.right() {
                             break;

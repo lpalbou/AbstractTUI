@@ -151,7 +151,15 @@ pub(crate) fn draw_rich_lines<'a>(
             } else {
                 span.style
             };
-            x += print_span_clipped(canvas, x, y, rect.right(), &span.text, &style);
+            x += print_span_clipped(
+                canvas,
+                x,
+                y,
+                rect.right(),
+                &span.text,
+                &style,
+                span.link.as_deref(),
+            );
             if x >= rect.right() {
                 break;
             }
@@ -165,6 +173,15 @@ pub(crate) fn draw_rich_lines<'a>(
 /// otherwise overwrite the neighbor's cells (live finding: a long code
 /// line ate its block's right border). Char-per-cell truncation matches
 /// the ui `Canvas::print` v1 width model.
+///
+/// `link` is the span's hyperlink URI, carried through the widget draw
+/// path (backlog 1210): a `Some` registers in the target canvas's link
+/// table — once per span draw, dedup'd there (many spans, one entry) —
+/// and the minted id stamps the style, so widget-drawn markdown/rich
+/// links reach the presenter's OSC-8 emission exactly like
+/// surface-level `RichText::draw`. Id 0 (a canvas without a table, or
+/// a table at its cap) prints plain text — the same labeled
+/// degradation as `Surface::register_link`.
 pub(crate) fn print_span_clipped(
     canvas: &mut dyn StyledCanvas,
     x: i32,
@@ -172,18 +189,28 @@ pub(crate) fn print_span_clipped(
     right: i32,
     text: &str,
     style: &crate::render::Style,
+    link: Option<&str>,
 ) -> i32 {
     let avail = right - x;
     if avail <= 0 {
         return 0;
     }
+    let style = match link {
+        Some(uri) => style.link(canvas.register_link(uri)),
+        None => *style,
+    };
     let fits = text.chars().count() as i32 <= avail;
     if fits {
-        return canvas.print_styled(Point::new(x, y), text, style);
+        return canvas.print_styled(Point::new(x, y), text, &style);
     }
     let clipped: String = text.chars().take(avail as usize).collect();
-    canvas.print_styled(Point::new(x, y), &clipped, style)
+    canvas.print_styled(Point::new(x, y), &clipped, &style)
 }
+
+// Hyperlink tests (1210/0165), split for the file-size discipline.
+#[cfg(test)]
+#[path = "richtext_link_tests.rs"]
+mod link_tests;
 
 #[cfg(test)]
 mod tests {
