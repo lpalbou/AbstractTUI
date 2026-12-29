@@ -9,11 +9,11 @@
 //! pane to its floor and back). Floors keep every pane usable; a
 //! terminal resize re-clamps from the solved rect.
 //!
-//! Both split positions are app-owned `Signal<i32>`s created OUTSIDE
-//! the themed rebuild: press `t` and every pane restyles while both
-//! boundaries stay exactly where you put them — the state an app would
-//! save/restore is those two integers. The footer reads one of them
-//! live. Panes are engine-highlighted (`focus_within_signal` +
+//! Both split positions are app-owned `Signal<Option<i32>>`s created
+//! OUTSIDE the themed rebuild: press `t` and every pane restyles while
+//! both boundaries stay exactly where you put them — the state an app
+//! would save/restore is those two integers (`None` = unset, the split
+//! takes half and backfills). The footer reads one of them live. Panes are engine-highlighted (`focus_within_signal` +
 //! `focused_border`) and CLICK-TO-FOCUS: press anywhere in a pane to
 //! select it.
 //!
@@ -42,9 +42,9 @@ fn main() -> abstracttui::base::Result<()> {
         let theme = use_theme(cx);
         // Split positions: app-owned, OUTSIDE the theme rebuild — they
         // persist across `t`, and they are what an app would persist.
-        // Cells of the FIRST pane; negative = unset (take half).
-        let split_main = cx.signal(30);
-        let split_right = cx.signal(-1);
+        // Cells of the FIRST pane; None = unset (take half, backfill).
+        let split_main = cx.signal(Some(30));
+        let split_right = cx.signal(None);
         // One containment signal per pane — the ENGINE writes them.
         let sel_sessions = cx.signal(false);
         let sel_notes = cx.signal(false);
@@ -137,7 +137,7 @@ fn main() -> abstracttui::base::Result<()> {
                 // 100-col demo size — every hint stays visible.
                 text(format!(
                     "sessions {} cells · drag dividers · tab cycles · arrows resize · enter collapse · t theme · q quit",
-                    split_main.get().max(0)
+                    split_main.get().unwrap_or(0)
                 ))
             }))
             .build()

@@ -428,6 +428,23 @@ impl EventCtx {
         self.damage_all = true;
     }
 
+    /// Targeted [`EventCtx::request_repaint`]: damage only `rect`
+    /// (layer-local, like every rect in this context) instead of the
+    /// whole viewport. The rect goes into the same damage store the
+    /// focus-within flips use (`TreeCore::damage_rect`), so a handler
+    /// recoloring its own strip pays for that strip and nothing else —
+    /// pair it with [`EventCtx::current_rect`] /
+    /// [`EventCtx::target_rect`]. Applied immediately through the
+    /// tree handle (target-only deliveries — MouseEnter/MouseLeave,
+    /// FocusIn/FocusOut — have no post-dispatch command application),
+    /// which also schedules a frame.
+    pub fn request_repaint_rect(&mut self, rect: crate::base::Rect) {
+        if let Some(tree) = self.tree.upgrade() {
+            tree.borrow_mut().damage_rect(rect);
+            crate::reactive::request_frame();
+        }
+    }
+
     /// The hyperlink URI under this mouse event's pointer, if any —
     /// the engine-resolved link hit (backlog 0165; the same geometry
     /// the span walk records when it mints OSC-8 ids, so it works on
