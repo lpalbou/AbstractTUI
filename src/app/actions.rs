@@ -135,21 +135,20 @@ impl Actions {
         // palette that lists actions must not hit a RefCell collision.
         let taken = {
             let mut reg = self.inner.borrow_mut();
-            reg.entries.iter().position(|e| e.name == name).map(|i| {
-                (
-                    i,
-                    std::mem::replace(&mut reg.entries[i].run, Box::new(|| {})),
-                )
-            })
+            reg.entries
+                .iter_mut()
+                .find(|e| e.name == name)
+                .map(|e| std::mem::replace(&mut e.run, Box::new(|| {})))
         };
-        let Some((i, mut run)) = taken else {
+        let Some(mut run) = taken else {
             return false;
         };
         run();
         let mut reg = self.inner.borrow_mut();
         // The action may have unregistered itself (or others) while
-        // running; only put the callback back where it still belongs.
-        if let Some(e) = reg.entries.get_mut(i) {
+        // running, which shifts indices: the callback goes back by NAME,
+        // or not at all.
+        if let Some(e) = reg.entries.iter_mut().find(|e| e.name == name) {
             e.run = run;
         }
         true
@@ -261,5 +260,20 @@ mod tests {
         }));
         assert!(actions.run("palette.open"));
         assert_eq!(observed.get(), 1);
+    }
+
+    #[test]
+    fn an_action_removing_itself_leaves_its_neighbours_intact() {
+        let actions = Actions::new();
+        let hits: Rc<Cell<u32>> = Rc::new(Cell::new(0));
+        let inner = actions.clone();
+        assert!(actions.register("once", None, move || {
+            inner.unregister("once");
+        }));
+        let h = hits.clone();
+        assert!(actions.register("next", None, move || h.set(h.get() + 1)));
+        assert!(actions.run("once"));
+        assert!(actions.run("next"));
+        assert_eq!(hits.get(), 1, "the neighbour kept its own callback");
     }
 }

@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-29
+
+The professional-app layer: a command palette over the actions registry,
+menu chrome that is visible in every theme, pointer-following popups on
+real terminals, and gradient text ink. The extension crates move to
+0.12.0 for the new engine floor, with no API change.
+
 ### Added
 
 - **`app::CommandPalette`** — the searchable list the `Actions` registry
@@ -29,14 +36,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **`BigTextStyle` is no longer `Copy`** (it can carry gradient stops);
-  add `.clone()` where one style is reused. Code that builds a
-  `BigTextStyle` or `TokenSet` with every field spelled out needs the new
-  field, and a strict `theme::register` of a hand-assembled `TokenSet`
-  also audits `border_raised`. Themes made with `Palette::derive` get it
-  for free.
+- **`BigTextStyle` stays `Copy` with a gradient set**:
+  `ink_gradient(&GradientSpec)` holds the stops inline
+  (`gfx::bigtext::InlineGradient`, up to 8 stops; longer specs are
+  resampled to 8 evenly spaced stops). Code that builds a `BigTextStyle`
+  or `TokenSet` with every field spelled out needs the new field, and a
+  strict `theme::register` of a hand-assembled `TokenSet` also audits
+  `border_raised`. Themes made with `Palette::derive` get it for free.
 - Option labels too long for their popup end in an ellipsis inside the
-  row instead of running over its edge.
+  row instead of running over its edge — and a chord hint keeps its
+  right-aligned seat: the label yields, never the shortcut.
 
 ### Fixed
 
@@ -54,6 +63,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   signals are freed.
 - Hovering a row in a scrolled popup list no longer scrolls the list
   under the pointer.
+- An action that unregisters itself (or others) while running no longer
+  puts its callback back into a neighbour's slot: `Actions::run` restores
+  the callback by name, or not at all.
+- Resuming from a job-control suspend (the app's Ctrl+Z) re-arms
+  pointer-motion reporting for a popup that is still open, even when the
+  app had handed the pointer to the terminal before the stop.
 
 ## [0.12.0] - 2026-12-29
 

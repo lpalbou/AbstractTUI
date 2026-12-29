@@ -531,7 +531,7 @@ pub enum Sampling {
 /// `BigTextStyle::new(scale, mode)` takes the defaults ([`Regular`](GlyphWeight::Regular),
 /// [`AreaAverage`](Sampling::AreaAverage)); the builders change one axis
 /// each.
-#[derive(Clone, Debug)]
+#[derive(Clone, Copy, Debug)]
 pub struct BigTextStyle {
     /// Cells per character.
     pub scale: GlyphScale,
@@ -542,8 +542,9 @@ pub struct BigTextStyle {
     /// How source pixels reduce to subpixels.
     pub sampling: Sampling,
     /// A gradient ramped through the letters, cell by cell, in place of
-    /// the flat ink ([`ink_gradient`](BigTextStyle::ink_gradient)).
-    pub ink_gradient: Option<GradientSpec>,
+    /// the flat ink ([`ink_gradient`](BigTextStyle::ink_gradient)) —
+    /// held inline so the style stays `Copy`.
+    pub ink_gradient: Option<InlineGradient>,
 }
 
 impl BigTextStyle {
@@ -575,9 +576,9 @@ impl BigTextStyle {
     /// can recolor a headline and never change how it reads. The ground
     /// is untouched. [`rasterize_with`] ignores it (that bitmap is
     /// one-bit by contract).
-    pub fn ink_gradient(self, spec: GradientSpec) -> BigTextStyle {
+    pub fn ink_gradient(self, spec: &GradientSpec) -> BigTextStyle {
         BigTextStyle {
-            ink_gradient: Some(spec),
+            ink_gradient: Some(InlineGradient::from(spec)),
             ..self
         }
     }
@@ -1108,14 +1109,15 @@ pub fn render_with(
     let bmp = rasterize_with(text, style, ink, ground)?;
     let size = measure(text, style.scale).ok_or(BigTextError::EmptyScale(style.scale))?;
     let mut grid = mosaic::render(&bmp, size.w.max(0) as u32, size.h.max(0) as u32, style.mode);
-    if let Some(spec) = &style.ink_gradient {
-        ink::apply(&mut grid, spec, ink);
+    if let Some(inline) = &style.ink_gradient {
+        ink::apply(&mut grid, &inline.spec(), ink);
     }
     Ok(grid)
 }
 
 #[path = "bigtext_ink.rs"]
 mod ink;
+pub use ink::InlineGradient;
 
 /// Fraction of a source box that must be ink before the subpixel is
 /// set. Below ~0.25 stems bloat and counters close up; above ~0.4 thin

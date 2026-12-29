@@ -3,7 +3,79 @@
 
 use crate::base::{Point, Rect, Rgba};
 use crate::gfx::mosaic::MosaicGrid;
-use crate::render::paint::{GradientSpec, InkRamp};
+use crate::render::paint::{GradientKind, GradientSpec, InkRamp};
+
+/// A [`GradientSpec`] held inline, so a
+/// [`BigTextStyle`](super::BigTextStyle) carrying one stays `Copy` and
+/// one base style can be varied freely.
+///
+/// Keeps up to [`MAX_STOPS`](InlineGradient::MAX_STOPS) stops; a spec
+/// with more is resampled to that many evenly spaced stops — the same
+/// sweep of color, with detail finer than a seventh of it smoothed out.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct InlineGradient {
+    /// Only the first `len` entries are meaningful.
+    stops: [(f32, Rgba); InlineGradient::MAX_STOPS],
+    len: usize,
+    kind: GradientKind,
+    dither: bool,
+}
+
+impl InlineGradient {
+    /// Stops kept without resampling.
+    pub const MAX_STOPS: usize = 8;
+
+    pub(super) fn spec(&self) -> GradientSpec {
+        GradientSpec {
+            stops: self.stops[..self.len].to_vec(),
+            kind: self.kind,
+            dither: self.dither,
+        }
+    }
+}
+
+impl From<&GradientSpec> for InlineGradient {
+    fn from(spec: &GradientSpec) -> InlineGradient {
+        let mut stops = [(0.0, Rgba::TRANSPARENT); InlineGradient::MAX_STOPS];
+        let len = spec.stops.len().min(InlineGradient::MAX_STOPS);
+        if spec.stops.len() <= InlineGradient::MAX_STOPS {
+            stops[..len].copy_from_slice(&spec.stops);
+        } else {
+            // Resample: sorted stops, the engine's one sRGB lerp between
+            // neighbours (ends clamp), at MAX_STOPS even positions.
+            let mut sorted = spec.stops.clone();
+            sorted.sort_by(|a, b| a.0.total_cmp(&b.0));
+            for (i, stop) in stops.iter_mut().enumerate() {
+                let t = i as f32 / (InlineGradient::MAX_STOPS - 1) as f32;
+                *stop = (t, at(&sorted, t));
+            }
+        }
+        InlineGradient {
+            stops,
+            len,
+            kind: spec.kind,
+            dither: spec.dither,
+        }
+    }
+}
+
+/// Color at `t` through sorted stops: clamp past the ends, lerp inside.
+fn at(sorted: &[(f32, Rgba)], t: f32) -> Rgba {
+    let Some(first) = sorted.first() else {
+        return Rgba::TRANSPARENT;
+    };
+    if t <= first.0 {
+        return first.1;
+    }
+    for pair in sorted.windows(2) {
+        let (lo, hi) = (pair[0], pair[1]);
+        if t <= hi.0 {
+            let span = (hi.0 - lo.0).max(f32::EPSILON);
+            return lo.1.lerp(hi.1, (t - lo.0) / span);
+        }
+    }
+    sorted.last().map(|s| s.1).unwrap_or(Rgba::TRANSPARENT)
+}
 
 /// Swap the flat `ink` for the ramp's color, cell by cell.
 ///
@@ -55,7 +127,7 @@ mod tests {
         ] {
             let flat_style = BigTextStyle::new(GlyphScale::FLOOR, mode);
             let flat = render_with("HOH", &flat_style, INK, GROUND).unwrap();
-            let style = flat_style.ink_gradient(spec.clone());
+            let style = flat_style.ink_gradient(&spec);
             let ramped = render_with("HOH", &style, INK, GROUND).unwrap();
             let cols = flat.cols();
             let (mut first, mut last) = (None, None);
@@ -77,5 +149,31 @@ mod tests {
             assert_eq!(first, Some(DARK), "{mode:?}");
             assert_eq!(last, Some(BRIGHT), "{mode:?}");
         }
+    }
+    /// The style stays `Copy` with a gradient set (delete
+    /// `InlineGradient` in favour of `GradientSpec` and this stops
+    /// compiling), and a spec with more than MAX_STOPS stops keeps its
+    /// exact end colors through the resample.
+    #[test]
+    fn style_stays_copy_and_long_specs_keep_their_ends() {
+        fn consumes(_: BigTextStyle) {}
+        let spec = GradientSpec::linear(0.0, vec![(0.0, DARK), (1.0, BRIGHT)]).without_dither();
+        let style = BigTextStyle::new(GlyphScale::FLOOR, MosaicMode::HalfBlock).ink_gradient(&spec);
+        consumes(style);
+        consumes(style); // Copy: the first call did not move it.
+
+        let many: Vec<(f32, Rgba)> = (0..12)
+            .map(|i| (i as f32 / 11.0, Rgba::rgb((i * 20) as u8, 0, 0)))
+            .collect();
+        let long = GradientSpec::linear(0.0, many).without_dither();
+        let inline = crate::gfx::bigtext::InlineGradient::from(&long);
+        let resampled = inline.spec();
+        assert_eq!(resampled.stops.len(), 8, "resampled to MAX_STOPS");
+        assert_eq!(resampled.stops[0].1, Rgba::rgb(0, 0, 0), "first stop kept");
+        assert_eq!(
+            resampled.stops[7].1,
+            Rgba::rgb(220, 0, 0),
+            "last stop kept"
+        );
     }
 }

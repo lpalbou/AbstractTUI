@@ -198,7 +198,7 @@ fn headline_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) {
     let spec = GradientSpec::linear(0.0, vec![(0.0, t.warn), (0.45, t.accent), (1.0, t.info)]);
     let (ink, ground) = (t.text, t.bg);
     let scale = GlyphScale::FLOOR;
-    let style = BigTextStyle::new(scale, MosaicMode::Sextant).ink_gradient(spec.clone());
+    let style = BigTextStyle::new(scale, MosaicMode::Sextant).ink_gradient(&spec);
     let size = bigtext::measure(TITLE, scale).expect("a scale with cells");
     let x = (viewport.w - size.w).max(0) / 2;
     let bounds = Rect::new(x, 1, size.w, size.h + 2);

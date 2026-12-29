@@ -858,8 +858,8 @@ fn each_mode_gets_the_subpixel_density_it_advertises() {
 #[test]
 fn area_averaging_keeps_letters_further_apart_than_point_sampling() {
     let base = BigTextStyle::new(GlyphScale::FLOOR, MosaicMode::Braille);
-    let area = closest_pair_with(&base.clone().sampling(Sampling::AreaAverage));
-    let near = closest_pair_with(&base.clone().sampling(Sampling::Nearest));
+    let area = closest_pair_with(&base.sampling(Sampling::AreaAverage));
+    let near = closest_pair_with(&base.sampling(Sampling::Nearest));
     assert!(
         area > near,
         "area averaging ({area}) no longer beats nearest ({near}) at the floor, \
@@ -877,8 +877,8 @@ fn area_averaging_keeps_letters_further_apart_than_point_sampling() {
 #[test]
 fn synthetic_bold_raises_pairwise_distinctness_at_3x3_and_is_neutral_from_four_rows() {
     let tight = BigTextStyle::new(GlyphScale::TIGHT, MosaicMode::Braille);
-    let regular = closest_pair_with(&tight.clone().weight(GlyphWeight::Regular));
-    let bold = closest_pair_with(&tight.clone().weight(GlyphWeight::Bold));
+    let regular = closest_pair_with(&tight.weight(GlyphWeight::Regular));
+    let bold = closest_pair_with(&tight.weight(GlyphWeight::Bold));
     assert!(
         bold > regular,
         "bold ({bold}) no longer exceeds regular ({regular}) at 3x3 — the figure \
@@ -887,8 +887,8 @@ fn synthetic_bold_raises_pairwise_distinctness_at_3x3_and_is_neutral_from_four_r
 
     let roomy = BigTextStyle::new(GlyphScale { cols: 4, rows: 4 }, MosaicMode::Braille);
     assert_eq!(
-        closest_pair_with(&roomy.clone().weight(GlyphWeight::Bold)),
-        closest_pair_with(&roomy.clone().weight(GlyphWeight::Regular)),
+        closest_pair_with(&roomy.weight(GlyphWeight::Bold)),
+        closest_pair_with(&roomy.weight(GlyphWeight::Regular)),
         "the docs say bold changes nothing at four rows and above"
     );
 }
@@ -899,7 +899,7 @@ fn synthetic_bold_raises_pairwise_distinctness_at_3x3_and_is_neutral_from_four_r
 fn the_bold_weight_adds_ink_rather_than_moving_it() {
     let style = BigTextStyle::new(GlyphScale { cols: 6, rows: 4 }, MosaicMode::Braille);
     let ink_of = |f| {
-        let bmp = rasterize_with("E", &style.clone().weight(f), INK, GROUND).expect("rasterize");
+        let bmp = rasterize_with("E", &style.weight(f), INK, GROUND).expect("rasterize");
         (0..bmp.height())
             .flat_map(|y| (0..bmp.width()).map(move |x| (x, y)))
             .filter(|(x, y)| bmp.get(*x, *y) == Some(INK))

@@ -98,7 +98,7 @@ through ordinary reactivity.*
   selection.
 - **26 built-in themes** — catppuccin, rose-pine, tokyo-night, nord, one-dark,
   dracula, monokai, gruvbox, solarized, everforest and the Abstract originals —
-  over 36 semantic design tokens, contrast-audited against WCAG floors, and
+  over 37 semantic design tokens, contrast-audited against WCAG floors, and
   hot-swappable at runtime through one signal. `ThemeSwitcher` is the drop-in
   chrome: a ☾/☼ chip opening a grouped Dark/Light menu with live preview, or a
   one-click dark↔light toggle that remembers your theme per mode. Bring your
@@ -202,22 +202,20 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.11 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.11 — mermaid subset renderer
+cargo add abstracttui-graph      # 0.12 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.12 — mermaid subset renderer
 ```
 
-**What's new in 0.12.0:** workspace chrome and clickable text —
-`SplitPane` gives you resizable docked splits (drag the divider, or
-focus it and nudge with arrows; positions are app-owned signals that
-persist in one line; `cargo run --example splits`); `Tree` is the
-virtualized hierarchy with keyed fold/selection state and lazy children
-(`cargo run --example tree`); and hyperlinks are real now — markdown
-links emit OSC-8 where the terminal supports it, and `on_link` hands
-your app the URI on click on every terminal (`cargo run --example
-links`). Right-click context menus get a dedicated demo (`cargo run
---example menu`), and `Block::shadow` now paints a crisp half-cell
-strip. Fully additive — see the
-[changelog](CHANGELOG.md#0120---2026-12-29).
+**What's new in 0.13.0:** the professional-app layer —
+`app::CommandPalette` puts a fuzzy-filtered, keyboard-first palette
+over the actions registry (`cargo run --example palette`); context
+menus wear a border that is visible in every theme (the new
+`border_raised` token, audited at 3:1 on raised surfaces) and their
+highlight follows the pointer on real terminals (the engine arms
+mouse-motion reporting only while a popup is open); and gradient text
+ink ramps a `GradientSpec` through plain text or a bigtext headline
+(`cargo run --example effects`). See the
+[changelog](CHANGELOG.md#0130---2026-12-29).
 
 ## Run the examples
 

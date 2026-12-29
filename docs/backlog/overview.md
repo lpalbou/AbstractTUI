@@ -33,10 +33,17 @@ zero idle cost — codified with the milestone bands and validation vehicles in
 | State | Count |
 | --- | --- |
 | Planned | 5 |
-| Proposed | 86 |
+| Proposed | 87 |
 | Completed | 80 |
 | Deprecated | 0 |
 | Recurrent | 0 |
+
+(2026-12-29, 0.13.0 palette wave: +1 proposed — app-widgets/0189,
+`Popup::on_dismiss` panics when `AnchorGone` fires after the opener's
+view regenerated and the callback writes the opener's own signals; the
+wave fixed the shutdown route of the same contract and pinned it, the
+regeneration route is filed. Found by the contest's winning worker,
+ranked by the adversarial judge.)
 
 (2026-12-29, 0.12.0 workspace-chrome wave: 3 moved proposed →
 completed — app-kits/0570 Tree, app-widgets/1210 OSC-8 links +

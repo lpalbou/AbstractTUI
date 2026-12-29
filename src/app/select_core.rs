@@ -414,7 +414,21 @@ pub(crate) fn option_rows_matched(t: &TokenSet, rows: OptionRows, matched: Match
                             }
                             // Draw closures clip to damage, not to the
                             // row: an overlong label must end inside it.
-                            let room = (rect.right() - 1 - x).max(0);
+                            // A hint keeps its right-aligned seat — the
+                            // label gives way with an ellipsis, never
+                            // the chord (unless the row is too narrow
+                            // for the chord plus any label at all).
+                            let full = (rect.right() - 1 - x).max(0);
+                            let hint_w = hint
+                                .as_ref()
+                                .map(|h| crate::text::width(h))
+                                .unwrap_or(0);
+                            let reserve = if hint_w > 0 && hint_w + 3 <= full {
+                                hint_w + 2
+                            } else {
+                                0
+                            };
+                            let room = full - reserve;
                             let label = crate::text::truncate_ellipsis(&label, room);
                             canvas.print_styled(Point::new(x, rect.y), &label, &style);
                             if !hits.is_empty() {
@@ -437,10 +451,11 @@ pub(crate) fn option_rows_matched(t: &TokenSet, rows: OptionRows, matched: Match
                                 }
                             }
                             if let Some(hint) = &hint {
-                                let hw = crate::text::width(hint);
-                                let hx = rect.right() - 1 - hw;
-                                // Only when it fits beside the label.
-                                if hx > x + crate::text::width(&label) + 1 {
+                                // The label already yielded `reserve`;
+                                // zero means the row cannot seat the
+                                // chord at all.
+                                if reserve > 0 {
+                                    let hx = rect.right() - 1 - hint_w;
                                     let hint_ink = if disabled {
                                         faint
                                     } else if is_highlight {

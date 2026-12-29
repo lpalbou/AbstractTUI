@@ -116,7 +116,7 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
 
 ## Topics
 
-- [Theming](docs/theming.md): The 36-token semantic model, the 26 built-in themes, runtime
+- [Theming](docs/theming.md): The 37-token semantic model, the 26 built-in themes, runtime
   switching through one signal, theme modes (`ThemeMode`, `themes_by_mode`, the
   remembered-choice `toggle_mode()`) and the drop-in `ThemeSwitcher` chrome control
   (grouped Dark/Light menu with live preview), WCAG-derived contrast floors and the

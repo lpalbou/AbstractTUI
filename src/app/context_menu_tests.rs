@@ -349,3 +349,25 @@ fn border_box_wraps_rows_and_highlight_follows_the_pointer() {
     let first = canvas.cell(Point::new(2, 1)).unwrap();
     assert_ne!(first.2, t.selection_bg, "the bar left the seed row");
 }
+
+/// A long label in a narrow panel yields with an ellipsis; the chord
+/// keeps its right-aligned seat (drop the `reserve` logic in
+/// `option_rows_view` and the hint vanishes — this goes red).
+#[test]
+fn narrow_rows_ellipsize_the_label_and_keep_the_chord() {
+    let r = rig(|cx, overlays| {
+        ContextMenu::new([
+            ContextMenuItem::new("save", "Save the current document to disk").hint("Ctrl+S"),
+        ])
+        .overlays(overlays)
+        .open(cx, Point::new(0, 0))
+        .expect("menu");
+    });
+    let rows = r.popup_rows();
+    let row = rows
+        .iter()
+        .find(|row| row.contains("Save"))
+        .expect("the action row renders");
+    assert!(row.contains("Ctrl+S"), "chord kept its seat: {row:?}");
+    assert!(row.contains('…'), "label yielded with an ellipsis: {row:?}");
+}

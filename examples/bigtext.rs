@@ -521,7 +521,7 @@ fn trap_panel(picks: Picks) -> View {
                     let right = rect.x + 30;
                     let icon = |s: GlyphScale| BigTextStyle {
                         scale: s,
-                        ..style.clone()
+                        ..style
                     };
                     blit(canvas, Point::new(rect.x, rect.y), TRAP, &icon(square));
                     blit(canvas, Point::new(right, rect.y), TRAP, &icon(naive));

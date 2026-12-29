@@ -511,7 +511,7 @@ existing handle without allocating.
 
 ### Deriving tokens from your house colors
 
-You rarely design 36 colors by hand, and you should not reimplement the
+You rarely design 37 colors by hand, and you should not reimplement the
 transform that avoids it. `theme::Palette` is the same seed input the
 built-in table uses — twelve authored colors, as owned strings, because a
 palette read from a config file at runtime is not `&'static` — and

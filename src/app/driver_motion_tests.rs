@@ -210,3 +210,33 @@ fn a_suspended_mouse_stays_suspended_until_the_app_resumes_it() {
     r.turns();
     assert_eq!(r.mode(), MouseMode::ButtonDrag);
 }
+
+/// A job-control suspend hands the terminal back re-entered with its
+/// original options; the resume must also clear a POINTER suspension,
+/// so a menu still open gets its motion back. Drop the
+/// `motion.suspended = false` line in `Driver::suspend` and this goes
+/// red.
+#[test]
+fn job_control_resume_rearms_a_suspended_pointer() {
+    let mut r = rig(RunConfig::default());
+    r.driver
+        .set_mouse_reporting(&mut r.term, false)
+        .expect("suspend the pointer");
+    let ov = r.app.overlays();
+    let (root, ()) = crate::reactive::create_root(|cx| open_menu(&ov, cx, Point::new(1, 1)));
+    r.turns();
+    assert_ne!(r.mode(), MouseMode::AnyMotion, "suspended: no escalation");
+
+    r.driver
+        .suspend(&mut r.app, &mut r.term)
+        .expect("ctrl+z round trip");
+    r.turns();
+    assert_eq!(
+        r.mode(),
+        MouseMode::AnyMotion,
+        "resume re-armed the open menu's motion"
+    );
+    root.dispose();
+    r.turns();
+    assert_eq!(r.mode(), MouseMode::ButtonDrag);
+}
