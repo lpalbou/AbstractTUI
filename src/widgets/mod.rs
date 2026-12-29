@@ -218,7 +218,7 @@ mod lint_tests {
     /// below enforces against the module declarations above; private
     /// SHIPPED siblings — `feed_typeset.rs`, split for file-size
     /// discipline — join the list by hand, they are widget source too.)
-    const SOURCES: [(&str, &str); 62] = [
+    const SOURCES: [(&str, &str); 63] = [
         ("session_card.rs", include_str!("session_card.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("status_bar.rs", include_str!("status_bar.rs")),
@@ -297,9 +297,11 @@ mod lint_tests {
         ("textarea_chips.rs", include_str!("textarea_chips.rs")),
         ("thinking_fold.rs", include_str!("thinking_fold.rs")),
         ("tree.rs", include_str!("tree.rs")),
-        // Tree's model sibling (app-kits 0570): widget source too,
-        // listed by hand like feed_typeset.rs.
+        // Tree's private shipped siblings (model: app-kits 0570; input:
+        // the gesture half): widget source too, listed by hand like
+        // feed_typeset.rs.
         ("tree_model.rs", include_str!("tree_model.rs")),
+        ("tree_input.rs", include_str!("tree_input.rs")),
         ("viewport3d.rs", include_str!("viewport3d.rs")),
     ];
 

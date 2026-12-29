@@ -7,7 +7,7 @@
 //!
 //! OWNER: REACT.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
@@ -66,6 +66,14 @@ impl TreeNode {
     /// the result is cached in the [`TreeState`](super::tree::TreeState)
     /// so collapse/re-expand and data rebuilds never re-run it, and an
     /// already-expanded lazy subtree keeps its fold state.
+    ///
+    /// A loader may write its own `TreeState` (the auto-expand recipe:
+    /// `state.set_expanded("dir/sub", true)` inside `dir`'s loader).
+    /// Such a write is DEFERRED past the running flatten — a
+    /// synchronous write would re-enter the very computation the fold
+    /// set tracks — and lands on the next frame via a zero-delay
+    /// timer; the subtree it opens appears one frame after the one
+    /// that ran the loader.
     pub fn lazy(
         key: impl Into<String>,
         label: impl Into<String>,
@@ -101,6 +109,25 @@ pub(crate) struct StateInner {
     /// Lazy-loaded subtrees, keyed by node key: the cache that makes a
     /// loader run once per key, ever — across folds AND data rebuilds.
     pub(crate) loaded: RefCell<HashMap<String, Vec<TreeNode>>>,
+    /// True while [`TreeState::run_flatten`] runs loaders: state writes
+    /// arriving then (a loader writing its own tree) are deferred —
+    /// written synchronously they would re-enter the computation that
+    /// tracks the fold set (borrow panic / flush re-entry).
+    pub(crate) flattening: Cell<bool>,
+    /// Writes a flatten deferred, in arrival order; a zero-delay timer
+    /// drains them (armed with the first entry).
+    pub(crate) deferred: RefCell<Vec<DeferredWrite>>,
+    /// Count of real flatten passes — the probe that pins the widget's
+    /// flatten memo (a hover crossing must not re-flatten).
+    pub(crate) flattens: Cell<u32>,
+}
+
+/// One [`TreeState`] write that arrived mid-flatten (see
+/// [`StateInner::flattening`]); applied by the drain timer in order.
+pub(crate) enum DeferredWrite {
+    Fold { key: String, expanded: bool },
+    CollapseAll,
+    Select(String),
 }
 
 /// Durable, cloneable tree state — create once on a stable scope, bind
@@ -108,6 +135,34 @@ pub(crate) struct StateInner {
 /// anywhere (the TextAreaState pattern). Everything keyed survives a
 /// rebuild: fold set, selection key, scroll offset, and the
 /// lazy-children cache.
+///
+/// ## Persisting fold + selection
+///
+/// Save [`expanded_keys`](TreeState::expanded_keys) (sorted, so the
+/// saved form is deterministic) and the selection key; restore with
+/// [`set_expanded`](TreeState::set_expanded) in a loop plus
+/// [`select`](TreeState::select):
+///
+/// ```
+/// use abstracttui::reactive::create_root;
+/// use abstracttui::widgets::TreeState;
+///
+/// let (root, ()) = create_root(|cx| {
+///     let state = TreeState::new(cx);
+///     state.set_expanded("src", true);
+///     // Save:
+///     let folds = state.expanded_keys();
+///     let selection = state.selection_key().get_untracked();
+///     // Restore (a later session):
+///     let restored = TreeState::new(cx);
+///     for key in &folds {
+///         restored.set_expanded(key, true);
+///     }
+///     restored.select(selection);
+///     assert!(restored.is_expanded("src"));
+/// });
+/// root.dispose();
+/// ```
 #[derive(Clone)]
 pub struct TreeState {
     pub(crate) inner: Rc<StateInner>,
@@ -122,15 +177,32 @@ impl TreeState {
                 last_idx: cx.signal(0usize),
                 offset: cx.signal(0i32),
                 loaded: RefCell::new(HashMap::new()),
+                flattening: Cell::new(false),
+                deferred: RefCell::new(Vec::new()),
+                flattens: Cell::new(0),
             }),
         }
     }
 
-    /// The fold set signal (tracked reads re-render readers). Writing
-    /// it IS the external-control surface: insert/remove keys and the
-    /// tree refolds; clearing it is "collapse all".
-    pub fn expanded(&self) -> Signal<HashSet<String>> {
+    /// The fold-set signal — crate-internal (the widget's tracked
+    /// read). The PUBLIC surface is `set_expanded`/`collapse_all` to
+    /// write and `is_expanded`/`expanded_keys` to read: exposing
+    /// `Signal<HashSet<String>>` would freeze the concrete collection
+    /// type into the published API.
+    pub(crate) fn expanded(&self) -> Signal<HashSet<String>> {
         self.inner.expanded
+    }
+
+    /// Every expanded key, SORTED (deterministic — the save half of the
+    /// persistence recipe on [`TreeState`]). An untracked peek, like
+    /// [`is_expanded`](TreeState::is_expanded).
+    pub fn expanded_keys(&self) -> Vec<String> {
+        let mut keys: Vec<String> = self
+            .inner
+            .expanded
+            .with_untracked(|s| s.iter().cloned().collect());
+        keys.sort_unstable();
+        keys
     }
 
     /// The selected node's KEY. Writing it moves the selection to that
@@ -144,26 +216,100 @@ impl TreeState {
         self.inner.expanded.with_untracked(|s| s.contains(key))
     }
 
+    /// Expand or collapse one key. Synchronous — except from inside a
+    /// lazy loader (mid-flatten), where it defers one frame (see
+    /// [`TreeNode::lazy`]).
     pub fn set_expanded(&self, key: &str, expanded: bool) {
-        self.inner.expanded.update(|s| {
-            if expanded {
-                s.insert(key.to_string());
-            } else {
-                s.remove(key);
-            }
+        self.write(DeferredWrite::Fold {
+            key: key.to_string(),
+            expanded,
         });
     }
 
     /// One write folds every branch.
     pub fn collapse_all(&self) {
-        self.inner.expanded.update(|s| s.clear());
+        self.write(DeferredWrite::CollapseAll);
     }
 
     /// Select by key (the keyboard/mouse equivalent writes the same
     /// signal; the next build scrolls it into view only via gestures —
     /// a programmatic select does not steal the viewport).
     pub fn select(&self, key: impl Into<String>) {
-        self.inner.selection.set(key.into());
+        self.write(DeferredWrite::Select(key.into()));
+    }
+
+    /// Apply now — or, mid-flatten, queue and arm the drain timer with
+    /// the queue's first entry. A synchronous write from a loader would
+    /// re-enter the computation that tracks these signals: the borrow
+    /// panic / flush re-entry class this seam exists to prevent.
+    fn write(&self, w: DeferredWrite) {
+        if !self.inner.flattening.get() {
+            self.apply(w);
+            return;
+        }
+        let first = {
+            let mut q = self.inner.deferred.borrow_mut();
+            q.push(w);
+            q.len() == 1
+        };
+        if first {
+            let state = self.clone();
+            crate::reactive::after(std::time::Duration::ZERO, move || state.apply_deferred());
+        }
+    }
+
+    fn apply(&self, w: DeferredWrite) {
+        match w {
+            DeferredWrite::Fold { key, expanded } => self.inner.expanded.update(|s| {
+                if expanded {
+                    s.insert(key);
+                } else {
+                    s.remove(&key);
+                }
+            }),
+            DeferredWrite::CollapseAll => self.inner.expanded.update(|s| s.clear()),
+            DeferredWrite::Select(key) => self.inner.selection.set(key),
+        }
+    }
+
+    /// The drain timer's landing: deferred writes applied in arrival
+    /// order, coalesced into one notification wave. A state whose scope
+    /// died in the meantime drops them — "gone" is the right answer for
+    /// a disposed tree.
+    fn apply_deferred(&self) {
+        let writes = std::mem::take(&mut *self.inner.deferred.borrow_mut());
+        if writes.is_empty() || !self.inner.expanded.is_alive() {
+            return;
+        }
+        crate::reactive::batch(|| {
+            for w in writes {
+                self.apply(w);
+            }
+        });
+    }
+
+    /// One REAL flatten pass (the widget's build calls this on a fold
+    /// change; same-set builds reuse the memoized rows instead): takes
+    /// a tracked SNAPSHOT of the fold set — no signal borrow is held
+    /// while loaders run — flags the state as mid-flatten so loader
+    /// writes defer (panic-safe via guard), and counts the pass (the
+    /// memo probe). Returns the snapshot (the memo key) with the rows.
+    pub(crate) fn run_flatten(&self, nodes: &mut [TreeNode]) -> (HashSet<String>, Vec<FlatRow>) {
+        struct FlattenGuard<'a>(&'a StateInner);
+        impl Drop for FlattenGuard<'_> {
+            fn drop(&mut self) {
+                self.0.flattening.set(false);
+            }
+        }
+        let set = self.inner.expanded.get();
+        let rows = {
+            let mut loaded = self.inner.loaded.borrow_mut();
+            self.inner.flattening.set(true);
+            let _guard = FlattenGuard(&self.inner);
+            flatten(nodes, &set, &mut loaded)
+        };
+        self.inner.flattens.set(self.inner.flattens.get() + 1);
+        (set, rows)
     }
 }
 

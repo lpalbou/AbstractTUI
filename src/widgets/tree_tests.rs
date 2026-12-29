@@ -12,7 +12,7 @@ use crate::base::{Point, Size};
 use crate::layout::{Dimension, Style as LayoutStyle};
 use crate::theme::default_theme;
 use crate::ui::{MouseButton, MouseKind, View};
-use crate::widgets::itest_util::{key, mount_widget, mouse, render};
+use crate::widgets::itest_util::{key, mount_widget, mouse, render, settle};
 
 fn wrap(inner: Element) -> View {
     Element::new()
@@ -308,6 +308,258 @@ fn ten_thousand_nodes_draw_one_screenful() {
         '█',
         "thumb rides at the bottom"
     );
+}
+
+/// Regression (review finding 1, HIGH): a lazy loader that writes its
+/// own `TreeState` — the auto-expand recipe the `lazy()` doc invites —
+/// must not panic. The old build held the fold-set borrow across the
+/// loader (RefCell double-borrow), and a synchronous write would
+/// re-enter the running computation (the flush-re-entry "dependency
+/// cycle" class). Both entry paths run here: the FIRST build (outside
+/// any flush — a pre-expanded branch at mount) and a gesture expand
+/// (inside a flush). The deferred write lands by the next frame.
+#[test]
+fn a_loader_writing_its_tree_state_defers_and_lands_next_frame() {
+    let t = default_theme().tokens;
+    let mut state_probe = None;
+    let (_root, mut tree) = mount_widget(SIZE, |cx| {
+        let state = TreeState::new(cx);
+        state_probe = Some(state.clone());
+        // Expanded BEFORE mount: the mount build (no flush running)
+        // executes this loader — the harsher of the two entry paths.
+        state.set_expanded("dir", true);
+        let s1 = state.clone();
+        let s2 = state.clone();
+        wrap(
+            Tree::new(vec![
+                TreeNode::lazy("dir", "dir", move || {
+                    s1.set_expanded("dir/sub", true);
+                    vec![TreeNode::branch(
+                        "dir/sub",
+                        "sub",
+                        vec![TreeNode::leaf("dir/sub/a.txt", "a.txt")],
+                    )]
+                }),
+                TreeNode::lazy("dir2", "dir2", move || {
+                    s2.set_expanded("dir2/sub2", true);
+                    vec![TreeNode::branch(
+                        "dir2/sub2",
+                        "sub2",
+                        vec![TreeNode::leaf("dir2/sub2/b.txt", "b.txt")],
+                    )]
+                }),
+            ])
+            .state(&state)
+            .element(cx, &t),
+        )
+    });
+    let state = state_probe.expect("probe set");
+    // The loader ran during the mount build and nothing panicked; its
+    // write is DEFERRED, not applied mid-flatten.
+    let c = render(&mut tree, SIZE);
+    assert!(c.row_text(0).contains("▾ dir"), "{:?}", c.row_text(0));
+    assert!(c.row_text(1).contains("▸ sub"), "{:?}", c.row_text(1));
+    assert!(
+        !state.is_expanded("dir/sub"),
+        "the loader's write defers past the running flatten"
+    );
+    // By the next frame (the zero-delay drain timer) it has landed.
+    let c = settle(&mut tree, SIZE);
+    assert!(state.is_expanded("dir/sub"));
+    assert!(c.row_text(1).contains("▾ sub"), "{:?}", c.row_text(1));
+    assert!(c.row_text(2).contains("a.txt"), "{:?}", c.row_text(2));
+
+    // Entry path 2: a GESTURE expand (flatten inside the flush).
+    key(&mut tree, crate::ui::Key::Tab);
+    key(&mut tree, crate::ui::Key::Down); // sub
+    key(&mut tree, crate::ui::Key::Down); // a.txt
+    key(&mut tree, crate::ui::Key::Down); // dir2
+    key(&mut tree, crate::ui::Key::Right); // expand: loader runs, writes
+    assert!(!state.is_expanded("dir2/sub2"), "deferred again");
+    let c = settle(&mut tree, SIZE);
+    assert!(state.is_expanded("dir2/sub2"));
+    assert!(c.row_text(5).contains("b.txt"), "{:?}", c.row_text(5));
+}
+
+/// Regression (review finding 2, HIGH): an EXTERNAL fold write while
+/// scrolled deep leaves the offset signal past the new flatten (only
+/// gestures re-clamp it). The draw clamps its window locally, so
+/// hit-testing must clamp the SAME way — the click below used to
+/// compute row ≈ 9995 ≥ total, hit nothing, and still eat the press
+/// (dead clicks and dead hover until a wheel or key self-healed).
+#[test]
+fn click_lands_after_external_collapse_under_deep_scroll() {
+    let t = default_theme().tokens;
+    let size = Size::new(24, 6);
+    let mut state_probe = None;
+    let (_root, mut tree) = mount_widget(size, |cx| {
+        let state = TreeState::new(cx);
+        state.set_expanded("big", true);
+        state_probe = Some(state.clone());
+        let kids = (0..10_000)
+            .map(|i| TreeNode::leaf(format!("big/{i}"), format!("leaf {i}")))
+            .collect();
+        wrap(
+            Tree::new(vec![TreeNode::branch("big", "big", kids)])
+                .state(&state)
+                .element(cx, &t),
+        )
+    });
+    let state = state_probe.expect("probe set");
+    key(&mut tree, crate::ui::Key::Tab);
+    key(&mut tree, crate::ui::Key::End); // scroll deep into the tail
+    assert!(state.inner.offset.get_untracked() > 9_000, "scrolled deep");
+    state.collapse_all(); // external write: nothing re-clamps the offset
+    crate::reactive::flush_effects();
+    let c = render(&mut tree, size);
+    assert!(c.row_text(0).contains("▸ big"), "{:?}", c.row_text(0));
+    // The click must hit the row WHERE IT DREW (row 0), not row ~9995.
+    mouse(&mut tree, MouseKind::Down(MouseButton::Left), 1, 0);
+    assert!(
+        state.is_expanded("big"),
+        "the click toggled the drawn branch row"
+    );
+    assert_eq!(state.selection_key().get_untracked(), "big");
+}
+
+/// Regression (review finding 3): the flatten is MEMOIZED on the fold
+/// set — a pure hover crossing or wheel tick re-renders the window
+/// without re-running the clone-everything flatten; a fold write still
+/// re-flattens (and is the only thing that does).
+#[test]
+fn hover_and_wheel_do_not_rerun_the_flatten() {
+    let t = default_theme().tokens;
+    let size = Size::new(24, 6);
+    let mut state_probe = None;
+    let (_root, mut tree) = mount_widget(size, |cx| {
+        let state = TreeState::new(cx);
+        state.set_expanded("big", true);
+        state_probe = Some(state.clone());
+        let kids = (0..20)
+            .map(|i| TreeNode::leaf(format!("big/{i}"), format!("leaf {i}")))
+            .collect();
+        wrap(
+            Tree::new(vec![TreeNode::branch("big", "big", kids)])
+                .state(&state)
+                .element(cx, &t),
+        )
+    });
+    let state = state_probe.expect("probe set");
+    render(&mut tree, size);
+    let flattens = state.inner.flattens.get();
+    // Hover crossings re-render (hover is tracked) but reuse the rows.
+    mouse(&mut tree, MouseKind::Move, 1, 1);
+    mouse(&mut tree, MouseKind::Move, 1, 2);
+    let c = render(&mut tree, size);
+    assert_eq!(
+        c.cell(Point::new(4, 2)).unwrap().1,
+        t.accent,
+        "hover still renders (accent ink on the hovered label)"
+    );
+    assert_eq!(
+        state.inner.flattens.get(),
+        flattens,
+        "a hover crossing never re-flattens"
+    );
+    // A wheel tick scrolls (offset is tracked) — still no re-flatten.
+    mouse(&mut tree, MouseKind::ScrollDown, 1, 2);
+    render(&mut tree, size);
+    assert_eq!(
+        state.inner.flattens.get(),
+        flattens,
+        "a wheel tick never re-flattens"
+    );
+    // A fold write is the one thing that invalidates the memo.
+    state.set_expanded("big", false);
+    crate::reactive::flush_effects();
+    let c = render(&mut tree, size);
+    assert!(c.row_text(0).contains("▸ big"), "{:?}", c.row_text(0));
+    assert_eq!(
+        state.inner.flattens.get(),
+        flattens + 1,
+        "a fold write re-flattens exactly once"
+    );
+}
+
+/// Regression (review finding 5): `toggle` resolves the selection
+/// through `settle_index` like draw/keyboard/access do. After a data
+/// refresh vanishes the selection key, the highlight settles to its
+/// remembered slot; collapsing the branch it settled on must re-anchor
+/// the selection signal to that branch — never leave it naming a node
+/// that no longer exists (the toggle's own contract).
+#[test]
+fn collapse_with_a_vanished_selection_key_reanchors_to_the_branch() {
+    let t = default_theme().tokens;
+    let mut version_probe = None;
+    let mut state_probe = None;
+    let (_root, mut tree) = mount_widget(SIZE, |cx| {
+        let version = cx.signal(0u32);
+        version_probe = Some(version);
+        let state = TreeState::new(cx);
+        state.set_expanded("a", true);
+        state.set_expanded("b", true);
+        state_probe = Some(state.clone());
+        crate::ui::dyn_view(
+            LayoutStyle::default()
+                .width(Dimension::Percent(1.0))
+                .height(Dimension::Percent(1.0)),
+            move || {
+                // v1 removes a2 — the selected key vanishes.
+                let mut a_kids = vec![TreeNode::leaf("a/a1", "a1")];
+                if version.get() == 0 {
+                    a_kids.push(TreeNode::leaf("a/a2", "a2"));
+                }
+                let nodes = vec![
+                    TreeNode::branch("a", "a", a_kids),
+                    TreeNode::branch("b", "b", vec![TreeNode::leaf("b/b1", "b1")]),
+                    TreeNode::leaf("c", "c"),
+                ];
+                wrap(Tree::new(nodes).state(&state).element(cx, &t))
+            },
+        )
+    });
+    let state = state_probe.expect("probe set");
+    key(&mut tree, crate::ui::Key::Tab);
+    key(&mut tree, crate::ui::Key::Down); // a1
+    key(&mut tree, crate::ui::Key::Down); // a2
+    assert_eq!(state.selection_key().get_untracked(), "a/a2");
+
+    version_probe.expect("probe set").set(1); // the refresh vanishes a/a2
+    crate::reactive::flush_effects();
+    tree.layout();
+    key(&mut tree, crate::ui::Key::Tab); // the rebuild dropped focus
+    // flat: a, a1, b, b1, c — the vanished key settles to its slot,
+    // row 2, which is the expanded branch "b". Collapse it.
+    key(&mut tree, crate::ui::Key::Enter);
+    assert_eq!(
+        state.selection_key().get_untracked(),
+        "b",
+        "the fold re-anchored the settled selection to the branch key"
+    );
+    let c = render(&mut tree, SIZE);
+    assert!(c.row_text(2).contains("▸ b"), "{:?}", c.row_text(2));
+    assert_eq!(
+        c.cell(Point::new(0, 2)).unwrap().2,
+        t.selection_bg,
+        "the highlight stayed on the branch instead of teleporting"
+    );
+}
+
+/// The persistence read (API review): sorted, so the saved form is
+/// deterministic run to run.
+#[test]
+fn expanded_keys_enumerates_sorted() {
+    let (root, ()) = crate::reactive::create_root(|cx| {
+        let state = TreeState::new(cx);
+        state.set_expanded("b", true);
+        state.set_expanded("a", true);
+        state.set_expanded("c", true);
+        state.set_expanded("b", false);
+        assert_eq!(state.expanded_keys(), vec!["a".to_string(), "c".to_string()]);
+        assert!(state.is_expanded("a"));
+        assert!(!state.is_expanded("b"));
+    });
+    root.dispose();
 }
 
 /// Regression, the 0250 crash class: an `on_activate` that disposes the
