@@ -214,7 +214,9 @@ virtualized hierarchy with keyed fold/selection state and lazy children
 (`cargo run --example tree`); and hyperlinks are real now — markdown
 links emit OSC-8 where the terminal supports it, and `on_link` hands
 your app the URI on click on every terminal (`cargo run --example
-links`). Fully additive — see the
+links`). Right-click context menus get a dedicated demo (`cargo run
+--example menu`), and `Block::shadow` now paints a crisp half-cell
+strip. Fully additive — see the
 [changelog](CHANGELOG.md#0120---2026-12-29).
 
 ## Run the examples

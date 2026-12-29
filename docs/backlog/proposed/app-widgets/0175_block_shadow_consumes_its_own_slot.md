@@ -90,3 +90,10 @@ equal children must not change WHICH content survives.
 - 0185 (measure inflation / shrink distribution), completed first-app
   0240 (fixed rows crushed in modals — the defaults ruling), completed
   app-kits 0605 (the chrome-yields truncation-ladder precedent).
+
+## Field note (2026-12-29)
+
+The 0.12.0 shadow repaint (`▌`/`▀`/`▘` half-block ink over a
+transparent background, replacing the full-cell opaque strip) changes
+only the paint. The chrome still reserves right+1/bottom+1 — both
+behaviors above are untouched and this item stays live as written.

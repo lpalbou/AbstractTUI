@@ -43,6 +43,7 @@ the previous one:
 | 4 · interaction | `hovercard.rs` | `Tooltip` and rich hover cards on citation chips — reachable by hover AND by Tab, dismissed by Escape, with the `… N more` marker on a card the viewport cannot fit |
 | 4 · interaction | `tree.rs` | the virtualized hierarchy (`Tree`): keyed fold + selection, lazy children loading on first expand, the file-explorer keyboard vocabulary — folding never opens, opening never folds |
 | 4 · interaction | `links.rs` | clickable hyperlinks: markdown links as real OSC-8 terminal hyperlinks where supported, and `on_link` handing the app the URI on click on EVERY terminal, with a hover URI preview |
+| 4 · interaction | `menu.rs` | right-click context menus on list rows: `List::on_context_menu` + `ContextMenu` — an owned, keyboard-accessible action menu at the pointer (Shift+F10 for the selected row), stable action keys, disabled items |
 | 5 · content + live data | `feed.rs` | background threads → bounded ingestion → `Feed` with follow-tail |
 | 5 · content + live data | `transcript.rs` | streaming markdown chat: tables render live, composer with completion |
 | 5 · content + live data | `chat.rs` | `ChatPanel`: measured bubbles, assistant Markdown and a bound composer over a local echo — no network |
@@ -376,6 +377,25 @@ as opaque strings and activation policy stays with the app.
   (activation via click works regardless).
 - Looks like: a reader page with underlined links; clicking one pops a
   toast naming exactly what the app was handed.
+
+## menu
+
+Right-click context menus, end to end: a file list where a
+secondary-button press on a row (`List::on_context_menu`) reports
+screen-space geometry and the app opens a `ContextMenu` at the pointer
+— an owned popup with stable action keys, viewport clamping/flipping,
+and Escape/outside-press dismissal that never acts on what is below.
+Shift+F10 opens the same menu for the selected row. Actions mutate the
+list (rename, duplicate, delete) so each commit is visible; Delete is
+disabled on the protected row and renders faint.
+
+- Keys: right-click a row · Shift+F10 · ↑↓ Enter inside the menu ·
+  Escape dismiss · `q` quit.
+- Needs: any tty with mouse reporting for right-click; the keyboard
+  path works everywhere.
+- Looks like: a project-files panel; right-clicking a row drops a
+  compact action menu at the pointer, and the status line plus a toast
+  name what was committed.
 
 ## decide
 

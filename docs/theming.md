@@ -63,8 +63,9 @@ A theme's palette is a `TokenSet`: 36 resolved `Rgba` values, one per
 - `cursor` — the caret/block-cursor ink when the engine draws its own.
 - `shadow` — a dim multiplier for cell-space drop shadows (carries alpha).
 - `shadow_ground` — `shadow` pre-composited over `bg` at theme build, so
-  it is opaque. This is what `Block::shadow` paints: widgets never do
-  color math themselves.
+  it is opaque. This is the ink `Block::shadow` paints its half-block
+  strip with (`▌`/`▀`/`▛` over a transparent background): widgets never
+  do color math themselves.
 
 **Chart ramp**
 

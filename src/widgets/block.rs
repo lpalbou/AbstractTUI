@@ -244,11 +244,13 @@ impl Block {
         self
     }
 
-    /// Elevation: a one-cell drop-shadow strip along the right + bottom
-    /// edges (the panel visually lifts). Pass the theme's `shadow_ground`
-    /// token — pre-composited at theme build, so the widget never does
-    /// color math (RT1-9b). The panel's chrome shrinks by one cell each
-    /// way to make room; cost is a one-time paint, not a per-frame effect.
+    /// Elevation: a half-cell drop shadow hugging the right + bottom edges
+    /// (`▌`/`▀`/`▛` ink over a transparent background, so the panel visually
+    /// lifts without erasing what sits beneath the other half of each cell).
+    /// Pass the theme's `shadow_ground` token — pre-composited at theme
+    /// build, so the widget never does color math (RT1-9b). The panel's
+    /// chrome shrinks by one cell each way to make room; cost is a one-time
+    /// paint, not a per-frame effect.
     pub fn shadow(mut self, ground: Rgba) -> Block {
         self.shadow = Some(ground);
         self
@@ -369,14 +371,21 @@ impl Block {
                         return;
                     }
                     if let Some(ground) = shadow {
-                        // Offset strip: right column + bottom row, shifted one
-                        // cell down-right — reads as light from the top-left.
-                        for y in (rect.y + 1)..rect.bottom() {
-                            canvas.put(Point::new(rect.right() - 1, y), ' ', ground, ground);
+                        // Half-block ink over a transparent bg: the shadow is
+                        // half a cell thick and hugs the panel edge, while the
+                        // uncovered half of each cell keeps what's beneath. A
+                        // full-cell strip reads as a second border, not depth.
+                        let right = rect.right() - 1;
+                        let bottom = rect.bottom() - 1;
+                        for y in (rect.y + 1)..bottom {
+                            canvas.put(Point::new(right, y), '▌', ground, Rgba::TRANSPARENT);
                         }
-                        for x in (rect.x + 1)..rect.right() {
-                            canvas.put(Point::new(x, rect.bottom() - 1), ' ', ground, ground);
+                        for x in (rect.x + 1)..right {
+                            canvas.put(Point::new(x, bottom), '▀', ground, Rgba::TRANSPARENT);
                         }
+                        // Top-left quadrant squares the corner: both runs
+                        // terminate flush at the same half-cell edge.
+                        canvas.put(Point::new(right, bottom), '▘', ground, Rgba::TRANSPARENT);
                     }
                     // Ring state at THIS paint: the static flag, or a
                     // live focus-within binding peeked untracked (draw

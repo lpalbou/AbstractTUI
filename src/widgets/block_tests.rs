@@ -127,20 +127,18 @@ fn shadow_strip_lifts_the_panel() {
         .shadow(t.shadow_ground)
         .element(&t);
     let c = draw_into(view, Size::new(10, 4));
-    // Bottom-right strip wears the pre-composited shadow ground…
-    assert_eq!(
-        c.cell(crate::base::Point::new(9, 2)).unwrap().2,
-        t.shadow_ground
-    );
-    assert_eq!(
-        c.cell(crate::base::Point::new(5, 3)).unwrap().2,
-        t.shadow_ground
-    );
-    // …the offset corner cell (0, bottom) stays untouched…
-    assert_ne!(
-        c.cell(crate::base::Point::new(0, 3)).unwrap().2,
-        t.shadow_ground
-    );
+    // Half-block ink hugging the panel: ▌ down the right edge, ▀ along
+    // the bottom, ▛ joining them at the corner — fg wears the shadow
+    // ground, bg is left alone (transparent put keeps what's beneath).
+    let right = c.cell(crate::base::Point::new(9, 2)).unwrap();
+    assert_eq!((right.0, right.1), ('▌', t.shadow_ground));
+    let below = c.cell(crate::base::Point::new(5, 3)).unwrap();
+    assert_eq!((below.0, below.1), ('▀', t.shadow_ground));
+    let corner = c.cell(crate::base::Point::new(9, 3)).unwrap();
+    assert_eq!((corner.0, corner.1), ('▘', t.shadow_ground));
+    assert_ne!(right.2, t.shadow_ground, "bg stays what was beneath");
+    // The offset start: (0, bottom) stays untouched…
+    assert_ne!(c.cell(crate::base::Point::new(0, 3)).unwrap().0, '▀');
     // …and the panel chrome shrank to make room (border at w-2).
     assert_eq!(c.cell(crate::base::Point::new(8, 0)).unwrap().0, '┐');
     // No shadow: chrome spans the full rect.

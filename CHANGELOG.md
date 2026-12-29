@@ -51,11 +51,22 @@ to 0.11.0 for the new engine floor, with no API change.
 - **`EventCtx::request_repaint_rect(rect)`** — targeted damage from an
   event handler (the rect-sized sibling of `request_repaint`): hover
   chrome can repaint one strip instead of the whole screen.
-- **Three new examples** — `splits`, `tree`, `links` (all three compose
-  with the pane rings and click-to-focus from 0.11.0).
+- **Four new examples** — `splits`, `tree`, `links` (all three compose
+  with the pane rings and click-to-focus from 0.11.0), and `menu`:
+  right-click context menus on list rows, pairing
+  `List::on_context_menu` with `ContextMenu` — the owned action menu
+  opens at the pointer (Shift+F10 for the selected row), carries stable
+  action keys and disabled items, and dismisses on Escape or an outside
+  press without acting below.
 
 ### Changed
 
+- **`Block::shadow` paints a half-cell strip** — `▌`/`▀`/`▛` ink over a
+  transparent background, hugging the panel's right and bottom edges —
+  instead of a full-cell opaque band. The shadow reads as depth rather
+  than a second border, and the uncovered half of each cell keeps what
+  is beneath. Same `shadow_ground` token, same one-cell chrome
+  reservation; no caller changes.
 - **Examples take `--theme <id>` as a command-line flag** (e.g.
   `cargo run --example hello -- --theme rose-pine`) instead of the
   `ABSTRACTTUI_THEME` environment variable, and the dashboard takes

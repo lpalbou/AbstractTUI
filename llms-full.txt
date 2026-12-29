@@ -220,7 +220,9 @@ virtualized hierarchy with keyed fold/selection state and lazy children
 (`cargo run --example tree`); and hyperlinks are real now — markdown
 links emit OSC-8 where the terminal supports it, and `on_link` hands
 your app the URI on click on every terminal (`cargo run --example
-links`). Fully additive — see the
+links`). Right-click context menus get a dedicated demo (`cargo run
+--example menu`), and `Block::shadow` now paints a crisp half-cell
+strip. Fully additive — see the
 [changelog](CHANGELOG.md#0120---2026-12-29).
 
 ## Run the examples
@@ -4806,8 +4808,9 @@ A theme's palette is a `TokenSet`: 36 resolved `Rgba` values, one per
 - `cursor` — the caret/block-cursor ink when the engine draws its own.
 - `shadow` — a dim multiplier for cell-space drop shadows (carries alpha).
 - `shadow_ground` — `shadow` pre-composited over `bg` at theme build, so
-  it is opaque. This is what `Block::shadow` paints: widgets never do
-  color math themselves.
+  it is opaque. This is the ink `Block::shadow` paints its half-block
+  strip with (`▌`/`▀`/`▛` over a transparent background): widgets never
+  do color math themselves.
 
 **Chart ramp**
 

@@ -753,4 +753,44 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         args: &[],
         env: &[],
     },
+    // ------------------------------------------------------- 10 · menu
+    Shot {
+        name: "menu--initial",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "menu--open",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // SGR right press + release on the second file row (1-based
+        // col 10, row 4): `on_context_menu` opens the owned action
+        // menu at the pointer, staged for the capture.
+        steps: &[(1800, "\x1b[<2;10;4M\x1b[<2;10;4m"), (700, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "menu--acted",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // Menu on the protected row (Delete renders faint), Escape,
+        // then menu on row 2 and Enter: "Open" commits — the status
+        // line and toast carry the result.
+        steps: &[
+            (1800, "\x1b[<2;10;5M\x1b[<2;10;5m"),
+            (500, "\x1b"),
+            (300, "\x1b[<2;10;4M\x1b[<2;10;4m"),
+            (300, "\r"),
+            (600, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
 ];

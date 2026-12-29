@@ -29,15 +29,15 @@
 <rect x="0" y="342" width="810" height="18" fill="#16213e"/>
 <rect x="0" y="360" width="810" height="18" fill="#16213e"/>
 <rect x="0" y="378" width="810" height="18" fill="#16213e"/>
-<rect x="0" y="396" width="36" height="18" fill="#16213e"/>
-<rect x="36" y="396" width="198" height="18" fill="#58273d"/>
-<rect x="234" y="396" width="576" height="18" fill="#16213e"/>
-<rect x="0" y="414" width="36" height="18" fill="#16213e"/>
-<rect x="36" y="414" width="198" height="18" fill="#0f3460"/>
-<rect x="234" y="414" width="576" height="18" fill="#16213e"/>
-<rect x="0" y="432" width="36" height="18" fill="#16213e"/>
-<rect x="36" y="432" width="9" height="18" fill="#e94560"/>
-<rect x="45" y="432" width="765" height="18" fill="#16213e"/>
+<rect x="0" y="396" width="27" height="18" fill="#16213e"/>
+<rect x="27" y="396" width="198" height="18" fill="#58273d"/>
+<rect x="225" y="396" width="585" height="18" fill="#16213e"/>
+<rect x="0" y="414" width="27" height="18" fill="#16213e"/>
+<rect x="27" y="414" width="198" height="18" fill="#0f3460"/>
+<rect x="225" y="414" width="585" height="18" fill="#16213e"/>
+<rect x="0" y="432" width="27" height="18" fill="#16213e"/>
+<rect x="27" y="432" width="9" height="18" fill="#e94560"/>
+<rect x="36" y="432" width="774" height="18" fill="#16213e"/>
 <rect x="0" y="450" width="810" height="18" fill="#1a1a2e"/>
 </g>
 <text x="0" y="14" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">╭</text>
@@ -139,15 +139,13 @@
 <text x="792" y="392" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#aaaaaa">█</text>
 <text x="801" y="392" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">│</text>
 <text x="0" y="410" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">│</text>
-<text x="36" y="410" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#eeeeee"> /theme  switch theme </text>
+<text x="27" y="410" textLength="198" lengthAdjust="spacingAndGlyphs" fill="#eeeeee"> /theme  switch theme </text>
 <text x="792" y="410" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#aaaaaa">█</text>
 <text x="801" y="410" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">│</text>
-<text x="0" y="428" textLength="36" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">╰───</text>
-<text x="36" y="428" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#eeeeee"> /thanks  </text>
-<text x="126" y="428" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#aaaaaa">be polite</text>
-<text x="234" y="428" textLength="576" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">───────────────────────────────────────────────────────────────╯</text>
-<text x="0" y="446" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e94560">▐</text>
-<text x="9" y="446" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">/th</text>
-<text x="801" y="446" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e94560">▌</text>
+<text x="0" y="428" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">╰──</text>
+<text x="27" y="428" textLength="90" lengthAdjust="spacingAndGlyphs" fill="#eeeeee"> /thanks  </text>
+<text x="117" y="428" textLength="81" lengthAdjust="spacingAndGlyphs" fill="#aaaaaa">be polite</text>
+<text x="225" y="428" textLength="585" lengthAdjust="spacingAndGlyphs" fill="#3c3c4d">────────────────────────────────────────────────────────────────╯</text>
+<text x="0" y="446" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">/th</text>
 <text x="0" y="464" textLength="810" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">4 items · 16 rows · following · streaming                                                 </text>
 </svg>

@@ -20,7 +20,7 @@
 │                                                                                       █│
 │                                                                                       █│
 │                                                                                       █│
-│    /theme  switch theme                                                               █│
-╰─── /thanks  be polite   ───────────────────────────────────────────────────────────────╯
-▐/th                                                                                     ▌
+│   /theme  switch theme                                                                █│
+╰── /thanks  be polite   ────────────────────────────────────────────────────────────────╯
+/th
 4 items · 16 rows · following · streaming

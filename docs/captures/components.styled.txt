@@ -3,25 +3,25 @@ size=100x30 cursor=0,29 modes=[7,25,1049]
   1|   deploy    ack alert    disabled                                                                  |
   2|                                                                                                    |
   3| ╭ deploys ───────────────────╮   ╭ alerts ────────────────────╮   ╭ uptime d ───────────────────╮  |
-  4| │12                          │   │2                           │   │97                           │  |
-  5| │▲                           │   │▼                           │   │→                            │  |
-  6| ╰────────────────────────────╯   ╰────────────────────────────╯   ╰─────────────────────────────╯  |
-  7|                                                                                                    |
+  4| │12                          │▌  │2                           │▌  │97                           │▌ |
+  5| │▲                           │▌  │▼                           │▌  │→                            │▌ |
+  6| ╰────────────────────────────╯▌  ╰────────────────────────────╯▌  ╰─────────────────────────────╯▌ |
+  7|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘   ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘ |
   8|                                                                                                    |
   9| ┌ settings ─────────────────────────────────────────────────────────────────────────────────────┐  |
- 10| │name            ▐orion                         ▌                                               │  |
- 11| │notifications   [x] page the on-call                                                           │  |
- 12| │channel         (•) stable                                                                     │  |
- 13| │                ( ) beta                                                                       │  |
- 14| │                ( ) nightly                                                                    │  |
- 15| │channel select  ▐stable                   ▾▌                                                   │  |
- 16| │theme           ▐Dark (Abstract)          ▾▌                                                   │  |
- 17| │features        ▐enable features…         ▾▌                                                   │  |
- 18| │                                                                                               │  |
- 19| │→ orion · notifications on · stable channel · 0 features                                       │  |
- 20| │                                                                                               │  |
- 21| └───────────────────────────────────────────────────────────────────────────────────────────────┘  |
- 22|                                                                                                    |
+ 10| │name            ▐orion                         ▌                                               │▌ |
+ 11| │notifications   [x] page the on-call                                                           │▌ |
+ 12| │channel         (•) stable                                                                     │▌ |
+ 13| │                ( ) beta                                                                       │▌ |
+ 14| │                ( ) nightly                                                                    │▌ |
+ 15| │channel select  ▐stable                   ▾▌                                                   │▌ |
+ 16| │theme           ▐Dark (Abstract)          ▾▌                                                   │▌ |
+ 17| │features        ▐enable features…         ▾▌                                                   │▌ |
+ 18| │                                                                                               │▌ |
+ 19| │→ orion · notifications on · stable channel · 0 features                                       │▌ |
+ 20| │                                                                                               │▌ |
+ 21| └───────────────────────────────────────────────────────────────────────────────────────────────┘▌ |
+ 22|  ▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▀▘ |
  23|                                                                                                    |
  24|  toggle 3rd    ▾ welcome                    ▸ build log      14 lines    ▸ external                |
  25|                hello — this card starts                                                            |
@@ -55,55 +55,55 @@ styles:
   4:2..4 fg=#e94560 bg=#16213e
   4:4..30 fg=#16213e bg=#16213e
   4:30..31 fg=#3c3c4d bg=#16213e
-  4:31..32 fg=#10101d bg=#10101d
+  4:31..32 fg=#10101d bg=#1a1a2e
   4:32..34 fg=#eeeeee bg=#1a1a2e
   4:34..35 fg=#3c3c4d bg=#16213e
   4:35..36 fg=#e94560 bg=#16213e
   4:36..63 fg=#16213e bg=#16213e
   4:63..64 fg=#3c3c4d bg=#16213e
-  4:64..65 fg=#10101d bg=#10101d
+  4:64..65 fg=#10101d bg=#1a1a2e
   4:65..67 fg=#eeeeee bg=#1a1a2e
   4:67..68 fg=#3c3c4d bg=#16213e
   4:68..70 fg=#e94560 bg=#16213e
   4:70..97 fg=#16213e bg=#16213e
   4:97..98 fg=#3c3c4d bg=#16213e
-  4:98..99 fg=#10101d bg=#10101d
+  4:98..99 fg=#10101d bg=#1a1a2e
   4:99..100 fg=#eeeeee bg=#1a1a2e
   5:0..1 fg=#eeeeee bg=#1a1a2e
   5:1..2 fg=#3c3c4d bg=#16213e
   5:2..3 fg=#27ae60 bg=#16213e
   5:3..30 fg=#16213e bg=#16213e
   5:30..31 fg=#3c3c4d bg=#16213e
-  5:31..32 fg=#10101d bg=#10101d
+  5:31..32 fg=#10101d bg=#1a1a2e
   5:32..34 fg=#eeeeee bg=#1a1a2e
   5:34..35 fg=#3c3c4d bg=#16213e
   5:35..36 fg=#e74c3c bg=#16213e
   5:36..63 fg=#16213e bg=#16213e
   5:63..64 fg=#3c3c4d bg=#16213e
-  5:64..65 fg=#10101d bg=#10101d
+  5:64..65 fg=#10101d bg=#1a1a2e
   5:65..67 fg=#eeeeee bg=#1a1a2e
   5:67..68 fg=#3c3c4d bg=#16213e
   5:68..69 fg=#aaaaaa bg=#16213e
   5:69..97 fg=#16213e bg=#16213e
   5:97..98 fg=#3c3c4d bg=#16213e
-  5:98..99 fg=#10101d bg=#10101d
+  5:98..99 fg=#10101d bg=#1a1a2e
   5:99..100 fg=#eeeeee bg=#1a1a2e
   6:0..1 fg=#eeeeee bg=#1a1a2e
   6:1..31 fg=#3c3c4d bg=#16213e
-  6:31..32 fg=#10101d bg=#10101d
+  6:31..32 fg=#10101d bg=#1a1a2e
   6:32..34 fg=#eeeeee bg=#1a1a2e
   6:34..64 fg=#3c3c4d bg=#16213e
-  6:64..65 fg=#10101d bg=#10101d
+  6:64..65 fg=#10101d bg=#1a1a2e
   6:65..67 fg=#eeeeee bg=#1a1a2e
   6:67..98 fg=#3c3c4d bg=#16213e
-  6:98..99 fg=#10101d bg=#10101d
+  6:98..99 fg=#10101d bg=#1a1a2e
   6:99..100 fg=#eeeeee bg=#1a1a2e
   7:0..2 fg=#eeeeee bg=#1a1a2e
-  7:2..32 fg=#10101d bg=#10101d
+  7:2..32 fg=#10101d bg=#1a1a2e
   7:32..35 fg=#eeeeee bg=#1a1a2e
-  7:35..65 fg=#10101d bg=#10101d
+  7:35..65 fg=#10101d bg=#1a1a2e
   7:65..68 fg=#eeeeee bg=#1a1a2e
-  7:68..99 fg=#10101d bg=#10101d
+  7:68..99 fg=#10101d bg=#1a1a2e
   7:99..100 fg=#eeeeee bg=#1a1a2e
   8:0..100 fg=#eeeeee bg=#1a1a2e
   9:0..1 fg=#eeeeee bg=#1a1a2e
@@ -120,7 +120,7 @@ styles:
   10:49..50 fg=#3c3c4d bg=#16213e
   10:50..97 fg=#16213e bg=#16213e
   10:97..98 fg=#3c3c4d bg=#16213e
-  10:98..99 fg=#10101d bg=#10101d
+  10:98..99 fg=#10101d bg=#1a1a2e
   10:99..100 fg=#eeeeee bg=#1a1a2e
   11:0..1 fg=#eeeeee bg=#1a1a2e
   11:1..2 fg=#3c3c4d bg=#16213e
@@ -129,7 +129,7 @@ styles:
   11:18..38 fg=#eeeeee bg=#16213e
   11:38..97 fg=#16213e bg=#16213e
   11:97..98 fg=#3c3c4d bg=#16213e
-  11:98..99 fg=#10101d bg=#10101d
+  11:98..99 fg=#10101d bg=#1a1a2e
   11:99..100 fg=#eeeeee bg=#1a1a2e
   12:0..1 fg=#eeeeee bg=#1a1a2e
   12:1..2 fg=#3c3c4d bg=#16213e
@@ -141,7 +141,7 @@ styles:
   12:28..29 fg=#eeeeee bg=#16213e
   12:29..97 fg=#16213e bg=#16213e
   12:97..98 fg=#3c3c4d bg=#16213e
-  12:98..99 fg=#10101d bg=#10101d
+  12:98..99 fg=#10101d bg=#1a1a2e
   12:99..100 fg=#eeeeee bg=#1a1a2e
   13:0..1 fg=#eeeeee bg=#1a1a2e
   13:1..2 fg=#3c3c4d bg=#16213e
@@ -149,7 +149,7 @@ styles:
   13:18..29 fg=#eeeeee bg=#16213e
   13:29..97 fg=#16213e bg=#16213e
   13:97..98 fg=#3c3c4d bg=#16213e
-  13:98..99 fg=#10101d bg=#10101d
+  13:98..99 fg=#10101d bg=#1a1a2e
   13:99..100 fg=#eeeeee bg=#1a1a2e
   14:0..1 fg=#eeeeee bg=#1a1a2e
   14:1..2 fg=#3c3c4d bg=#16213e
@@ -157,7 +157,7 @@ styles:
   14:18..29 fg=#eeeeee bg=#16213e
   14:29..97 fg=#16213e bg=#16213e
   14:97..98 fg=#3c3c4d bg=#16213e
-  14:98..99 fg=#10101d bg=#10101d
+  14:98..99 fg=#10101d bg=#1a1a2e
   14:99..100 fg=#eeeeee bg=#1a1a2e
   15:0..1 fg=#eeeeee bg=#1a1a2e
   15:1..2 fg=#3c3c4d bg=#16213e
@@ -168,7 +168,7 @@ styles:
   15:45..46 fg=#3c3c4d bg=#16213e
   15:46..97 fg=#16213e bg=#16213e
   15:97..98 fg=#3c3c4d bg=#16213e
-  15:98..99 fg=#10101d bg=#10101d
+  15:98..99 fg=#10101d bg=#1a1a2e
   15:99..100 fg=#eeeeee bg=#1a1a2e
   16:0..1 fg=#eeeeee bg=#1a1a2e
   16:1..2 fg=#3c3c4d bg=#16213e
@@ -179,7 +179,7 @@ styles:
   16:45..46 fg=#3c3c4d bg=#16213e
   16:46..97 fg=#16213e bg=#16213e
   16:97..98 fg=#3c3c4d bg=#16213e
-  16:98..99 fg=#10101d bg=#10101d
+  16:98..99 fg=#10101d bg=#1a1a2e
   16:99..100 fg=#eeeeee bg=#1a1a2e
   17:0..1 fg=#eeeeee bg=#1a1a2e
   17:1..2 fg=#3c3c4d bg=#16213e
@@ -191,33 +191,33 @@ styles:
   17:45..46 fg=#3c3c4d bg=#16213e
   17:46..97 fg=#16213e bg=#16213e
   17:97..98 fg=#3c3c4d bg=#16213e
-  17:98..99 fg=#10101d bg=#10101d
+  17:98..99 fg=#10101d bg=#1a1a2e
   17:99..100 fg=#eeeeee bg=#1a1a2e
   18:0..1 fg=#eeeeee bg=#1a1a2e
   18:1..2 fg=#3c3c4d bg=#16213e
   18:2..97 fg=#16213e bg=#16213e
   18:97..98 fg=#3c3c4d bg=#16213e
-  18:98..99 fg=#10101d bg=#10101d
+  18:98..99 fg=#10101d bg=#1a1a2e
   18:99..100 fg=#eeeeee bg=#1a1a2e
   19:0..1 fg=#eeeeee bg=#1a1a2e
   19:1..2 fg=#3c3c4d bg=#16213e
   19:2..58 fg=#eeeeee bg=#16213e
   19:58..97 fg=#16213e bg=#16213e
   19:97..98 fg=#3c3c4d bg=#16213e
-  19:98..99 fg=#10101d bg=#10101d
+  19:98..99 fg=#10101d bg=#1a1a2e
   19:99..100 fg=#eeeeee bg=#1a1a2e
   20:0..1 fg=#eeeeee bg=#1a1a2e
   20:1..2 fg=#3c3c4d bg=#16213e
   20:2..97 fg=#16213e bg=#16213e
   20:97..98 fg=#3c3c4d bg=#16213e
-  20:98..99 fg=#10101d bg=#10101d
+  20:98..99 fg=#10101d bg=#1a1a2e
   20:99..100 fg=#eeeeee bg=#1a1a2e
   21:0..1 fg=#eeeeee bg=#1a1a2e
   21:1..98 fg=#3c3c4d bg=#16213e
-  21:98..99 fg=#10101d bg=#10101d
+  21:98..99 fg=#10101d bg=#1a1a2e
   21:99..100 fg=#eeeeee bg=#1a1a2e
   22:0..2 fg=#eeeeee bg=#1a1a2e
-  22:2..99 fg=#10101d bg=#10101d
+  22:2..99 fg=#10101d bg=#1a1a2e
   22:99..100 fg=#eeeeee bg=#1a1a2e
   23:0..100 fg=#eeeeee bg=#1a1a2e
   24:0..1 fg=#eeeeee bg=#1a1a2e
