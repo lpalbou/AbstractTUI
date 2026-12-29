@@ -9,13 +9,14 @@
 //!
 //! OWNER: SELECT (0500).
 
+use std::cell::Cell;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use crate::base::Point;
 use crate::layout::{Dimension, Style as LayoutStyle};
 use crate::reactive::{Scope, Signal};
-use crate::render::Style;
+use crate::render::{Attrs, Style};
 use crate::theme::TokenSet;
 use crate::ui::{dyn_view, Element, Phase, Role, UiEvent, View};
 
@@ -302,12 +303,34 @@ pub(crate) struct OptionRows {
 /// disabled rows. Grows down its container; the FACE owns the popup
 /// root (ground fill + `Role::Menu` + key handling).
 pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
+    option_rows_matched(t, rows, Rc::new(|_| Vec::new()))
+}
+
+/// Byte offsets of the label characters a filter matched, per option
+/// index. Called while the rows build, for visible rows only.
+pub(crate) type MatchedChars = Rc<dyn Fn(usize) -> Vec<usize>>;
+
+/// First row of the window: the previous window, moved by the least that
+/// keeps `h` inside it. Deriving it from `h` alone would re-scroll the
+/// list under the pointer the moment hover moved the highlight onto a
+/// row that was already on screen.
+fn window_start(prev: usize, h: usize, vis: usize, n: usize) -> usize {
+    let lowest = (h + 1).saturating_sub(vis);
+    prev.clamp(lowest, h).min(n.saturating_sub(vis))
+}
+
+/// [`option_rows_view`] that also inks the characters a filter matched.
+pub(crate) fn option_rows_matched(t: &TokenSet, rows: OptionRows, matched: MatchedChars) -> View {
     let ink = t.text;
     let ground = t.surface_raised;
     let muted = t.text_muted;
     let faint = t.text_faint;
     let sel_fg = t.selection_fg;
     let sel_bg = t.selection_bg;
+    // The accent, already lifted to text contrast on `surface_raised` at
+    // theme build (the raw accent only promises 3:1, and only on `bg`).
+    let match_ink = t.syntax_keyword;
+    let window = Cell::new(0usize);
     let OptionRows {
         options,
         display,
@@ -327,7 +350,8 @@ pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
             let h = highlight.get().min(n.saturating_sub(1));
             let checked: Option<Vec<String>> = checks.map(|c| c.get());
             let vis = max_visible.min(n.max(1));
-            let start = (if h < vis { 0 } else { h + 1 - vis }).min(n.saturating_sub(vis));
+            let start = window_start(window.get(), h, vis, n);
+            window.set(start);
             let mut col = Element::new().style(
                 LayoutStyle::column()
                     .width(Dimension::Percent(1.0))
@@ -341,6 +365,7 @@ pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
                 let disabled = opt.disabled;
                 let label = opt.label.clone();
                 let hint = opt.hint.clone();
+                let hits = matched(opt_ix);
                 let mark = checked.as_ref().map(|set| set.contains(&opt.key));
                 let on_activate = on_activate.clone();
                 col = col.child(
@@ -387,7 +412,30 @@ pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
                                 );
                                 x += 4;
                             }
+                            // Draw closures clip to damage, not to the
+                            // row: an overlong label must end inside it.
+                            let room = (rect.right() - 1 - x).max(0);
+                            let label = crate::text::truncate_ellipsis(&label, room);
                             canvas.print_styled(Point::new(x, rect.y), &label, &style);
+                            if !hits.is_empty() {
+                                let ink = if is_highlight { sel_fg } else { match_ink };
+                                let hot = Style::new()
+                                    .fg(ink)
+                                    .bg(bg)
+                                    .attrs(Attrs::BOLD | Attrs::UNDERLINE);
+                                let mut col = x;
+                                for seg in crate::text::segments(&label) {
+                                    let span = seg.offset..seg.offset + seg.cluster.len();
+                                    if hits.iter().any(|at| span.contains(at)) {
+                                        canvas.print_styled(
+                                            Point::new(col, rect.y),
+                                            seg.cluster,
+                                            &hot,
+                                        );
+                                    }
+                                    col += seg.width;
+                                }
+                            }
                             if let Some(hint) = &hint {
                                 let hw = crate::text::width(hint);
                                 let hx = rect.right() - 1 - hw;

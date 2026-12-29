@@ -279,6 +279,8 @@ pub struct Driver {
     selection: Selection,
     /// Tier-2 mouse-reporting suspend requests, drained per turn.
     mouse_capture: MouseCapture,
+    /// Mode-1003 escalation while an owned popup is open (driver_motion.rs).
+    pub(super) motion: super::driver_motion::PointerMotion,
     /// OSC 52 payloads awaiting presenter-custody emission (§6): cell
     /// runs first, then protocol payloads, one flush.
     pending_clipboard: Vec<Vec<u8>>,
@@ -425,6 +427,7 @@ impl Driver {
             scratch_damage: Vec::new(),
             selection,
             mouse_capture: super::selection::mouse_capture(),
+            motion: super::driver_motion::PointerMotion::entered(enter.mouse),
             pending_clipboard: Vec::new(),
             platform_clipboard: cfg.platform_clipboard,
             osc52_noticed: false,
@@ -573,10 +576,11 @@ impl Driver {
         // labeled degradation, never a dead loop: scripted terminals
         // without session tracking honestly decline the verb.
         if let Some(on) = self.mouse_capture.take_request() {
-            if let Err(e) = term.set_mouse_reporting(on).and_then(|()| term.flush()) {
+            if let Err(e) = self.set_mouse_reporting(term, on) {
                 app.push_startup_notice(format!("mouse capture: suspend verb unavailable ({e})"));
             }
         }
+        self.sync_pointer_motion(app, term);
         // Public full-redraw verb (first-app/0299,
         // `app::request_full_redraw`): the terminal's content can no
         // longer be trusted (external clear — Cmd+K, `\033c`), so
@@ -1254,6 +1258,7 @@ impl Driver {
     /// mode's disarm/re-arm pair and flushes.
     pub fn set_mouse_reporting(&mut self, term: &mut dyn Terminal, on: bool) -> Result<()> {
         term.set_mouse_reporting(on)?;
+        self.motion.suspended = !on;
         term.flush()
     }
 

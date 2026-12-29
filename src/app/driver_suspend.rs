@@ -61,6 +61,8 @@ impl Driver {
         super::keys::on_suspend();
         crate::reactive::flush_effects();
         term.suspend()?;
+        // Re-entry re-arms the mouse mode, even one the app had suspended.
+        self.motion.suspended = false;
         let size = term.size()?;
         self.apply_resize(app, size);
         self.resync_unknown_screen();

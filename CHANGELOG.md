@@ -7,6 +7,54 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`app::CommandPalette`** — the searchable list the `Actions` registry
+  was built for: a modal, keyboard-first palette over every registered
+  action, chords right-aligned. Typing filters by fuzzy subsequence, best
+  match first, with the matched letters inked; Up/Down/Home/End/Page
+  keys, the wheel and the pointer move the bar; Enter or a click closes
+  the palette, then runs the action; Escape or an outside press runs
+  nothing. `cargo run --example palette`.
+- **Gradient text ink.** `render::paint::ink_gradient` ramps a
+  `GradientSpec` through the foreground of text already painted;
+  `InkRamp` with `StyledCanvas::print_ink` does it from a draw closure;
+  `BigTextStyle::ink_gradient` does it for big text. Ends are inclusive
+  (first cell = first stop, last cell = last stop), grounds and glyphs
+  are untouched, and nothing repaints per frame. The `effects` example
+  has a gradient headline.
+- **`border_raised` token** (`TokenSet::border_raised`,
+  `TokenId::BorderRaised`, 37 tokens now) — the stroke for boxes on
+  `surface_raised`, derived per theme and audited at 3:1 there.
+
+### Changed
+
+- **`BigTextStyle` is no longer `Copy`** (it can carry gradient stops);
+  add `.clone()` where one style is reused. Code that builds a
+  `BigTextStyle` or `TokenSet` with every field spelled out needs the new
+  field, and a strict `theme::register` of a hand-assembled `TokenSet`
+  also audits `border_raised`. Themes made with `Palette::derive` get it
+  for free.
+- Option labels too long for their popup end in an ellipsis inside the
+  row instead of running over its edge.
+
+### Fixed
+
+- **The menu border is visible in every theme.** `ContextMenu` drew its
+  box in `border`, which is tuned to `bg` and nearly matched
+  `surface_raised` in several themes, the default included.
+- **Popup rows follow the pointer in real terminals.** The highlight
+  needs motion reports without a held button (mode 1003), and a default
+  session runs in 1002. The driver now switches to 1003 while an owned
+  popup is open and puts the previous mode back when the last one closes.
+  `RunConfig::hover_ink` is not needed for it, and a session that turned
+  the mouse off is left alone.
+- Quitting while a menu or other owned popup is open no longer panics
+  when its `on_dismiss` writes to app state: popups end before the app's
+  signals are freed.
+- Hovering a row in a scrolled popup list no longer scrolls the list
+  under the pointer.
+
 ## [0.12.0] - 2026-12-29
 
 Workspace chrome and clickable text: resizable split panes, a

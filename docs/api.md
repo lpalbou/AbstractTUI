@@ -599,11 +599,12 @@ fn seats(cx: Scope, names: Vec<String>, ids: Vec<String>) -> View {
 ```
 
 `ContextMenu` is an owned popup wearing a border box in the theme's
-`border` ink over `surface_raised`: Up/Down/Home/End/Page keys move
+`border_raised` ink over `surface_raised`: Up/Down/Home/End/Page keys move
 the highlight while skipping disabled actions, and the full-width
 highlight bar (the theme's selection pair) also follows the pointer —
 moving the mouse over an enabled row drags the bar there, the way
-desktop menus behave. Enter or Space commits; a left press commits a
+desktop menus behave (motion reports are armed only while a popup is
+open, so there is nothing to configure). Enter or Space commits; a left press commits a
 row; Escape, an outside press, anchor disposal, or resize dismisses
 without running an action. The popup closes before `on_action` runs, so
 the callback may dispose the opener or open a replacement safely. Empty
@@ -2227,8 +2228,10 @@ Around the core loop the module provides:
   Mounting a `Tooltip` now declares the need
   (`Overlays::require_pointer_motion`) and the driver arms mode 1003 for
   it; `RunConfig::hover_ink` remains what it always was — an app opting
-  into hover INK it merely wants. An app with no motion-dependent widget
-  still pays nothing. `cargo run --example hovercard` walks all of it. All three
+  into hover INK it merely wants. Owned popups need no flag either: the
+  driver arms 1003 while one is open and restores the session's mode when
+  the last closes. An app with no motion-dependent widget still pays
+  nothing. `cargo run --example hovercard` walks all of it. All three
   close with their opener's scope (see the widgets section for the
   completion and select details).
 - **Hooks** — `use_theme(cx)` (the app-level theme signal), `use_viewport(cx)`
@@ -2454,6 +2457,47 @@ state-name binding convention in the widgets intro — its state word
 would be "open", which reads like a verb; renaming would be breaking
 and is not planned.) See `examples/shell.rs` (the 'i'/'g' drawers) and
 `examples/drawers.rs`.
+
+## app::CommandPalette — the searchable command list
+
+A modal palette over the [`Actions`](#app--the-runtime) registry: register
+commands once, get their chords and a searchable list of them.
+
+```rust
+use abstracttui::prelude::*;
+
+fn wire(app: &App, cx: Scope) {
+    let actions = app.actions();
+    actions.register("File: Save", Some(KeyChord::ctrl(Key::Char('s'))), || { /* … */ });
+
+    let (registry, overlays) = (actions.clone(), app.overlays());
+    actions.register("Command palette", Some(KeyChord::ctrl(Key::Char('p'))), move || {
+        CommandPalette::new(&registry)
+            .overlays(&overlays)
+            .hide("Command palette") // the one row that would be pointless
+            .open(cx);
+    });
+}
+```
+
+Rows show the action's name exactly as registered, with its chord
+right-aligned, so name actions for people ("File: Save"). Typing filters by
+fuzzy subsequence: case and spaces are ignored, word starts and unbroken
+runs rank first, and the matched letters are inked.
+
+| input | effect |
+| --- | --- |
+| Up/Down, Home/End, PageUp/PageDown, wheel, pointer | move the bar |
+| Enter, left click | close the palette, then run the action |
+| Escape, outside press | close, run nothing |
+| any other key | edit the query |
+
+Home and End move the list, not the text cursor. While the palette is open
+the app's own chords are held back (Ctrl+C still quits). The list is a
+snapshot taken at `open`, and the box keeps its size while you type.
+`max_visible`, `min_width`, `title`, `placeholder` and `on_dismiss` tune it;
+`open` returns `None` when there is nothing to list or no room.
+`cargo run --example palette`.
 
 ## app::ThemeSwitcher — the theme menu button
 
@@ -2929,6 +2973,31 @@ hint declares. For debugging: `render::snapshot(&surface)` prints a bordered
 character grid, `snapshot_styles` adds per-row style annotations, and
 `Compositor::set_debug_damage(true)` outlines every repaint region live.
 
+**Gradients** (`render::paint`) are static paint over a multi-stop
+`GradientSpec`: `fill_gradient` ramps the BACKGROUND of a rect,
+`ink_gradient` the FOREGROUND of text already painted there. In a draw
+closure, bind the spec to the text's rect and print with it:
+
+```rust
+use abstracttui::base::{Point, Rect};
+use abstracttui::render::paint::{GradientSpec, InkRamp};
+use abstracttui::render::Style;
+use abstracttui::theme::TokenSet;
+use abstracttui::ui::StyledCanvas;
+
+fn headline(canvas: &mut dyn StyledCanvas, rect: Rect, t: &TokenSet) {
+    let spec = GradientSpec::linear(0.0, vec![(0.0, t.accent), (1.0, t.info)]);
+    let ramp = InkRamp::new(Rect::new(rect.x, rect.y, 13, 1), &spec);
+    canvas.print_ink(Point::new(rect.x, rect.y), "Release notes", &Style::new(), &ramp);
+}
+```
+
+Text ink is end-inclusive: the first cell wears the first stop and the last
+cell the last, so short words still show both colors. Bind the ramp to the
+text's full rect, not its visible part, and the colors hold still while it
+scrolls. Two hue-distant stops pass through gray; put a neighbouring hue
+between them.
+
 **`md::StreamSession`** is the incremental entry into the markdown
 pipeline (text arriving over time: model output, a growing log). Closed
 blocks freeze — parsed once, never revisited — and only the open tail
@@ -3307,6 +3376,12 @@ back blank. Pass the colour you are drawing *onto*.
 than a correctly-sized empty grid, because that grid looks like a working
 call. `Braille` and `HalfBlock` threshold by luminance and carry
 transparency fine.
+
+**Gradient ink.** `BigTextStyle::ink_gradient(spec)` ramps a
+[`GradientSpec`](#render--surfaces-and-paint-advanced) across the whole run.
+It is applied after the letters are fitted to cells, so it recolors a
+headline without changing any shape; the flat `ink` argument still decides
+the shapes. `cargo run --example effects` opens with one.
 
 **Weight and sampling.** `BigTextStyle` carries the two remaining axes for
 callers that want them; `render`/`rasterize` take the defaults, and

@@ -223,7 +223,7 @@ the same children — the fastest way to build intuition.
 ```rust
 set_theme_by_id("nord");           // switch — every themed region repaints
 let theme = use_theme(cx);         // reactive handle to the active theme
-let tokens = theme.get().tokens;   // 36 semantic color tokens (bg, text, accent, …)
+let tokens = theme.get().tokens;   // 37 semantic color tokens (bg, text, accent, …)
 ```
 
 Widgets never name colors; they consume semantic tokens (`bg`, `surface`,

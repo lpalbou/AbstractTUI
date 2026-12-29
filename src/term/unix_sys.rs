@@ -46,7 +46,7 @@ pub(crate) static EMERGENCY: Mutex<Option<EmergencySlot>> = Mutex::new(None);
 pub(crate) fn append_emergency_leave(extra: &[u8]) {
     if let Ok(mut g) = EMERGENCY.lock() {
         if let Some(s) = g.as_mut() {
-            s.leave_bytes.extend_from_slice(extra);
+            crate::term::options::append_once(&mut s.leave_bytes, extra);
         }
     }
 }

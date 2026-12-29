@@ -64,6 +64,7 @@ use abstracttui::theme::{default_theme, themes, TokenSet};
 // Fields are read by the unix pty path only; the non-unix stub keeps
 // the table compiling without pretending to use it.
 #[cfg_attr(not(unix), allow(dead_code))]
+#[derive(Clone, Copy)]
 struct Shot {
     /// Artifact base name (in docs/captures/ or the review dir).
     name: &'static str,
@@ -213,7 +214,7 @@ fn main() {
             eprintln!("capture: cannot create {}: {e}", review_out.display());
             std::process::exit(1);
         }
-        produced.extend(pty_shots(&review_out, review_shots::REVIEW_SHOTS));
+        produced.extend(pty_shots(&review_out, &review_shots::review_shots()));
     }
     if produced.is_empty() {
         eprintln!(

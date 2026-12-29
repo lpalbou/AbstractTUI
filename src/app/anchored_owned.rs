@@ -249,6 +249,14 @@ impl Popup {
         // Above EVERYTHING live right now — the 0500 stacking rule.
         let z = overlays.top_z() + 1;
         let layer = overlays.layer_tree(z, rect, true, scope, wrapper);
+        // The highlight follows the pointer: motion reports must flow
+        // while this layer lives, whatever the session's mouse mode.
+        let weak = Rc::downgrade(&popup.inner);
+        overlays.mark_popup(&layer, move || {
+            if let Some(inner) = weak.upgrade() {
+                Popup { inner }.dismiss(DismissReason::AnchorGone);
+            }
+        });
         {
             let p = popup.clone();
             overlays.on_outside_press(&layer, move || p.dismiss(DismissReason::OutsidePress));
@@ -296,7 +304,10 @@ impl Popup {
 
     /// Register the dismiss observer: fires EXACTLY ONCE with the
     /// reason that ended the popup. Register right after `open` — a
-    /// callback installed after dismissal never fires.
+    /// callback installed after dismissal never fires. With
+    /// `AnchorGone` from a view regenerating, the opener scope's own
+    /// signals are already freed: write to state that outlives it. (At
+    /// app shutdown popups end first, while everything is alive.)
     pub fn on_dismiss(&self, f: impl FnMut(DismissReason) + 'static) {
         let mut inner = self.inner.borrow_mut();
         if inner.layer.is_some() {

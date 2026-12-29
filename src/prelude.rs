@@ -38,7 +38,7 @@ pub use crate::widgets::{
 
 pub use crate::app::{
     current_theme, set_theme, set_theme_by_id, use_startup_notices, use_theme, use_viewport, App,
-    ContextMenu, ContextMenuItem, KeymapHelp, Modal, Quitter, RunConfig, Toast,
+    CommandPalette, ContextMenu, ContextMenuItem, KeymapHelp, Modal, Quitter, RunConfig, Toast,
 };
 
 pub use crate::anim::{Easing, Timeline, Transition, Tween};

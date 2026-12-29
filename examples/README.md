@@ -44,6 +44,7 @@ the previous one:
 | 4 · interaction | `tree.rs` | the virtualized hierarchy (`Tree`): keyed fold + selection, lazy children loading on first expand, the file-explorer keyboard vocabulary — folding never opens, opening never folds |
 | 4 · interaction | `links.rs` | clickable hyperlinks: markdown links as real OSC-8 terminal hyperlinks where supported, and `on_link` handing the app the URI on click on EVERY terminal, with a hover URI preview |
 | 4 · interaction | `menu.rs` | right-click context menus on list rows: `List::on_context_menu` + `ContextMenu` — an owned, keyboard-accessible action menu at the pointer (Shift+F10 for the selected row), stable action keys, disabled items |
+| 4 · interaction | `palette.rs` | the command palette (`CommandPalette`) over the `Actions` registry: fuzzy filtering with matched letters inked, chords right-aligned, and every command visibly changing the note behind it |
 | 5 · content + live data | `feed.rs` | background threads → bounded ingestion → `Feed` with follow-tail |
 | 5 · content + live data | `transcript.rs` | streaming markdown chat: tables render live, composer with completion |
 | 5 · content + live data | `chat.rs` | `ChatPanel`: measured bubbles, assistant Markdown and a bound composer over a local echo — no network |
@@ -397,6 +398,20 @@ disabled on the protected row and renders faint.
   compact action menu at the pointer, and the status line plus a toast
   name what was committed.
 
+## palette
+
+Every command one keystroke away: the app registers its commands on
+`app.actions()` (name, optional chord, closure) and `CommandPalette` lists
+them. Type a few letters (`tln` finds "View: Toggle line numbers"), and
+Enter closes the palette and runs the command on the checklist behind it.
+
+- Keys: Ctrl+P open · type to filter · ↑↓ Home End or the pointer move the
+  bar · Enter or click run · Escape or an outside press close · Ctrl+Q quit.
+- Needs: any tty; the pointer is optional.
+- Looks like: a bordered panel in the upper middle of the screen, a search
+  field on top, chords down the right edge, matched letters picked out in
+  the theme's accent.
+
 ## decide
 
 The decision gate (`ChoicePrompt`): three flavors of "block the flow on
@@ -680,7 +695,7 @@ into an animation it can play.
 ## effects
 
 Compositor-level: overlay layers via `app.overlays()` wearing RENDER's
-cell shaders — a Shimmer title, a Dissolve-in panel, a HueDrift-breathing
+cell shaders — a gradient headline (static ink, no shader), a Shimmer line, a Dissolve-in panel, a HueDrift-breathing
 accent card — plus layer ColorTransforms and REACT's Toast. One
 `reactive::after` loop advances shader clocks at 30 fps.
 

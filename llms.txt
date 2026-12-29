@@ -12,7 +12,7 @@
 > (a page-level tab host, edge-anchored drawer panels — both hosting full pages —
 > resizable split panes with draggable dividers and app-owned positions, and a
 > keyed virtualized tree view with lazy children),
-> 26 built-in themes over 36
+> 26 built-in themes over 37
 > contrast-audited semantic design tokens with a drop-in theme-switcher control
 > (grouped dark/light menu with live preview, or a one-click mode toggle that
 > remembers the theme per mode), PNG/JPEG/GIF images (baseline and progressive

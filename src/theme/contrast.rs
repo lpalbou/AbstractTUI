@@ -15,6 +15,7 @@
 //! | selection_fg / selection_bg | 4.5:1  | selected text is still text       |
 //! | border / bg                 | 1.5:1  | hairline visibility               |
 //! | border_focus / bg           | 2.0:1  | focus must beat plain border      |
+//! | border_raised / raised      | 3.0:1  | menu/popup box on raised chrome   |
 //! | cursor / bg                 | 3.0:1  | block cursor visibility           |
 //!
 //! Decisiveness: a theme's ground must be decisively dark or light —
@@ -104,6 +105,10 @@ pub mod floors {
     pub const SELECTION_TEXT: f32 = 4.5;
     pub const BORDER: f32 = 1.5;
     pub const BORDER_FOCUS: f32 = 2.0;
+    /// The box around raised chrome, measured on `surface_raised`. Higher
+    /// than `BORDER` because a popup floats over arbitrary content: its
+    /// outline is the only thing saying where the panel ends.
+    pub const BORDER_RAISED: f32 = 3.0;
     pub const CURSOR: f32 = 3.0;
     /// Syntax inks on `surface_raised` (the declared code ground).
     /// TARGETS, capped per theme at the body text's own contrast there
@@ -198,6 +203,13 @@ pub fn audit(theme_id: &str, t: &TokenSet) -> Vec<Violation> {
         t.border_focus,
         t.bg,
         floors::BORDER_FOCUS,
+    );
+    check(
+        "border_raised/surface_raised",
+        TokenId::BorderRaised,
+        t.border_raised,
+        t.surface_raised,
+        floors::BORDER_RAISED,
     );
     check("cursor/bg", TokenId::Cursor, t.cursor, t.bg, floors::CURSOR);
 

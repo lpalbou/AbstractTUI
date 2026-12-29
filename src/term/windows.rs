@@ -136,7 +136,7 @@ impl WindowsTerminal {
     fn append_emergency_leave(extra: &[u8]) {
         if let Ok(mut g) = EMERGENCY.lock() {
             if let Some(s) = g.as_mut() {
-                s.leave_bytes.extend_from_slice(extra);
+                super::options::append_once(&mut s.leave_bytes, extra);
             }
         }
     }

@@ -9,6 +9,10 @@
 //! ANIMATIONS: one `reactive::after` loop advances `set_shader_t` at
 //! 30 fps while running; `p` pauses it and the app goes fully idle.
 //!
+//! The headline is the counter-example: big text and its byline wear a
+//! GRADIENT INK (`BigTextStyle::ink_gradient`, `StyledCanvas::print_ink`),
+//! which is static paint. It is drawn once and costs nothing per frame.
+//!
 //! Keys: d dissolve replay · m cycle transform · n toast · p pause ·
 //! q quit.
 //!
@@ -22,9 +26,11 @@ use std::time::Duration;
 
 use abstracttui::anim::shaders::{Dissolve, HueDrift, Shimmer};
 use abstracttui::app::Overlays;
+use abstracttui::gfx::{bigtext, blit_to_cells, BigTextStyle, GlyphScale, MosaicMode};
 use abstracttui::prelude::*;
 use abstracttui::reactive::after;
-use abstracttui::render::ColorTransform;
+use abstracttui::render::paint::{GradientSpec, InkRamp};
+use abstracttui::render::{Attrs, ColorTransform, Style};
 
 const FRAME: Duration = Duration::from_millis(33);
 /// Demo layer z-band: above the root UI (0), below popups (1000+).
@@ -48,6 +54,7 @@ fn main() -> abstracttui::base::Result<()> {
         let toasts = cx.signal(0u32);
 
         // ---- the effect layers (created once; shaders animate them) ----
+        headline_layer(&overlays, viewport, &t);
         let title = title_layer(&overlays, viewport, &t);
         title.set_shader(Some(Box::new(Shimmer {
             speed: 0.9,
@@ -153,7 +160,7 @@ fn main() -> abstracttui::base::Result<()> {
             .shortcut(KeyChord::plain(Key::Char('n')), move |_| notify())
             // The layers cover the upper region; the root content lives
             // below them (layout spacer keeps the zones honest).
-            .child(Element::new().style(LayoutStyle::default().h(15)).build())
+            .child(Element::new().style(LayoutStyle::default().h(17)).build())
             .child(
                 Separator::horizontal()
                     .label("component lane — tween-driven ramps")
@@ -182,24 +189,49 @@ fn main() -> abstracttui::base::Result<()> {
 // Layer construction (drawn once; shaders do the moving)
 // ---------------------------------------------------------------------------
 
-fn title_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) -> abstracttui::app::LayerHandle {
-    let accent = t.accent;
-    let muted = t.text_muted;
-    let bounds = Rect::new(2, 1, (viewport.w - 4).max(10), 3);
+/// The gradient headline: letters several cells tall, one ramp across
+/// all of them, and a byline carrying the same ramp one cell tall.
+fn headline_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) {
+    const TITLE: &str = "ABSTRACTTUI";
+    const BYLINE: &str = "gradient ink: painted once, never animated";
+    // Neighbouring hues, so the ramp stays saturated between stops.
+    let spec = GradientSpec::linear(0.0, vec![(0.0, t.warn), (0.45, t.accent), (1.0, t.info)]);
+    let (ink, ground) = (t.text, t.bg);
+    let scale = GlyphScale::FLOOR;
+    let style = BigTextStyle::new(scale, MosaicMode::Sextant).ink_gradient(spec.clone());
+    let size = bigtext::measure(TITLE, scale).expect("a scale with cells");
+    let x = (viewport.w - size.w).max(0) / 2;
+    let bounds = Rect::new(x, 1, size.w, size.h + 2);
     overlays.layer_draw(FX_Z, bounds, move |canvas, rect| {
-        let title = "A B S T R A C T T U I";
-        let x = rect.x + (rect.w - title.chars().count() as i32).max(0) / 2;
-        canvas.print(Point::new(x, rect.y), title, accent, Rgba::TRANSPARENT);
+        if let Ok(grid) = bigtext::render_with(TITLE, &style, ink, ground) {
+            for c in blit_to_cells(&grid, rect.origin()) {
+                canvas.put(c.pos, c.ch, c.fg, c.bg);
+            }
+        }
+        let at = Point::new(
+            rect.x + (rect.w - BYLINE.len() as i32) / 2,
+            rect.bottom() - 1,
+        );
+        let ramp = InkRamp::new(Rect::new(at.x, at.y, BYLINE.len() as i32, 1), &spec);
+        let bold = Style::new().bg(ground).attrs(Attrs::BOLD);
+        canvas.print_ink(at, BYLINE, &bold, &ramp);
+    });
+}
+
+fn title_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) -> abstracttui::app::LayerHandle {
+    let muted = t.text_muted;
+    let bounds = Rect::new(2, 6, (viewport.w - 4).max(10), 1);
+    overlays.layer_draw(FX_Z, bounds, move |canvas, rect| {
         let sub = "compositor effects — shimmer is a cell shader on this layer";
         let x = rect.x + (rect.w - sub.chars().count() as i32).max(0) / 2;
-        canvas.print(Point::new(x, rect.y + 2), sub, muted, Rgba::TRANSPARENT);
+        canvas.print(Point::new(x, rect.y), sub, muted, Rgba::TRANSPARENT);
     })
 }
 
 fn panel_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) -> abstracttui::app::LayerHandle {
     let (surface, text_c, ok) = (t.surface_raised, t.text, t.ok);
     let w = (viewport.w - 8).clamp(20, 64);
-    let bounds = Rect::new(4, 5, w, 7);
+    let bounds = Rect::new(4, 8, w, 7);
     overlays.layer_draw(FX_Z + 1, bounds, move |canvas, rect| {
         canvas.fill(rect, ' ', text_c, surface);
         canvas.print(
@@ -227,7 +259,7 @@ fn panel_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) -> abstracttui
 fn card_layer(overlays: &Overlays, viewport: Size, t: &TokenSet) -> abstracttui::app::LayerHandle {
     let (accent, surface) = (t.accent, t.surface);
     let x = (viewport.w - 26).max(2);
-    let bounds = Rect::new(x, 5, 24, 7);
+    let bounds = Rect::new(x, 8, 24, 7);
     overlays.layer_draw(FX_Z + 2, bounds, move |canvas, rect| {
         canvas.fill(rect, ' ', accent, surface);
         // A chunky accent frame: HueDrift makes it breathe.

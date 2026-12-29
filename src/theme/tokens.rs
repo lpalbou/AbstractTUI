@@ -33,6 +33,11 @@ pub struct TokenSet {
     pub border: Rgba,
     /// Focused-element stroke; must read stronger than `border`.
     pub border_focus: Rgba,
+    /// Hairline stroke for RAISED chrome: the box around a menu, popup or
+    /// palette whose ground is `surface_raised`. `border` is derived
+    /// against `bg`, so on a raised ground it can measure ~1:1 and vanish;
+    /// this one is walked until it is visible there.
+    pub border_raised: Rgba,
     /// Primary copy.
     pub text: Rgba,
     /// Secondary copy: labels, descriptions, timestamps.
@@ -107,6 +112,7 @@ pub enum TokenId {
     Overlay,
     Border,
     BorderFocus,
+    BorderRaised,
     Text,
     TextMuted,
     TextFaint,
@@ -142,13 +148,14 @@ pub enum TokenId {
 impl TokenId {
     /// Every token, in declaration order. Iteration order is stable and
     /// part of the tooling contract.
-    pub const ALL: [TokenId; 36] = [
+    pub const ALL: [TokenId; 37] = [
         TokenId::Bg,
         TokenId::Surface,
         TokenId::SurfaceRaised,
         TokenId::Overlay,
         TokenId::Border,
         TokenId::BorderFocus,
+        TokenId::BorderRaised,
         TokenId::Text,
         TokenId::TextMuted,
         TokenId::TextFaint,
@@ -205,6 +212,7 @@ impl TokenId {
             TokenId::Overlay => "overlay",
             TokenId::Border => "border",
             TokenId::BorderFocus => "border_focus",
+            TokenId::BorderRaised => "border_raised",
             TokenId::Text => "text",
             TokenId::TextMuted => "text_muted",
             TokenId::TextFaint => "text_faint",
@@ -314,6 +322,7 @@ impl TokenSet {
             TokenId::Overlay => self.overlay,
             TokenId::Border => self.border,
             TokenId::BorderFocus => self.border_focus,
+            TokenId::BorderRaised => self.border_raised,
             TokenId::Text => self.text,
             TokenId::TextMuted => self.text_muted,
             TokenId::TextFaint => self.text_faint,
@@ -356,6 +365,7 @@ impl TokenSet {
             TokenId::Overlay => self.overlay = color,
             TokenId::Border => self.border = color,
             TokenId::BorderFocus => self.border_focus = color,
+            TokenId::BorderRaised => self.border_raised = color,
             TokenId::Text => self.text = color,
             TokenId::TextMuted => self.text_muted = color,
             TokenId::TextFaint => self.text_faint = color,

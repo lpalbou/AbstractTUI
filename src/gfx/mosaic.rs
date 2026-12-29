@@ -117,6 +117,14 @@ impl MosaicGrid {
         &self.cells
     }
 
+    /// Rewrite cells in place, row-major with their `(col, row)`.
+    pub(crate) fn map_cells(&mut self, f: impl Fn(u32, u32, MosaicCell) -> MosaicCell) {
+        for (i, cell) in self.cells.iter_mut().enumerate() {
+            let i = i as u32;
+            *cell = f(i % self.cols, i / self.cols, *cell);
+        }
+    }
+
     pub fn get(&self, col: u32, row: u32) -> Option<&MosaicCell> {
         if col < self.cols && row < self.rows {
             self.cells.get((row * self.cols + col) as usize)

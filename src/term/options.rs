@@ -59,6 +59,16 @@ impl MouseMode {
     }
 }
 
+/// Append an idempotent reset to the emergency-leave bytes unless it is
+/// already there. Mode switches repeat for the life of a session (every
+/// popup escalates and restores), and the restore blob must not grow
+/// with each one.
+pub(crate) fn append_once(leave: &mut Vec<u8>, extra: &[u8]) {
+    if !extra.is_empty() && !leave.windows(extra.len()).any(|w| w == extra) {
+        leave.extend_from_slice(extra);
+    }
+}
+
 /// Kitty keyboard protocol progressive-enhancement flags
 /// (<https://sw.kovidgoyal.net/kitty/keyboard-protocol/>).
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
@@ -231,6 +241,20 @@ mod tests {
         assert!(opts.enter_bytes().is_empty());
         // Leave still carries the defensive resets.
         assert_eq!(opts.leave_bytes(), b"\x1b[?2026l\x1b[0m".to_vec());
+    }
+
+    #[test]
+    fn repeated_mode_switches_do_not_grow_the_emergency_restore() {
+        let mut leave = EnterOptions::default().leave_bytes();
+        let entered = leave.len();
+        append_once(&mut leave, MouseMode::AnyMotion.disarm_bytes());
+        let once = leave.clone();
+        assert!(once.len() > entered && once.ends_with(b"\x1b[?1003l"));
+        for _ in 0..50 {
+            append_once(&mut leave, MouseMode::ButtonDrag.disarm_bytes());
+            append_once(&mut leave, MouseMode::AnyMotion.disarm_bytes());
+        }
+        assert_eq!(leave, once);
     }
 
     #[test]

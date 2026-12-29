@@ -11,9 +11,9 @@ styling conventions widget authors should follow. The complete hex value
 of every token in every theme lives in the generated reference:
 [`captures/themes-table.md`](captures/themes-table.md).
 
-## The 36-token semantic model
+## The 37-token semantic model
 
-A theme's palette is a `TokenSet`: 36 resolved `Rgba` values, one per
+A theme's palette is a `TokenSet`: 37 resolved `Rgba` values, one per
 `TokenId`. The tokens are grouped by the job they do, not by hue:
 
 **Grounds** — the layered backgrounds an app is built on.
@@ -38,6 +38,10 @@ A theme's palette is a `TokenSet`: 36 resolved `Rgba` values, one per
 
 - `border` — hairline strokes: pane separators, boxes, rules.
 - `border_focus` — the focus-ring ink; must read stronger than `border`.
+- `border_raised` — the box around raised chrome (menus, popups, the
+  command palette), derived against `surface_raised` and audited there at
+  3:1. Use it whenever the stroke sits on `surface_raised`: `border` is
+  tuned to `bg` and can vanish on a raised ground.
 
 **Voice** — where the theme's personality lives.
 
@@ -86,7 +90,7 @@ A theme's palette is a `TokenSet`: 36 resolved `Rgba` values, one per
   at the 3:1 class; the other inks target 4.5:1.
 
 By-id access exists for tooling (theme editors, debug overlays, config
-files): `TokenId::ALL` (all 36, stable order), `tokens.get(id)`,
+files): `TokenId::ALL` (all 37, stable order), `tokens.get(id)`,
 `tokens.set(id, rgba)`, `TokenId::from_name("accent")`, and
 `tokens.iter()` for `(id, color)` pairs.
 
@@ -253,6 +257,7 @@ with zero violations as a test invariant; the floors are public in
 | `selection_fg` / `selection_bg` | 4.5:1 |
 | `border` / `bg` | 1.5:1 |
 | `border_focus` / `bg` | 2.0:1 |
+| `border_raised` / `surface_raised` | 3.0:1 |
 | `cursor` / `bg` | 3.0:1 |
 | syntax inks / `surface_raised` | 4.5:1 (comments 3.0:1) |
 

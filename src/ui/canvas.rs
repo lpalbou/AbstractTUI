@@ -107,6 +107,30 @@ pub trait StyledCanvas: Canvas {
         self.put(p, ' ', crate::base::Rgba::TRANSPARENT, color);
     }
 
+    /// [`print_styled`](Self::print_styled) with the ink taken from a
+    /// gradient: each cluster wears `ramp`'s color at its own cell, and
+    /// everything else (ground, attributes, link) comes from `style`.
+    /// Returns the cells advanced. Lines sharing a ramp read as one block.
+    fn print_ink(
+        &mut self,
+        p: Point,
+        text: &str,
+        style: &crate::render::Style,
+        ramp: &crate::render::paint::InkRamp,
+    ) -> i32 {
+        let mut x = p.x;
+        for seg in crate::text::segments(text) {
+            let at = Point::new(x, p.y);
+            let style = match ramp.ink(at) {
+                Some(ink) => style.fg(ink),
+                None => *style,
+            };
+            self.print_styled(at, seg.cluster, &style);
+            x += seg.width;
+        }
+        x - p.x
+    }
+
     /// Fill a rect with a styled character. Default: per-row prints.
     fn fill_styled(&mut self, rect: Rect, ch: char, style: &crate::render::Style) {
         let mut buf = [0u8; 4];

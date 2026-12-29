@@ -38,16 +38,20 @@ pub mod actions;
 pub mod anchored;
 mod caps;
 pub mod choice_prompt;
+pub mod command_palette;
 pub mod context_menu;
 pub mod drawer;
 mod drawer_view;
 mod driver;
 mod driver_images;
+mod driver_motion;
 mod driver_screenshot;
 mod driver_suspend;
 mod events;
+mod fuzzy;
 pub mod keymap_help;
 pub mod keys;
+mod menu_chrome;
 mod notices;
 pub mod overlays;
 pub mod popups;
@@ -89,6 +93,7 @@ pub use choice_prompt::{
     ChoiceAnswer, ChoiceOption, ChoiceOutcome, ChoicePrompt, ChoicePromptHandle, ChoiceQuestion,
     ChoiceSequence, ChoiceSequenceOutcome,
 };
+pub use command_palette::CommandPalette;
 pub use context_menu::{ContextMenu, ContextMenuItem};
 // Appended (wave 8, app-kits/0585): the global drawer system.
 pub use drawer::{
@@ -461,9 +466,11 @@ impl App {
         result
     }
 
-    /// Tear down: dispose the root scope (cleanups unmount the tree).
+    /// Tear down: end open popups while the app's state is alive, then
+    /// dispose the root scope (cleanups unmount the tree).
     pub fn shutdown(&mut self) {
         if let Some(root) = self.root.take() {
+            self.overlays.end_popups();
             root.dispose();
         }
     }
@@ -531,72 +538,5 @@ fn install_panic_hook() {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-    use crate::base::Point;
-    use crate::layout::Style;
-    use crate::ui::{dyn_view, text, BufferCanvas, Element};
-
-    #[test]
-    fn headless_mount_pump_draw_cycle() {
-        let mut app = App::new(Size::new(16, 2));
-        let handle = app.wake_handle();
-        app.mount(|cx| {
-            let n = cx.signal(1i64);
-            std::thread::spawn(move || handle.post(move || n.set(42)))
-                .join()
-                .expect("join");
-            Element::new()
-                .child(dyn_view(Style::default(), move || {
-                    text(format!("v={}", n.get()))
-                }))
-                .build()
-        })
-        .expect("mount");
-        let report = app.pump();
-        assert_eq!(report.posted_jobs, 1);
-        assert!(report.frame_requested);
-        let mut canvas = BufferCanvas::new(Size::new(16, 2));
-        app.draw(&mut canvas);
-        assert_eq!(canvas.row_text(0).trim_end(), "v=42");
-        assert_eq!(canvas.cell(Point::new(0, 0)).expect("cell").0, 'v');
-        // Idle: nothing pending, no frame wanted — the zero-work claim.
-        let idle = app.pump();
-        assert_eq!(
-            idle,
-            PumpReport {
-                posted_jobs: 0,
-                frame_requested: false
-            }
-        );
-        app.shutdown();
-        assert_eq!(
-            app.tree().instance_count(),
-            0,
-            "shutdown unmounts everything"
-        );
-    }
-
-    #[test]
-    fn quitter_sets_the_flag() {
-        let app = App::new(Size::new(4, 4));
-        assert!(!app.quit_requested());
-        app.quitter().quit();
-        assert!(app.quit_requested());
-    }
-
-    #[test]
-    fn theme_switch_invalidates_the_tree() {
-        let mut app = App::new(Size::new(8, 2));
-        app.mount(|_cx| Element::new().child(text("hi")).build())
-            .expect("mount");
-        app.pump();
-        let _ = app.tree().take_damage();
-        let prev = set_theme(crate::theme::get("nord").expect("nord"));
-        assert!(
-            !app.tree().take_damage().is_empty(),
-            "theme watcher must damage the tree on switch"
-        );
-        set_theme(prev); // restore for sibling tests on this thread
-    }
-}
+#[path = "mod_tests.rs"]
+mod tests;

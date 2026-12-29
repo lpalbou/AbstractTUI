@@ -38,6 +38,7 @@ fix the drift — do not ship it.
 | `overlay` | modal scrim (alpha, composited) | `.af-connect-overlay` rgba(0,0,0,.45) |
 | `border` | hairlines, pane separators | derived (1.5:1-guarded ink wash) |
 | `border_focus` | focused-element stroke | derived (= accent, see 1.4) |
+| `border_raised` | stroke on `surface_raised` chrome (menus, popups) | derived (`surface_raised` walked toward `text`) |
 | `text` | primary copy | `--text-primary` |
 | `text_muted` | secondary copy, labels | `--text-secondary` |
 | `text_faint` | placeholders, disabled, watermark | `--text-muted` |
@@ -80,6 +81,7 @@ translucent panel.
 | link / bg | **3.0:1** | renders as text + underline attr |
 | selection_fg / selection_bg | **4.5:1** | selected text is still text |
 | border / bg | **1.5:1** | hairline visibility; audited < 3.2:1 too (borders must not shout) |
+| border_raised / surface_raised | **3.0:1** | a popup's outline must show on raised chrome |
 | border_focus / bg | **2.0:1** | focus must beat plain border |
 | cursor / bg | **3.0:1** | block cursor visibility |
 | chart[i] / bg | **3.0:1** | every series legible on the ground |

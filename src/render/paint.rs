@@ -9,6 +9,10 @@ use super::cell::Cell;
 use super::layer::Layer;
 use super::surface::Surface;
 
+#[path = "paint_ink.rs"]
+mod ink;
+pub use ink::{ink_gradient, InkRamp};
+
 /// Terminal cells are ~twice as tall as wide; visual-angle math uses this
 /// constant so a 45° gradient LOOKS 45° (documented approximation — real
 /// fonts vary 1.8–2.2).
@@ -116,6 +120,98 @@ fn bracket(sorted: &[(f32, Rgba)], t: f32) -> (Rgba, Rgba, f32) {
 /// 4x4 Bayer matrix, thresholds in 0..16 (classic ordered dither).
 const BAYER4: [[u8; 4]; 4] = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
 
+/// Which positions map to t=0 and t=1.
+#[derive(Copy, Clone, Debug, PartialEq, Eq)]
+pub(super) enum Extent {
+    /// The rect's outer edges: cells sample at their centers, so the
+    /// first and last cell sit just INSIDE the end stops (area fills).
+    Edges,
+    /// The outermost cell centers: the first and last cell land exactly
+    /// ON the end stops (runs of a few glyphs, where the edge rule would
+    /// spend a visible share of the ramp outside the text).
+    CellCenters,
+}
+
+/// A spec bound to a rect: the one cell-position-to-color mapping, shared
+/// by the background fill and the text ink so the two cannot disagree
+/// about angles, stop order or dithering.
+#[derive(Clone, Debug)]
+pub(super) struct Sampler {
+    sorted: Vec<(f32, Rgba)>,
+    kind: GradientKind,
+    dither: bool,
+    rect: Rect,
+    /// Linear: projection at t=0. Radial: 0.
+    lo: f32,
+    /// Projection distance from t=0 to t=1.
+    span: f32,
+}
+
+impl Sampler {
+    pub(super) fn new(rect: Rect, spec: &GradientSpec, extent: Extent) -> Sampler {
+        let mut sorted = spec.stops.clone();
+        sorted.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
+        let mut sampler = Sampler {
+            sorted,
+            kind: spec.kind,
+            dither: spec.dither,
+            rect,
+            lo: 0.0,
+            span: 0.0,
+        };
+        // Both projections are extremal at corners. Linear gradients
+        // normalize over all four (correct for every angle); radial
+        // reaches t=1 at the farthest one from the center.
+        let inset = match extent {
+            Extent::Edges => 0.0,
+            Extent::CellCenters => 0.5,
+        };
+        let (x0, x1) = (inset, rect.w as f32 - inset);
+        let (y0, y1) = (inset * CELL_ASPECT, (rect.h as f32 - inset) * CELL_ASPECT);
+        let corners = [(x0, y0), (x1, y0), (x0, y1), (x1, y1)].map(|(x, y)| sampler.project(x, y));
+        let hi = corners.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        if let GradientKind::Linear { .. } = spec.kind {
+            sampler.lo = corners.iter().copied().fold(f32::INFINITY, f32::min);
+        }
+        sampler.span = (hi - sampler.lo).max(1e-6);
+        sampler
+    }
+
+    /// Raw projection of an aspect-corrected offset into the rect.
+    fn project(&self, px: f32, py: f32) -> f32 {
+        match self.kind {
+            GradientKind::Linear { angle_deg } => {
+                let a = angle_deg.to_radians();
+                px * a.cos() + py * a.sin()
+            }
+            GradientKind::Radial { center } => {
+                let cx = center.0.clamp(0.0, 1.0) * self.rect.w as f32;
+                let cy = center.1.clamp(0.0, 1.0) * self.rect.h as f32 * CELL_ASPECT;
+                ((px - cx).powi(2) + (py - cy).powi(2)).sqrt()
+            }
+        }
+    }
+
+    /// The gradient color of cell `(x, y)`, sampled at its center.
+    pub(super) fn color(&self, x: i32, y: i32) -> Rgba {
+        let px = (x - self.rect.x) as f32 + 0.5;
+        let py = ((y - self.rect.y) as f32 + 0.5) * CELL_ASPECT;
+        let t = (self.project(px, py) - self.lo) / self.span;
+        let (lo, hi, frac) = bracket(&self.sorted, t);
+        let frac = if self.dither {
+            // Nudge the interpolation fraction by a sub-step ordered
+            // threshold: bands dissolve into a stable 4x4 pattern.
+            // The nudge is at most one lerp step wide.
+            let cellsteps = (lo_hi_maxstep(lo, hi)).max(1) as f32;
+            let bias = (BAYER4[(y & 3) as usize][(x & 3) as usize] as f32 + 0.5) / 16.0 - 0.5;
+            (frac + bias / cellsteps).clamp(0.0, 1.0)
+        } else {
+            frac
+        };
+        lo.lerp(hi, frac)
+    }
+}
+
 /// Fills `rect` (clipped) with `spec` as BACKGROUND color. Glyphs, attrs
 /// and links in the rect are preserved (gradients are ground, text is
 /// content; both draw orders compose). Wide pairs keep one bg (leader's,
@@ -125,57 +221,14 @@ pub fn fill_gradient(s: &mut Surface, rect: Rect, spec: &GradientSpec) {
     if r.is_empty() || spec.stops.is_empty() {
         return;
     }
-    let mut sorted = spec.stops.clone();
-    sorted.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(std::cmp::Ordering::Equal));
-
-    // Projection frame: cell centers, aspect-corrected so visual angles
-    // are honest. Linear gradients normalize the direction-projection
-    // over the rect's corner extremes (correct for every angle); radial
-    // reaches t=1 at the farthest corner from the center.
-    let (w, h) = (r.w as f32, r.h as f32 * CELL_ASPECT);
-    let proj = |x: i32, y: i32| -> f32 {
-        let px = (x - r.x) as f32 + 0.5;
-        let py = ((y - r.y) as f32 + 0.5) * CELL_ASPECT;
-        match spec.kind {
-            GradientKind::Linear { angle_deg } => {
-                let a = angle_deg.to_radians();
-                let (dx, dy) = (a.cos(), a.sin());
-                let corners = [0.0, w * dx, h * dy, w * dx + h * dy];
-                let lo = corners.iter().copied().fold(f32::INFINITY, f32::min);
-                let hi = corners.iter().copied().fold(f32::NEG_INFINITY, f32::max);
-                (px * dx + py * dy - lo) / (hi - lo).max(1e-6)
-            }
-            GradientKind::Radial { center } => {
-                let cx = center.0.clamp(0.0, 1.0) * w;
-                let cy = center.1.clamp(0.0, 1.0) * h;
-                let d = ((px - cx).powi(2) + (py - cy).powi(2)).sqrt();
-                let fx = cx.max(w - cx);
-                let fy = cy.max(h - cy);
-                let far = (fx * fx + fy * fy).sqrt().max(1e-6);
-                d / far
-            }
-        }
-    };
-
+    let sampler = Sampler::new(r, spec, Extent::Edges);
     for y in r.y..r.bottom() {
         for x in r.x..r.right() {
             let cell = *s.get(x, y).expect("clipped");
             if cell.is_continuation() {
                 continue; // pair invariant mirrors the leader's bg
             }
-            let t = proj(x, y);
-            let (lo, hi, frac) = bracket(&sorted, t);
-            let frac = if spec.dither {
-                // Nudge the interpolation fraction by a sub-step ordered
-                // threshold: bands dissolve into a stable 4x4 pattern.
-                // The nudge is at most one lerp step wide.
-                let cellsteps = (lo_hi_maxstep(lo, hi)).max(1) as f32;
-                let bias = (BAYER4[(y & 3) as usize][(x & 3) as usize] as f32 + 0.5) / 16.0 - 0.5;
-                (frac + bias / cellsteps).clamp(0.0, 1.0)
-            } else {
-                frac
-            };
-            s.set(x, y, cell.with_bg(lo.lerp(hi, frac)));
+            s.set(x, y, cell.with_bg(sampler.color(x, y)));
         }
     }
 }

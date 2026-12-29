@@ -19,10 +19,10 @@ use std::rc::Rc;
 use crate::base::{Point, Size};
 use crate::layout::{Dimension, Style as LayoutStyle};
 use crate::reactive::Scope;
-use crate::render::Style;
 use crate::ui::{Element, EventCtx, Key, Mods, Phase, Role, UiEvent, View};
 
 use super::anchored::{place_panel, DismissReason, PanelAnchor, PanelWidth, Popup};
+use super::menu_chrome::MenuChrome;
 use super::overlays::Overlays;
 use super::select::core::{
     first_enabled, last_enabled, option_rows_view, page_highlight, resolve_overlays,
@@ -294,9 +294,7 @@ impl ContextMenu {
                         ctx.stop_propagation();
                     }
                 };
-                let ink = theme.text;
-                let ground = theme.surface_raised;
-                let stroke = theme.border;
+                let chrome = MenuChrome::new(&theme);
                 Element::new()
                     .style(
                         LayoutStyle::column()
@@ -306,31 +304,7 @@ impl ContextMenu {
                     )
                     .role(Role::Menu)
                     .access_label(access_label.clone())
-                    .draw(move |canvas, rect| {
-                        let style = Style::new().fg(ink).bg(ground);
-                        canvas.fill_styled(rect, ' ', &style);
-                        if rect.w < 2 || rect.h < 2 {
-                            return;
-                        }
-                        // Border box in the resting stroke: the raised
-                        // ground already separates the menu from the
-                        // page; a hot ink here would read as an alert.
-                        let b = Style::new().fg(stroke).bg(ground);
-                        let (top, bottom) = (rect.y, rect.bottom() - 1);
-                        let (left, right) = (rect.x, rect.right() - 1);
-                        for x in (left + 1)..right {
-                            canvas.print_styled(Point::new(x, top), "─", &b);
-                            canvas.print_styled(Point::new(x, bottom), "─", &b);
-                        }
-                        for y in (top + 1)..bottom {
-                            canvas.print_styled(Point::new(left, y), "│", &b);
-                            canvas.print_styled(Point::new(right, y), "│", &b);
-                        }
-                        canvas.print_styled(Point::new(left, top), "╭", &b);
-                        canvas.print_styled(Point::new(right, top), "╮", &b);
-                        canvas.print_styled(Point::new(left, bottom), "╰", &b);
-                        canvas.print_styled(Point::new(right, bottom), "╯", &b);
-                    })
+                    .draw(move |canvas, rect| chrome.draw(canvas, rect))
                     .on(Phase::Bubble, key_handler)
                     .child(option_rows_view(
                         &theme,

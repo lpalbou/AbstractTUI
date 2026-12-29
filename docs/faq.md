@@ -10,7 +10,7 @@ State lives in signals; only the regions that read a changed signal
 re-render; the compositor diffs only damaged cells; an idle app sits in a
 blocking read at zero CPU. On top of that sits capability-driven graphics
 (real images and software-rasterized 3D with labeled fallbacks) and a
-36-token theme system with enforced contrast floors. If your app is a
+37-token theme system with enforced contrast floors. If your app is a
 short-lived form, simpler designs are fine; AbstractTUI is built for
 long-running, composed, animated applications that should still cost
 nothing when nothing happens.

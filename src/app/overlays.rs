@@ -72,6 +72,10 @@ pub(crate) struct OverlayMeta {
     /// layer too (a modal's backdrop goes with its panel, whichever
     /// path closes it). `None` = independent.
     pub owner: Option<u64>,
+    /// Set on an owned popup, whose rows follow the pointer: the driver
+    /// keeps motion reports flowing while this layer lives. The hook ends
+    /// the popup from outside (app shutdown).
+    pub popup_end: Option<std::rc::Rc<dyn Fn()>>,
 }
 
 pub(crate) struct ImageEntry {
@@ -156,6 +160,7 @@ impl Overlays {
             id,
             content,
             owner: None,
+            popup_end: None,
         });
         drop(store);
         request_frame();
@@ -385,6 +390,7 @@ impl Overlays {
                         id: ROOT_LAYER_ID,
                         content: OverlayContent::Root,
                         owner: None,
+                        popup_end: None,
                     },
                 );
             }

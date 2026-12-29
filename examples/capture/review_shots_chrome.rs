@@ -1,0 +1,289 @@
+//! Review shots, second half: testing, design polish, splits and trees, links,
+//! menus and the command palette. Same script conventions as
+//! `review_shots.rs`.
+
+use crate::Shot;
+
+pub(super) const CHROME_SHOTS: &[Shot] = &[
+    // ------------------------------------------- 9 · testing + capture
+    Shot {
+        name: "screenshot--initial",
+        example: "screenshot",
+        cols: 80,
+        rows: 24,
+        steps: &[(1500, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "screenshot--captured",
+        example: "screenshot",
+        cols: 80,
+        rows: 24,
+        steps: &[(1500, "s"), (700, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "caps--report",
+        example: "caps",
+        cols: 100,
+        rows: 30,
+        steps: &[(2500, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    // ---------------------------------------------- 10 · design polish
+    Shot {
+        name: "toasts--legend",
+        example: "toasts",
+        cols: 90,
+        rows: 26,
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "toasts--stacked",
+        example: "toasts",
+        cols: 90,
+        rows: 26,
+        // A burst of three, then the long wrapped error: four chips
+        // resting in the stack at capture time.
+        steps: &[(1800, "b"), (300, "l"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "panels--chrome",
+        example: "panels",
+        cols: 110,
+        rows: 32,
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "pane_focus--selected",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // One Tab: focus lands in the sessions list; its pane wears
+        // the heavy ring, the other three rest rounded.
+        steps: &[(1800, "\t"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "pane_focus--ring-holds",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // Three Tabs: focus is on the SECOND input inside the settings
+        // pane — the ring held steady across the inner move.
+        steps: &[(1800, "\t\t\t"), (400, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "pane_focus--click-selects",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // No Tab at all: one SGR mouse press (+release) on DEAD SPACE
+        // inside the settings pane (row 10, col 70 — below the
+        // checkbox) selects the pane via click-to-focus; the ring
+        // lights and the footer names it.
+        steps: &[(1800, "\x1b[<0;70;10M\x1b[<0;70;10m"), (400, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    // ---------------------------------------------------- 10 · splits
+    Shot {
+        name: "splits--workspace",
+        example: "splits",
+        cols: 100,
+        rows: 28,
+        // At rest: sessions | (notes / log), both dividers where the
+        // app's two position signals put them (30 cells, half).
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "splits--dragged",
+        example: "splits",
+        cols: 100,
+        rows: 28,
+        // SGR press ON the vertical divider (col 32 — board padding 1 +
+        // the 30-cell sessions pane), drag it 10 cells left through two
+        // motion steps (the pointer leaves the strip; capture keeps
+        // resizing), release: sessions narrows to 20 cells, the nested
+        // right split absorbs the width, the footer counts along.
+        steps: &[
+            (1800, "\x1b[<0;32;14M"),
+            (250, "\x1b[<32;27;14M"),
+            (250, "\x1b[<32;22;14M"),
+            (250, "\x1b[<0;22;14m"),
+            (500, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    // ------------------------------------------------------- 10 · tree
+    Shot {
+        name: "tree--expanded",
+        example: "tree",
+        cols: 100,
+        rows: 30,
+        // Tab focuses the tree; Right expands src; Down+Right steps to
+        // widgets and expands it (the lazy loader runs here).
+        steps: &[(1800, "\t\x1b[C"), (300, "\x1b[B\x1b[C"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "tree--opened",
+        example: "tree",
+        cols: 100,
+        rows: 30,
+        // Expand src, browse down to lib.rs (a leaf), Enter opens it in
+        // the preview pane.
+        steps: &[
+            (1800, "\t\x1b[C"),
+            (300, "\x1b[B\x1b[B\x1b[B"),
+            (300, "\r"),
+            (600, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    // ------------------------------------------------------ 9 · links
+    Shot {
+        name: "links--initial",
+        example: "links",
+        cols: 100,
+        rows: 30,
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "links--clicked",
+        example: "links",
+        cols: 100,
+        rows: 30,
+        // SGR left press + release on the "backlog item" link (1-based
+        // cell coordinates, row 7 col 11): the click fires `on_link`,
+        // whose toast stays staged for the capture.
+        steps: &[(1800, "\x1b[<0;11;7M\x1b[<0;11;7m"), (700, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    // ------------------------------------------------------- 10 · menu
+    Shot {
+        name: "menu--initial",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "menu--open",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // SGR right press + release on the second file row (1-based
+        // col 10, row 4): `on_context_menu` opens the owned action
+        // menu at the pointer, staged for the capture.
+        steps: &[(1800, "\x1b[<2;10;4M\x1b[<2;10;4m"), (700, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "menu--hovered",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // Open the menu on row 2, then an SGR motion event (button 35)
+        // over the THIRD action: the highlight bar follows the pointer.
+        steps: &[
+            (1800, "\x1b[<2;10;4M\x1b[<2;10;4m"),
+            (500, "\x1b[<35;14;7M"),
+            (500, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "menu--acted",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // Menu on the protected row (Delete renders faint), Escape,
+        // then menu on row 2 and Enter: "Open" commits — the status
+        // line and toast carry the result.
+        steps: &[
+            (1800, "\x1b[<2;10;5M\x1b[<2;10;5m"),
+            (500, "\x1b"),
+            (300, "\x1b[<2;10;4M\x1b[<2;10;4m"),
+            (300, "\r"),
+            (600, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    // ---------------------------------------------------- 10 · palette
+    Shot {
+        name: "palette--open",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        steps: &[(1800, "\x10"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "palette--filtered",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        // "li" ranks "line" and "light" by word start; matched letters
+        // are inked. One Down shows the bar over a matched row.
+        steps: &[(1800, "\x10"), (400, "li"), (300, "\x1b[B"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "palette--no-match",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        steps: &[(1800, "\x10"), (400, "deploy"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "palette--ran",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        // "sort" + Enter: the palette is gone, the note is sorted and
+        // the status line says so.
+        steps: &[(1800, "\x10"), (400, "sort"), (300, "\r"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "palette--hovered-light",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        // A light theme, with buttonless pointer motion over a row.
+        steps: &[(1800, "\x10"), (500, "\x1b[<35;40;12M"), (600, "\x03")],
+        args: &["--theme", "catppuccin-latte"],
+        env: &[],
+    },
+];

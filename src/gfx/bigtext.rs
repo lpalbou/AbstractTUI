@@ -118,6 +118,7 @@
 use crate::base::{Rgba, Size};
 use crate::gfx::mosaic::{self, MosaicGrid, MosaicMode};
 use crate::gfx::Bitmap;
+use crate::render::paint::GradientSpec;
 use crate::render::screenshot_font_data::{GLYPHS, GLYPH_H, GLYPH_W};
 
 /// How many CELLS one character is drawn into.
@@ -530,7 +531,7 @@ pub enum Sampling {
 /// `BigTextStyle::new(scale, mode)` takes the defaults ([`Regular`](GlyphWeight::Regular),
 /// [`AreaAverage`](Sampling::AreaAverage)); the builders change one axis
 /// each.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Debug)]
 pub struct BigTextStyle {
     /// Cells per character.
     pub scale: GlyphScale,
@@ -540,6 +541,9 @@ pub struct BigTextStyle {
     pub weight: GlyphWeight,
     /// How source pixels reduce to subpixels.
     pub sampling: Sampling,
+    /// A gradient ramped through the letters, cell by cell, in place of
+    /// the flat ink ([`ink_gradient`](BigTextStyle::ink_gradient)).
+    pub ink_gradient: Option<GradientSpec>,
 }
 
 impl BigTextStyle {
@@ -550,6 +554,7 @@ impl BigTextStyle {
             mode,
             weight: GlyphWeight::Regular,
             sampling: Sampling::AreaAverage,
+            ink_gradient: None,
         }
     }
 
@@ -561,6 +566,20 @@ impl BigTextStyle {
     /// Draw with the given sampling.
     pub fn sampling(self, sampling: Sampling) -> BigTextStyle {
         BigTextStyle { sampling, ..self }
+    }
+
+    /// Ramp `spec` across the run, first letter's edge to last letter's.
+    ///
+    /// [`render_with`] applies it AFTER the letters are fitted to cells:
+    /// the flat `ink` argument still decides every shape, so a gradient
+    /// can recolor a headline and never change how it reads. The ground
+    /// is untouched. [`rasterize_with`] ignores it (that bitmap is
+    /// one-bit by contract).
+    pub fn ink_gradient(self, spec: GradientSpec) -> BigTextStyle {
+        BigTextStyle {
+            ink_gradient: Some(spec),
+            ..self
+        }
     }
 }
 
@@ -996,6 +1015,7 @@ pub fn rasterize_with(
         mode,
         weight,
         sampling,
+        ink_gradient: _,
     } = *style;
     if scale.cols <= 0 || scale.rows <= 0 {
         return Err(BigTextError::EmptyScale(scale));
@@ -1087,13 +1107,15 @@ pub fn render_with(
     }
     let bmp = rasterize_with(text, style, ink, ground)?;
     let size = measure(text, style.scale).ok_or(BigTextError::EmptyScale(style.scale))?;
-    Ok(mosaic::render(
-        &bmp,
-        size.w.max(0) as u32,
-        size.h.max(0) as u32,
-        style.mode,
-    ))
+    let mut grid = mosaic::render(&bmp, size.w.max(0) as u32, size.h.max(0) as u32, style.mode);
+    if let Some(spec) = &style.ink_gradient {
+        ink::apply(&mut grid, spec, ink);
+    }
+    Ok(grid)
 }
+
+#[path = "bigtext_ink.rs"]
+mod ink;
 
 /// Fraction of a source box that must be ink before the subpixel is
 /// set. Below ~0.25 stems bloat and counters close up; above ~0.4 thin

@@ -519,7 +519,10 @@ fn trap_panel(picks: Picks) -> View {
                     let t = current_theme().tokens;
                     canvas.fill(rect, ' ', t.text, t.surface);
                     let right = rect.x + 30;
-                    let icon = |s: GlyphScale| BigTextStyle { scale: s, ..style };
+                    let icon = |s: GlyphScale| BigTextStyle {
+                        scale: s,
+                        ..style.clone()
+                    };
                     blit(canvas, Point::new(rect.x, rect.y), TRAP, &icon(square));
                     blit(canvas, Point::new(right, rect.y), TRAP, &icon(naive));
                     let y = rect.y + 2;

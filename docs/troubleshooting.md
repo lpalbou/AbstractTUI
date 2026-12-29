@@ -464,6 +464,10 @@ stayed shut when you moved over the anchor. If you see that symptom on
 your own hover-driven widget, the fix is to declare the need the same
 way rather than to document a flag.
 
+**Open menus and select popups need nothing either.** The driver arms 1003
+while an owned popup is open, so its highlight follows the pointer, and
+restores the session's own mode when the last one closes.
+
 It is off by default because 1003 sends a report for every pointer cell
 crossed, which wakes the event loop of apps that have no hover visuals to
 paint — noticeably so over SSH or tmux. Set it when your UI reacts to

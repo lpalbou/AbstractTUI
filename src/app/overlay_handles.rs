@@ -184,6 +184,36 @@ impl LayerHandle {
     }
 }
 
+impl super::Overlays {
+    /// Mark `layer` as an owned popup; `end` closes it. The mark lives on
+    /// the layer, so every removal path releases it.
+    pub(crate) fn mark_popup(&self, layer: &LayerHandle, end: impl Fn() + 'static) {
+        let mut store = self.store.borrow_mut();
+        if let Some(i) = store.index_of(layer.id) {
+            store.meta[i].popup_end = Some(std::rc::Rc::new(end));
+        }
+    }
+
+    /// Is any owned popup open right now? The driver's read point for
+    /// the per-popup motion escalation (driver_motion.rs).
+    pub(crate) fn popup_wants_motion(&self) -> bool {
+        self.store.borrow().meta.iter().any(|m| m.popup_end.is_some())
+    }
+
+    /// End every open owned popup, topmost first. App shutdown calls it
+    /// before disposing the root, so dismiss observers still find the
+    /// app's signals alive.
+    pub(crate) fn end_popups(&self) {
+        let ends: Vec<_> = {
+            let store = self.store.borrow();
+            store.meta.iter().filter_map(|m| m.popup_end.clone()).collect()
+        };
+        for end in ends.iter().rev() {
+            end();
+        }
+    }
+}
+
 /// Handle to a registered image overlay.
 #[derive(Clone)]
 pub struct ImageHandle {
