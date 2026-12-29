@@ -107,28 +107,79 @@ fn widget_links_emit_osc8_under_caps_and_nothing_without() {
 
 #[test]
 fn parked_link_views_emit_no_bytes() {
-    // Zero idle (the 1210 validation bullet): registration is
-    // paint-time state, not animation — after the first frame a parked
-    // link-bearing view produces no damage, no runs, no bytes.
+    // Zero idle (the 1210 validation bullet), driven through the REAL
+    // frame loop: frame 2's scope is the TREE's own damage list fed to
+    // `UiTree::draw_damaged` — never a hand-built empty list (a diff
+    // over empty damage yields empty runs for ANY surface and can't
+    // fail). The pin that bites: a parked link view accumulates NO
+    // damage, so if link registration ever starts damaging per frame,
+    // the `damage2` assertion goes red (the delete-the-feature check);
+    // and the idle frame must not re-mint link ids.
     let t = default_theme().tokens;
-    let mut next = Surface::new(Size::new(40, 2), Cell::EMPTY);
-    let el = MarkdownView::new("See [docs](https://example.org/docs).").element(&t);
-    draw_into_surface(el, &mut next);
-    let mut drained = Vec::new();
-    next.take_damage(&mut drained); // frame 1 presented; damage consumed
-    assert!(!drained.is_empty(), "the first frame did paint");
+    let size = Size::new(40, 2);
+    let (root, mut tree) = itest_util::mount_widget(size, move |_cx| {
+        MarkdownView::new("See [docs](https://example.org/docs).")
+            .element(&t)
+            .build()
+    });
+    let mut surface = Surface::new(size, Cell::EMPTY);
 
-    // Frame 2: nothing changed, nothing redrawn. The pipeline is
-    // damage-driven — a parked view contributes no damage, so the diff
-    // has no scope and the presenter has nothing to say.
-    assert!(!next.has_damage(), "a parked view accumulates no damage");
-    let prev = Surface::new(Size::new(40, 2), Cell::EMPTY);
+    // Frame 1 (plus any deferred probe turns, the settle loop):
+    // damage-scoped draws — exactly what `Driver::turn` consumes.
+    let first = tree.take_damage();
+    assert!(!first.is_empty(), "mount damaged the viewport");
+    {
+        let mut canvas = SurfaceCanvas::new(&mut surface);
+        tree.draw_damaged(&mut canvas, &first);
+    }
+    for _ in 0..4 {
+        crate::reactive::run_due_timers(std::time::Instant::now());
+        crate::reactive::flush_effects();
+        tree.layout();
+        let d = tree.take_damage();
+        if d.is_empty() {
+            break;
+        }
+        let mut canvas = SurfaceCanvas::new(&mut surface);
+        tree.draw_damaged(&mut canvas, &d);
+    }
+    let (x, id) = linked_cell(&surface, 0).expect("frame 1 minted the link id");
+    assert_eq!(surface.link_uri(id), Some("https://example.org/docs"));
+    // Ids are minted sequentially from 1: the table length is the
+    // first unassigned id (Surface exposes lookups, not the table).
+    let table_len =
+        |s: &Surface| (1..=u16::MAX).take_while(|i| s.link_uri(*i).is_some()).count();
+    let minted = table_len(&surface);
+
+    // Frame 2: a REAL idle frame — no state changed, so the tree owes
+    // the compositor nothing at all.
+    crate::reactive::flush_effects();
+    tree.layout();
+    let damage2 = tree.take_damage();
+    assert!(
+        damage2.is_empty(),
+        "a parked link view contributes no damage: {damage2:?}"
+    );
+    {
+        let mut canvas = SurfaceCanvas::new(&mut surface);
+        tree.draw_damaged(&mut canvas, &damage2);
+    }
+    assert_eq!(table_len(&surface), minted, "idle re-minted a link id");
+    assert_eq!(
+        surface.get(x, 0).unwrap().link,
+        id,
+        "the linked cell keeps its frame-1 id"
+    );
+
+    // Downstream of that (empty, tree-derived) damage the pipeline
+    // says nothing: no runs, zero bytes.
     let mut diff = FrameDiff::new();
-    let runs: Vec<_> = diff.compute(&prev, &next, &[]).to_vec();
+    let runs: Vec<_> = diff.compute(&surface, &surface, &damage2).to_vec();
     assert!(runs.is_empty());
     let mut out = Vec::new();
-    Presenter::new().emit(&runs, &next, &PresentCaps::FULL, &mut out);
+    Presenter::new().emit(&runs, &surface, &PresentCaps::FULL, &mut out);
     assert!(out.is_empty(), "zero runs emit zero bytes: {out:?}");
+    root.dispose();
 }
 
 // ---------------------------------------------------------------------------
@@ -234,6 +285,64 @@ fn hover_surfaces_the_link_uri_and_clears_off_it() {
     // Off the link: clears.
     itest_util::mouse(&mut tree, MouseKind::Move, 0, 0);
     assert_eq!(hovers.borrow().last().unwrap(), &None);
+    root.dispose();
+}
+
+#[test]
+fn wheel_scroll_under_a_stationary_pointer_clears_link_hover() {
+    // Wheels are `UiEvent::Mouse` too and dispatch resolves `ctx.link`
+    // for them: content sliding UNDER a stationary pointer must update
+    // `on_link_hover` exactly like pointer motion over still content,
+    // or the status line keeps advertising a link that is no longer
+    // under the cursor.
+    let hovers: StdRc<StdRefCell<Vec<Option<String>>>> = StdRc::default();
+    let log = hovers.clone();
+    let t = default_theme().tokens;
+    let size = Size::new(40, 4);
+    let mut lines = vec![RichLine::from_spans(vec![
+        Span::plain("docs").with_link("https://example.org/docs")
+    ])];
+    for i in 1..20 {
+        lines.push(RichLine::from_spans(vec![Span::plain(format!(
+            "plain {i}"
+        ))]));
+    }
+    let (root, mut tree) = itest_util::mount_widget(size, move |cx| {
+        crate::widgets::Scroll::new(
+            RichTextView::new(RichText::from_lines(lines))
+                .wrap(false)
+                .element(&t)
+                .on_link_hover(move |_ctx, uri| log.borrow_mut().push(uri.map(str::to_string)))
+                .build(),
+        )
+        .content_size(38, 20)
+        .element(cx, &t)
+        .build()
+    });
+    let _ = itest_util::settle(&mut tree, size);
+    let at = tree
+        .link_rect("https://example.org/docs")
+        .expect("the link's drawn extent recorded");
+
+    // Pointer onto the link: Some(uri).
+    itest_util::mouse(&mut tree, MouseKind::Move, at.x, at.y);
+    assert_eq!(
+        *hovers.borrow(),
+        [Some("https://example.org/docs".to_string())],
+        "hover-enter surfaces the URI"
+    );
+
+    // Wheel with the pointer STATIONARY: the first wheel still resolves
+    // the pre-scroll geometry (the link hit is published before the
+    // scroll handler moves the offset); the next one resolves over the
+    // plain text that slid under the pointer and must clear the hover.
+    itest_util::mouse(&mut tree, MouseKind::ScrollDown, at.x, at.y);
+    itest_util::mouse(&mut tree, MouseKind::ScrollDown, at.x, at.y);
+    assert_eq!(
+        hovers.borrow().last().expect("the wheel updated the hover"),
+        &None,
+        "stationary pointer, scrolled content: the stale URI cleared"
+    );
     root.dispose();
 }
 

@@ -4,10 +4,10 @@
 //!
 //! ```ignore
 //! use abstracttui::prelude::*;
-//! // App-owned position: CELLS of the FIRST pane; negative = unset
-//! // (the split takes half and writes the real count back). One i32 —
-//! // save/restore it and the split comes back where the user left it.
-//! let sidebar = cx.signal(30);
+//! // App-owned position: CELLS of the FIRST pane; None = unset (the
+//! // split takes half and writes the real count back). Restore-or-
+//! // default is one line: `cx.signal(saved)` where saved: Option<i32>.
+//! let sidebar = cx.signal(Some(30));
 //! let split = SplitPane::vertical(nav_view, body_view)
 //!     .position(sidebar)
 //!     .min_first(10)
@@ -22,7 +22,7 @@
 //! `│` wall between a LEFT and a RIGHT pane; [`SplitPane::horizontal`]
 //! draws a `─` shelf between a TOP and a BOTTOM pane.
 //!
-//! ## The position is ONE app-owned `Signal<i32>`: first-pane cells
+//! ## The position is ONE app-owned `Signal<Option<i32>>`: first-pane cells
 //!
 //! Cells of the first pane, not a ratio — chosen deliberately:
 //! - integer cells are what the solver and the terminal speak; a ratio
@@ -30,14 +30,15 @@
 //! - fixed-first is the sidebar semantic (the 0580 default): on a
 //!   viewport resize the first pane HOLDS its size and the second
 //!   absorbs the change, re-clamped to the floors from the solved rect;
-//! - one `i32` registers as a persistence key in one line (the
+//! - one `Option<i32>` registers as a persistence key in one line (the
 //!   control-plane 0340 recipe), and signal-owned state survives theme
 //!   rebuilds by construction — build the SplitPane inside your themed
 //!   `dyn_view`, keep the signal OUTSIDE it.
 //!
-//! A NEGATIVE value means "unset": the split solves to half, then
-//! writes the real cell count back through the signal, so
-//! restore-or-default is one signal initialization (`cx.signal(-1)`).
+//! `None` means "unset" (the `rect_signal` shape — no sentinel in the
+//! app's saved state): the split solves to half, then backfills the
+//! real cell count as `Some(half)`, so restore-or-default is one signal
+//! initialization — `cx.signal(saved)` where `saved: Option<i32>`.
 //!
 //! ## Gestures
 //!
@@ -49,6 +50,10 @@
 //! it. Keyboard parity (nothing is drag-only): the divider is
 //! focusable; arrows along the axis nudge by 1 cell, Shift+arrow by 5,
 //! Enter toggles collapsing the SECOND pane to its floor and back.
+//! Collapse is EXPLICIT state (not "the divider sits at the floor"):
+//! a viewport growing under a collapsed split keeps it parked at the
+//! new floor, the next Enter restores the remembered position, and a
+//! drag or nudge ends the collapse.
 //!
 //! Floors (`min_first`/`min_second`, default 3 cells) clamp every drag,
 //! every nudge, and every viewport resize — the solved size feeds back
@@ -113,14 +118,15 @@ fn clamp_pos(want: i32, total: i32, min_first: i32, min_second: i32) -> i32 {
 /// Two children split on one axis with a draggable 1-cell divider —
 /// resizable by mouse (captured drag), keyboard (arrows while the
 /// divider is focused) and programmatic signal writes. Position is an
-/// app-owned `Signal<i32>` (first-pane cells; negative = unset → half).
-/// See the [module docs](crate::widgets::split_pane) for the shape
-/// rationale, clamping rules and gesture contract.
+/// app-owned `Signal<Option<i32>>` (first-pane cells; `None` = unset →
+/// half, backfilled). See the
+/// [module docs](crate::widgets::split_pane) for the shape rationale,
+/// clamping rules and gesture contract.
 pub struct SplitPane {
     axis: Axis,
     first: View,
     second: View,
-    position: Option<Signal<i32>>,
+    position: Option<Signal<Option<i32>>>,
     min_first: i32,
     min_second: i32,
     layout: Option<LayoutStyle>,
@@ -152,10 +158,12 @@ impl SplitPane {
 
     /// Bind the split position: CELLS of the first pane, app-owned (the
     /// widget clamps it to the floors on drags, nudges and resizes, and
-    /// backfills a negative "unset" value with the solved half). Omit
-    /// it and the split keeps an internal signal — which dies with the
-    /// element, so bind one to persist across theme rebuilds.
-    pub fn position(mut self, sig: Signal<i32>) -> SplitPane {
+    /// backfills a `None` "unset" value with the solved half, so
+    /// restore-or-default is `cx.signal(saved)` with `saved:
+    /// Option<i32>`). Omit it and the split keeps an internal signal —
+    /// which dies with the element, so bind one to persist across theme
+    /// rebuilds.
+    pub fn position(mut self, sig: Signal<Option<i32>>) -> SplitPane {
         self.position = Some(sig);
         self
     }
@@ -199,7 +207,7 @@ impl SplitPane {
         let axis = self.axis;
         let min_first = self.min_first;
         let min_second = self.min_second;
-        let pos = self.position.unwrap_or_else(|| cx.signal(-1));
+        let pos = self.position.unwrap_or_else(|| cx.signal(None));
         // The split box's solved size (w, h), published by the root's
         // size probe one turn after each solve; (0, 0) = unsolved yet.
         let total: Signal<(i32, i32)> = cx.signal((0, 0));
@@ -229,7 +237,7 @@ impl SplitPane {
                 return None;
             }
             let want = pos.try_get_untracked()?;
-            let want = if want < 0 { (t_axis - 1) / 2 } else { want };
+            let want = want.unwrap_or((t_axis - 1) / 2);
             Some((t_axis, clamp_pos(want, t_axis, min_first, min_second)))
         };
 
@@ -243,13 +251,12 @@ impl SplitPane {
                 // Unsolved (first frame): an unset position takes half
                 // through the solver's own percent math; a bound value
                 // shows verbatim and clamps one turn later.
-                if want < 0 {
-                    Dimension::Percent(0.5)
-                } else {
-                    Dimension::Cells(want.max(0))
+                match want {
+                    None => Dimension::Percent(0.5),
+                    Some(w) => Dimension::Cells(w.max(0)),
                 }
             } else {
-                let want = if want < 0 { (t_axis - 1) / 2 } else { want };
+                let want = want.unwrap_or((t_axis - 1) / 2);
                 Dimension::Cells(clamp_pos(want, t_axis, min_first, min_second))
             };
             let mut s = LayoutStyle::default().clip();
@@ -271,22 +278,41 @@ impl SplitPane {
             )
             .child(self.second);
 
+        // Enter-collapse state, EXPLICIT (not derived from `cur == hi`,
+        // which growth falsifies): `Some(restore)` = collapsed, parked
+        // at the second pane's floor with the position to come back to;
+        // `None` = expanded. Shared by the Enter toggle (flip), the
+        // drag/nudge arms (a manual move ends the collapse) and the
+        // resize repair below (growth keeps a collapsed split parked
+        // at the NEW floor instead of leaving a half-open pane the
+        // next Enter would mistake for expanded and re-collapse,
+        // clobbering the restore position).
+        let collapsed: Rc<Cell<Option<i32>>> = Rc::default();
+
         // SIGNAL repair on resize: when the solved box changes, clamp
         // the app's signal down to the floors (and backfill the unset
-        // sentinel with the solved half). Position reads are untracked,
-        // so in-range writes — drags included — never re-run this.
-        cx.effect(move || {
-            let t_axis = along(total.get());
-            if t_axis <= 0 {
-                return;
-            }
-            let Some(cur) = pos.try_get_untracked() else {
-                return;
-            };
-            let want = if cur < 0 { (t_axis - 1) / 2 } else { cur };
-            let clamped = clamp_pos(want, t_axis, min_first, min_second);
-            if clamped != cur {
-                pos.set(clamped);
+        // `None` with the solved half); a collapsed split re-parks at
+        // the floor instead. Position reads are untracked, so in-range
+        // writes — drags included — never re-run this.
+        cx.effect({
+            let collapsed = collapsed.clone();
+            move || {
+                let t_axis = along(total.get());
+                if t_axis <= 0 {
+                    return;
+                }
+                let Some(cur) = pos.try_get_untracked() else {
+                    return;
+                };
+                let want = if collapsed.get().is_some() {
+                    clamp_pos(i32::MAX, t_axis, min_first, min_second)
+                } else {
+                    cur.unwrap_or((t_axis - 1) / 2)
+                };
+                let clamped = clamp_pos(want, t_axis, min_first, min_second);
+                if Some(clamped) != cur {
+                    pos.set(Some(clamped));
+                }
             }
         });
 
@@ -302,23 +328,25 @@ impl SplitPane {
 
         let handler = {
             let hovered = hovered.clone();
+            let collapsed = collapsed.clone();
             // Pointer grip (first-pane cells minus pointer coordinate at
-            // the press) and the Enter-collapse memory: plain state, no
-            // re-render on grab.
+            // the press): plain state, no re-render on grab.
             let mut grab: Option<i32> = None;
-            let mut restore: Option<i32> = None;
             move |ctx: &mut EventCtx, ev: &UiEvent| match ev {
-                // Hover affordance: edge-triggered repaints only, zero
-                // idle cost (Enter/Leave fire where the app opted into
-                // hover motion; a live drag reports regardless).
+                // Hover affordance: edge-triggered repaints of the
+                // 1-cell strip ONLY (`target_rect` — Enter/Leave are
+                // target-only deliveries, so the target is this strip),
+                // the same targeted damage the strip's focus edge pays.
+                // Zero idle cost (Enter/Leave fire where the app opted
+                // into hover motion; a live drag reports regardless).
                 UiEvent::MouseEnter => {
                     if !hovered.replace(true) {
-                        ctx.request_repaint();
+                        ctx.request_repaint_rect(ctx.target_rect());
                     }
                 }
                 UiEvent::MouseLeave => {
                     if grab.is_none() && hovered.replace(false) {
-                        ctx.request_repaint();
+                        ctx.request_repaint_rect(ctx.target_rect());
                     }
                 }
                 UiEvent::Mouse(m) => {
@@ -344,19 +372,25 @@ impl SplitPane {
                             // Scroll thumb rule.
                             let Some(off) = grab else { return };
                             if let Some((t_axis, _)) = solved() {
-                                pos.set_if_changed(clamp_pos(
+                                // A manual move ends a collapse: the
+                                // boundary is wherever the hand put it,
+                                // and the resize repair must not park
+                                // it back at the floor.
+                                collapsed.set(None);
+                                pos.set_if_changed(Some(clamp_pos(
                                     coord + off,
                                     t_axis,
                                     min_first,
                                     min_second,
-                                ));
+                                )));
                             }
                             ctx.stop_propagation();
                         }
                         MouseKind::Up(MouseButton::Left) => {
                             grab = None;
                             if !ctx.current_rect().contains(m.pos) && hovered.replace(false) {
-                                ctx.request_repaint(); // released off-strip
+                                // Released off-strip: recolor the strip.
+                                ctx.request_repaint_rect(ctx.current_rect());
                             }
                         }
                         _ => {}
@@ -376,20 +410,30 @@ impl SplitPane {
                     };
                     if let Some((t_axis, cur)) = solved() {
                         let next = if k.key == Key::Enter {
-                            // Toggle: SECOND pane to its floor, then back
-                            // to where it was (half when nothing is
-                            // remembered).
+                            // Toggle, keyed off the EXPLICIT collapse
+                            // flag (never off `cur == hi` — growth moves
+                            // `hi` and would re-collapse over the stored
+                            // restore): collapsed -> restore; expanded
+                            // -> park the SECOND pane at its floor and
+                            // remember where we were. The one no-memory
+                            // case (rebuilt handler finding the divider
+                            // already parked) restores to half.
                             let hi = clamp_pos(i32::MAX, t_axis, min_first, min_second);
-                            if cur < hi {
-                                restore = Some(cur);
-                                hi
+                            if let Some(back) = collapsed.take() {
+                                back
+                            } else if cur >= hi {
+                                (t_axis - 1) / 2
                             } else {
-                                restore.take().unwrap_or((t_axis - 1) / 2)
+                                collapsed.set(Some(cur));
+                                hi
                             }
                         } else {
+                            // A nudge is a manual move: it ends a
+                            // collapse exactly like a drag does.
+                            collapsed.set(None);
                             cur + delta
                         };
-                        pos.set_if_changed(clamp_pos(next, t_axis, min_first, min_second));
+                        pos.set_if_changed(Some(clamp_pos(next, t_axis, min_first, min_second)));
                     }
                     ctx.stop_propagation();
                 }

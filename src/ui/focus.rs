@@ -19,6 +19,8 @@
 //! an ancestor is hovered while the pointer is anywhere in its subtree,
 //! which is exactly what `Element::hover_signal` needs.
 
+use std::rc::Rc;
+
 use crate::base::Point;
 use crate::reactive::request_frame;
 
@@ -55,6 +57,7 @@ impl UiTree {
         if let Some(old_id) = old {
             self.core.borrow_mut().focus = None;
             let mut ctx = EventCtx {
+                tree: std::panic::AssertUnwindSafe(Rc::downgrade(&self.core)),
                 layer_origin,
                 ..EventCtx::default()
             };
@@ -67,6 +70,7 @@ impl UiTree {
                 self.core.borrow_mut().focus = Some(new_id);
                 self.record_focus_memory(new_id);
                 let mut ctx = EventCtx {
+                    tree: std::panic::AssertUnwindSafe(Rc::downgrade(&self.core)),
                     layer_origin,
                     ..EventCtx::default()
                 };
@@ -139,8 +143,13 @@ impl UiTree {
             return;
         }
         let layer_origin = self.core.borrow().layer_origin;
+        // Target-only delivery: these contexts are never routed back
+        // through `dispatch_inner`, so the tree handle is what makes
+        // `EventCtx::request_repaint_rect` land (a hover affordance
+        // recoloring its own strip — SplitPane's divider).
         for id in old_path.iter().rev().filter(|id| !new_path.contains(id)) {
             let mut ctx = EventCtx {
+                tree: std::panic::AssertUnwindSafe(Rc::downgrade(&self.core)),
                 target: Some(*id),
                 target_rect: self.rect_of(*id),
                 layer_origin,
@@ -150,6 +159,7 @@ impl UiTree {
         }
         for id in new_path.iter().filter(|id| !old_path.contains(id)) {
             let mut ctx = EventCtx {
+                tree: std::panic::AssertUnwindSafe(Rc::downgrade(&self.core)),
                 target: Some(*id),
                 target_rect: self.rect_of(*id),
                 layer_origin,

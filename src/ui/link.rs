@@ -226,12 +226,25 @@ impl Element {
     /// when it moves between links, and with `None` when it moves off
     /// (or leaves this element) — the honest affordance a status-line
     /// preview wants ("open https://… / open src/foo.rs:42") before the
-    /// user commits a click. Fires only on CHANGE: a stationary pointer
-    /// costs nothing (the idle pin).
+    /// user commits a click. Wheel events count as motion: content
+    /// scrolling UNDER a stationary pointer changes what is hovered
+    /// exactly like the pointer moving over still content (dispatch
+    /// resolves `ctx.link` for wheels too). Fires only on CHANGE: a
+    /// stationary pointer over still content costs nothing (the idle
+    /// pin).
     pub fn on_link_hover(self, mut f: impl FnMut(&mut EventCtx, Option<&str>) + 'static) -> Element {
         let mut last: Option<Rc<str>> = None;
         self.on(Phase::Bubble, move |ctx, ev| match ev {
-            UiEvent::Mouse(m) if matches!(m.kind, MouseKind::Move) => {
+            UiEvent::Mouse(m)
+                if matches!(
+                    m.kind,
+                    MouseKind::Move
+                        | MouseKind::ScrollUp
+                        | MouseKind::ScrollDown
+                        | MouseKind::ScrollLeft
+                        | MouseKind::ScrollRight
+                ) =>
+            {
                 if last.as_deref() != ctx.link.as_deref() {
                     last = ctx.link.clone();
                     f(ctx, last.as_deref());
