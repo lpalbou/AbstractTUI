@@ -427,12 +427,22 @@ impl UiTree {
         let Some(target) = target else { return false };
         let path = self.path_to(target);
 
+        // Link hit (0165): resolve the hyperlink span under a mouse
+        // event's pointer ONCE per dispatch — deepest drawer on the
+        // hit path wins — and publish it on the context for every
+        // handler (`EventCtx::link`).
+        let link = match event {
+            UiEvent::Mouse(m) => self.core.borrow().link_at(&path, m.pos),
+            _ => None,
+        };
+
         let mut ctx = EventCtx {
             tree: std::panic::AssertUnwindSafe(Rc::downgrade(&self.core)),
             target: Some(target),
             target_rect: self.rect_of(target),
             click_count,
             layer_origin: self.core.borrow().layer_origin,
+            link,
             ..EventCtx::default()
         };
 

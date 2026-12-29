@@ -165,6 +165,11 @@ pub use tree::{Tree, TreeNode, TreeState};
 /// `callback_reentrancy_*` tests in list/select tests.
 pub(crate) type SharedCallback<Arg> = std::rc::Rc<std::cell::RefCell<Option<Box<dyn FnMut(Arg)>>>>;
 
+/// A widget-level link-activation callback: the `on_link` builders'
+/// stored shape (backlog 0165). Fired with the span's URI on a left
+/// press; see [`Element::on_link`](crate::ui::Element::on_link).
+pub(crate) type LinkFn = Box<dyn FnMut(&str)>;
+
 /// Resolve the ACTIVE theme's tokens for `Widget::view(cx)` — reads the
 /// theme signal the app provided as reactive CONTEXT (`App::mount`), so
 /// no upward `app` import exists here (layer map holds). The read is

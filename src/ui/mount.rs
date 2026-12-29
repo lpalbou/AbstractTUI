@@ -489,8 +489,9 @@ pub(super) fn remove_subtree(core: &Rc<RefCell<TreeCore>>, root: ViewId) {
             // instance to fix a set bounded by container count, and no
             // test could tell the sweep from its absence.
             c.focus_memory.remove(&id);
-            // Its drawn action spans die with it (0187).
+            // Its drawn action and link spans die with it (0187/0165).
             c.action_spans.remove(&id);
+            c.link_spans.remove(&id);
         }
     }
     c.damage_rect(root_rect);

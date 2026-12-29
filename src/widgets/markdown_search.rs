@@ -149,6 +149,9 @@ pub(crate) fn draw_highlights(
                 let before = &span.text[..lo - span_start];
                 let slice = &span.text[lo - span_start..hi - span_start];
                 let sx = x + text::width(before);
+                // The span's link rides the highlight re-print: a styled
+                // write always overwrites the cell's link id, so dropping
+                // it here would strip OSC-8 from matched link text.
                 super::super::richtext::print_span_clipped(
                     canvas,
                     sx,
@@ -156,6 +159,7 @@ pub(crate) fn draw_highlights(
                     rect.right(),
                     slice,
                     &style,
+                    span.link.as_deref(),
                 );
             }
             x += text::width(&span.text);

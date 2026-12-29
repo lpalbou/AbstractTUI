@@ -309,6 +309,11 @@ pub struct EventCtx {
     /// mouse event's pointer, and the host's spans in reading order.
     pub(crate) action: Option<super::action::ActionId>,
     pub(crate) host_actions: Vec<super::action::ActionId>,
+    /// Link hit (0165), resolved by the tree ONCE per mouse dispatch
+    /// before routing: the URI of the hyperlink span under the
+    /// pointer (deepest drawer on the hit path wins). `None` for
+    /// non-mouse events and plain cells.
+    pub(crate) link: Option<std::rc::Rc<str>>,
 }
 
 /// Internal ownership-checked release token for a retained gesture. It carries
@@ -421,6 +426,19 @@ impl EventCtx {
     /// this until widget-level damage lands).
     pub fn request_repaint(&mut self) {
         self.damage_all = true;
+    }
+
+    /// The hyperlink URI under this mouse event's pointer, if any —
+    /// the engine-resolved link hit (backlog 0165; the same geometry
+    /// the span walk records when it mints OSC-8 ids, so it works on
+    /// terminals with zero OSC 8 support). Deepest drawer on the hit
+    /// path wins; across overlay layers the top layer's tree
+    /// dispatches first, so the top layer wins under overlap.
+    /// [`Element::on_link`](super::Element::on_link) /
+    /// [`Element::on_link_hover`](super::Element::on_link_hover) are
+    /// the listening sugar over this.
+    pub fn link(&self) -> Option<&str> {
+        self.link.as_deref()
     }
 
     /// This mouse-Down's position in its click chain: 1 = an isolated

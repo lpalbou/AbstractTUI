@@ -327,6 +327,7 @@ pub struct MarkdownView {
     highlights: Vec<MdSearchMatch>,
     current_match: Option<usize>,
     rule: MdRuleStyle,
+    on_link: Option<crate::widgets::LinkFn>,
 }
 
 impl MarkdownView {
@@ -339,6 +340,7 @@ impl MarkdownView {
             highlights: Vec::new(),
             current_match: None,
             rule: MdRuleStyle::default(),
+            on_link: None,
         }
     }
 
@@ -382,6 +384,20 @@ impl MarkdownView {
 
     pub fn layout(mut self, layout: LayoutStyle) -> MarkdownView {
         self.layout = Some(layout);
+        self
+    }
+
+    /// React to a click on a markdown link (`[text](uri)`): a left
+    /// press on its drawn span fires `f` with the URI — on every
+    /// terminal, OSC 8 support or not, because activation is app-side
+    /// (backlog 0165; the spans are also real OSC-8 hyperlinks where
+    /// caps allow, backlog 1210). URIs stay opaque: intra-document
+    /// anchors arrive as `#anchor` — pair with
+    /// [`MarkdownView::resolve_anchor`] to turn one into a scroll row.
+    /// Hover parity lives on the element:
+    /// `view.element(&t).on_link_hover(..)`.
+    pub fn on_link(mut self, f: impl FnMut(&str) + 'static) -> MarkdownView {
+        self.on_link = Some(Box::new(f));
         self
     }
 
@@ -559,7 +575,8 @@ impl MarkdownView {
         let draw_fence = self.fence.clone();
         let measure_fence = draw_fence.clone();
         let rule = self.rule;
-        Element::new()
+        let on_link = self.on_link;
+        let el = Element::new()
             .style(layout)
             // The measure seam (wave 13, the "doesn't scroll" fix): an
             // Auto-sized axis sees the TYPESET extent — height is the
@@ -613,7 +630,11 @@ impl MarkdownView {
                         current,
                     );
                 }
-            })
+            });
+        match on_link {
+            Some(mut f) => el.on_link(move |_ctx, uri| f(uri)),
+            None => el,
+        }
     }
 }
 
@@ -1069,6 +1090,7 @@ pub(crate) fn draw_rows(
                 rect.right(),
                 &span.text,
                 &style,
+                span.link.as_deref(),
             );
             if x >= rect.right() {
                 break;

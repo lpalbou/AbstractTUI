@@ -138,6 +138,10 @@ pub(super) struct TreeCore {
     pub(super) rect_probes: Vec<RectProbe>,
     /// Action spans recorded per drawing element (0187, `ui::action`).
     pub(super) action_spans: super::action::ActionSpans,
+    /// Link spans recorded per drawing element (0165, `ui::link`) —
+    /// the hyperlink twin of `action_spans`, filled by the same paint
+    /// walk from the span-printing seam.
+    pub(super) link_spans: super::link::LinkSpans,
 }
 
 /// A rect publish that the solve just made due, held OUTSIDE the tree
@@ -282,6 +286,7 @@ impl UiTree {
                 layer_origin: Point::ZERO,
                 rect_probes: Vec::new(),
                 action_spans: Default::default(),
+                link_spans: Default::default(),
             })),
         }
     }

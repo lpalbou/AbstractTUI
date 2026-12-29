@@ -662,4 +662,24 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         ],
         env: &[],
     },
+    // ------------------------------------------------------ 9 · links
+    Shot {
+        name: "links--initial",
+        example: "links",
+        cols: 100,
+        rows: 30,
+        steps: &[(1800, "\x03")],
+        env: &[],
+    },
+    Shot {
+        name: "links--clicked",
+        example: "links",
+        cols: 100,
+        rows: 30,
+        // SGR left press + release on the "backlog item" link (1-based
+        // cell coordinates, row 7 col 11): the click fires `on_link`,
+        // whose toast stays staged for the capture.
+        steps: &[(1800, "\x1b[<0;11;7M\x1b[<0;11;7m"), (700, "\x03")],
+        env: &[],
+    },
 ];
