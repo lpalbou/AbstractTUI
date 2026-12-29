@@ -419,10 +419,7 @@ pub(crate) fn option_rows_matched(t: &TokenSet, rows: OptionRows, matched: Match
                             // the chord (unless the row is too narrow
                             // for the chord plus any label at all).
                             let full = (rect.right() - 1 - x).max(0);
-                            let hint_w = hint
-                                .as_ref()
-                                .map(|h| crate::text::width(h))
-                                .unwrap_or(0);
+                            let hint_w = hint.as_ref().map(|h| crate::text::width(h)).unwrap_or(0);
                             let reserve = if hint_w > 0 && hint_w + 3 <= full {
                                 hint_w + 2
                             } else {

@@ -51,13 +51,13 @@ use crate::theme::TokenSet;
 use crate::ui::{dyn_view, Element, Phase};
 use crate::widgets::scrollbar;
 
-#[path = "tree_model.rs"]
-mod model;
 #[path = "tree_input.rs"]
 mod input;
+#[path = "tree_model.rs"]
+mod model;
 
-pub use model::{TreeNode, TreeState};
 use model::FlatRow;
+pub use model::{TreeNode, TreeState};
 
 /// The flatten memo: fold-set snapshot -> the rows it produced.
 type FlatMemo = Rc<RefCell<Option<(HashSet<String>, Rc<Vec<FlatRow>>)>>>;
@@ -214,7 +214,14 @@ impl Tree {
                 } else {
                     "collapsed"
                 };
-                format!("{}, depth {}, {}, {} of {}", r.label, r.depth, fold, i + 1, n)
+                format!(
+                    "{}, depth {}, {}, {} of {}",
+                    r.label,
+                    r.depth,
+                    fold,
+                    i + 1,
+                    n
+                )
             })
             // The strip owns left drags (the List/Table rule): screen
             // select mode stands down over the STRIP only, and a strip

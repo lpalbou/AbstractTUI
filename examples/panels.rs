@@ -119,9 +119,8 @@ fn main() -> abstracttui::base::Result<()> {
                     .build();
 
                 // Row 3: the justify vocabulary over fixed chips.
-                let chip = |label: &str, tone: Tone| {
-                    Badge::new(label).tone(tone).element(&t).build()
-                };
+                let chip =
+                    |label: &str, tone: Tone| Badge::new(label).tone(tone).element(&t).build();
                 let spread = |justify: Justify, name: &str| {
                     Block::new()
                         .border(BorderKind::Dashed)
@@ -152,7 +151,12 @@ fn main() -> abstracttui::base::Result<()> {
                     .title("panel chrome")
                     .footer("t theme · q quit")
                     .fill(t.surface)
-                    .layout(LayoutStyle::column().gap(1).padding(Edges::all(1)).grow(1.0))
+                    .layout(
+                        LayoutStyle::column()
+                            .gap(1)
+                            .padding(Edges::all(1))
+                            .grow(1.0),
+                    )
                     .child(borders)
                     .child(chrome)
                     .child(justify)

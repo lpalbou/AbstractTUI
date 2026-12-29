@@ -82,7 +82,9 @@ impl Rig {
     }
     fn turns(&mut self, n: usize, step_ms: u64) {
         for _ in 0..n {
-            self.driver.turn(&mut self.app, &mut self.term).expect("turn");
+            self.driver
+                .turn(&mut self.app, &mut self.term)
+                .expect("turn");
             self.advance(step_ms);
         }
     }
@@ -179,5 +181,10 @@ fn toasts_stack_and_close_rank_on_departure() {
         lines.join("\n")
     );
     let b = lines.iter().position(|l| l.contains("later")).expect("B");
-    assert_eq!(b, 1, "B reflowed into the vacated slot:\n{}", lines.join("\n"));
+    assert_eq!(
+        b,
+        1,
+        "B reflowed into the vacated slot:\n{}",
+        lines.join("\n")
+    );
 }

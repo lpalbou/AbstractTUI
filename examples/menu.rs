@@ -114,7 +114,12 @@ fn main() -> abstracttui::base::Result<()> {
                                     .on_action(move |key| match key {
                                         "open" => {
                                             status.set(format!("opened {name}"));
-                                            Toast::info(&ov, cx, viewport.get(), format!("{name} opened"));
+                                            Toast::info(
+                                                &ov,
+                                                cx,
+                                                viewport.get(),
+                                                format!("{name} opened"),
+                                            );
                                         }
                                         "rename" => {
                                             files.update(|l| {
@@ -135,7 +140,12 @@ fn main() -> abstracttui::base::Result<()> {
                                                 }
                                             });
                                             status.set(format!("duplicated {name}"));
-                                            Toast::ok(&ov, cx, viewport.get(), format!("{name} duplicated"));
+                                            Toast::ok(
+                                                &ov,
+                                                cx,
+                                                viewport.get(),
+                                                format!("{name} duplicated"),
+                                            );
                                         }
                                         "delete" => {
                                             files.update(|l| {
@@ -144,7 +154,12 @@ fn main() -> abstracttui::base::Result<()> {
                                                 }
                                             });
                                             status.set(format!("deleted {name}"));
-                                            Toast::warn(&ov, cx, viewport.get(), format!("{name} deleted"));
+                                            Toast::warn(
+                                                &ov,
+                                                cx,
+                                                viewport.get(),
+                                                format!("{name} deleted"),
+                                            );
                                         }
                                         other => status.set(format!("unknown action {other}")),
                                     })

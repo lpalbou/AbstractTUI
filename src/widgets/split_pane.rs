@@ -83,9 +83,7 @@ use crate::base::{Point, Rgba};
 use crate::layout::{Dimension, Direction, Style as LayoutStyle};
 use crate::reactive::{Scope, Signal};
 use crate::theme::TokenSet;
-use crate::ui::{
-    Element, EventCtx, Key, Mods, MouseButton, MouseKind, Phase, Role, UiEvent, View,
-};
+use crate::ui::{Element, EventCtx, Key, Mods, MouseButton, MouseKind, Phase, Role, UiEvent, View};
 
 use super::scroll::size_probe;
 

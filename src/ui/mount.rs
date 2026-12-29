@@ -440,7 +440,9 @@ pub(super) fn remove_subtree(core: &Rc<RefCell<TreeCore>>, root: ViewId) {
             let mut pending: Vec<(crate::reactive::Signal<bool>, Rect)> = Vec::new();
             let mut cur = Some(focus);
             while let Some(node) = cur {
-                let Some(inst) = c.insts.get(node.0) else { break };
+                let Some(inst) = c.insts.get(node.0) else {
+                    break;
+                };
                 if let Some(sig) = inst.focus_within {
                     pending.push((sig, c.layout.rect(inst.layout)));
                 }

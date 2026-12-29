@@ -391,8 +391,8 @@ impl Block {
                     // live focus-within binding peeked untracked (draw
                     // purity allows peeks; the transition already
                     // damaged this rect).
-                    let hot = focused_static
-                        || fw.is_some_and(|s| s.is_alive() && s.get_untracked());
+                    let hot =
+                        focused_static || fw.is_some_and(|s| s.is_alive() && s.get_untracked());
                     let border = if hot { border_hot } else { border_rest };
                     let stroke = if hot { stroke_hot } else { stroke_rest };
                     let title_fg = if hot { title_hot } else { title_rest };

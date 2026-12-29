@@ -148,8 +148,7 @@ pub(super) fn handler(w: Wires) -> impl FnMut(&mut EventCtx, &UiEvent) + 'static
                     return;
                 }
                 let slot = last_idx.get_untracked();
-                let Some(cur) = selection.with_untracked(|k| settle_index(&flat, k, slot))
-                else {
+                let Some(cur) = selection.with_untracked(|k| settle_index(&flat, k, slot)) else {
                     return;
                 };
                 match k.key {
@@ -174,9 +173,7 @@ pub(super) fn handler(w: Wires) -> impl FnMut(&mut EventCtx, &UiEvent) + 'static
                         let row = &flat[cur];
                         if row.is_branch && !row.expanded {
                             toggle(cur, h);
-                        } else if row.is_branch
-                            && cur + 1 < len
-                            && flat[cur + 1].depth > row.depth
+                        } else if row.is_branch && cur + 1 < len && flat[cur + 1].depth > row.depth
                         {
                             select(cur + 1, h);
                         }
@@ -265,9 +262,7 @@ pub(super) fn handler(w: Wires) -> impl FnMut(&mut EventCtx, &UiEvent) + 'static
                                     grab.set(Some(dy));
                                     bar_hot.set_if_changed(true);
                                     if matches!(zone, scrollbar::Zone::Track) {
-                                        offset.set_if_changed(scrollbar::offset_at(
-                                            b, m.pos.y, dy,
-                                        ));
+                                        offset.set_if_changed(scrollbar::offset_at(b, m.pos.y, dy));
                                     }
                                 }
                             }

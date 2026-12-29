@@ -50,9 +50,8 @@ const SIZE: Size = Size { w: 24, h: 8 };
 #[test]
 fn flatten_respects_expansion() {
     let t = default_theme().tokens;
-    let (_root, mut tree) = mount_widget(SIZE, |cx| {
-        wrap(Tree::new(sample_nodes()).element(cx, &t))
-    });
+    let (_root, mut tree) =
+        mount_widget(SIZE, |cx| wrap(Tree::new(sample_nodes()).element(cx, &t)));
     let c = render(&mut tree, SIZE);
     // Collapsed: two visible rows, the branch wears the fold glyph.
     assert!(c.row_text(0).contains("▸ src"), "{:?}", c.row_text(0));
@@ -162,7 +161,10 @@ fn lazy_children_closure_runs_on_first_expand_only() {
     });
     let c = render(&mut tree, SIZE);
     assert_eq!(*loads.borrow(), 0, "nothing loads before the first expand");
-    assert!(c.row_text(0).contains("▸ dir"), "lazy branch shows the fold");
+    assert!(
+        c.row_text(0).contains("▸ dir"),
+        "lazy branch shows the fold"
+    );
 
     key(&mut tree, crate::ui::Key::Tab);
     key(&mut tree, crate::ui::Key::Right); // first expand: load now
@@ -250,7 +252,10 @@ fn click_toggles_a_branch_and_double_click_activates_a_leaf() {
     mouse(&mut tree, MouseKind::Down(MouseButton::Left), 1, 0); // branch row
     let c = render(&mut tree, SIZE);
     assert!(c.row_text(0).contains("▾ src"), "click toggled the fold");
-    assert!(activated.borrow().is_empty(), "branch click never activates");
+    assert!(
+        activated.borrow().is_empty(),
+        "branch click never activates"
+    );
 
     // A fresh chain on the leaf: click 1 selects, click 2 activates.
     crate::ui::set_event_time(Some(t0 + std::time::Duration::from_millis(600)));
@@ -528,8 +533,8 @@ fn collapse_with_a_vanished_selection_key_reanchors_to_the_branch() {
     crate::reactive::flush_effects();
     tree.layout();
     key(&mut tree, crate::ui::Key::Tab); // the rebuild dropped focus
-    // flat: a, a1, b, b1, c — the vanished key settles to its slot,
-    // row 2, which is the expanded branch "b". Collapse it.
+                                         // flat: a, a1, b, b1, c — the vanished key settles to its slot,
+                                         // row 2, which is the expanded branch "b". Collapse it.
     key(&mut tree, crate::ui::Key::Enter);
     assert_eq!(
         state.selection_key().get_untracked(),
@@ -555,7 +560,10 @@ fn expanded_keys_enumerates_sorted() {
         state.set_expanded("a", true);
         state.set_expanded("c", true);
         state.set_expanded("b", false);
-        assert_eq!(state.expanded_keys(), vec!["a".to_string(), "c".to_string()]);
+        assert_eq!(
+            state.expanded_keys(),
+            vec!["a".to_string(), "c".to_string()]
+        );
         assert!(state.is_expanded("a"));
         assert!(!state.is_expanded("b"));
     });

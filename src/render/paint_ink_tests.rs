@@ -100,7 +100,10 @@ fn one_ramp_spans_lines_and_a_single_cell_takes_the_first_stop() {
     assert_eq!((ink(0, 0), ink(2, 2)), (RED, BLUE));
     // Halfway down, within one step of rounding.
     let mid = ink(1, 1);
-    assert!(mid.r.abs_diff(128) <= 1 && mid.b.abs_diff(128) <= 1, "{mid:?}");
+    assert!(
+        mid.r.abs_diff(128) <= 1 && mid.b.abs_diff(128) <= 1,
+        "{mid:?}"
+    );
     assert_eq!(canvas.cell(Point::new(0, 0)).unwrap().2, GROUND);
 
     let dot = InkRamp::new(Rect::new(5, 5, 1, 1), &spec);

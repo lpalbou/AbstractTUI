@@ -87,19 +87,13 @@ fn main() -> abstracttui::base::Result<()> {
             // basis 0 beside grow: the document's intrinsic height must
             // never crush the fixed footer row (backlog 0185).
             .child(dyn_view(
-                LayoutStyle::default()
-                    .grow(1.0)
-                    .basis(Dimension::Cells(0)),
+                LayoutStyle::default().grow(1.0).basis(Dimension::Cells(0)),
                 move || {
                     let t = theme.get().tokens;
                     let fire = on_link.clone();
                     MarkdownView::new(DOC)
                         .on_link(move |uri| fire(uri))
-                        .layout(
-                            LayoutStyle::default()
-                                .grow(1.0)
-                                .basis(Dimension::Cells(0)),
-                        )
+                        .layout(LayoutStyle::default().grow(1.0).basis(Dimension::Cells(0)))
                         .element(&t)
                         .on_link_hover(move |_ctx, uri| {
                             hovered.set(uri.map(str::to_string));

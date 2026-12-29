@@ -12,7 +12,7 @@ use crate::base::{Rect, Size};
 use crate::reactive::{RootScope, Signal};
 use crate::theme::default_theme;
 use crate::ui::UiTree;
-use crate::widgets::itest_util::{key, key_mod, mouse, mount_widget, settle};
+use crate::widgets::itest_util::{key, key_mod, mount_widget, mouse, settle};
 
 /// Deepest solved rect under a point — the pane (or divider) that owns
 /// that cell.
@@ -308,7 +308,11 @@ fn divider_hover_damages_the_strip_not_the_viewport() {
 
     // Enter: exactly the strip, nothing else.
     mouse(&mut tree, MouseKind::Move, 20, 5);
-    assert_eq!(tree.take_damage(), vec![strip], "enter recolors the strip only");
+    assert_eq!(
+        tree.take_damage(),
+        vec![strip],
+        "enter recolors the strip only"
+    );
 
     // Motion WITHIN the strip: no edge, no damage (zero idle).
     mouse(&mut tree, MouseKind::Move, 20, 6);
@@ -316,7 +320,11 @@ fn divider_hover_damages_the_strip_not_the_viewport() {
 
     // Leave: the strip again, never the viewport.
     mouse(&mut tree, MouseKind::Move, 35, 5);
-    assert_eq!(tree.take_damage(), vec![strip], "leave recolors the strip only");
+    assert_eq!(
+        tree.take_damage(),
+        vec![strip],
+        "leave recolors the strip only"
+    );
 }
 
 #[test]

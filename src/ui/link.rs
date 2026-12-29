@@ -232,7 +232,10 @@ impl Element {
     /// resolves `ctx.link` for wheels too). Fires only on CHANGE: a
     /// stationary pointer over still content costs nothing (the idle
     /// pin).
-    pub fn on_link_hover(self, mut f: impl FnMut(&mut EventCtx, Option<&str>) + 'static) -> Element {
+    pub fn on_link_hover(
+        self,
+        mut f: impl FnMut(&mut EventCtx, Option<&str>) + 'static,
+    ) -> Element {
         let mut last: Option<Rc<str>> = None;
         self.on(Phase::Bubble, move |ctx, ev| match ev {
             UiEvent::Mouse(m)

@@ -75,14 +75,15 @@ fn title_truncates_and_double_heavy_render() {
 #[test]
 fn footer_rides_the_bottom_stroke() {
     let t = default_theme().tokens;
-    let view = Block::new()
-        .title("Log")
-        .footer("q quit")
-        .element(&t);
+    let view = Block::new().title("Log").footer("q quit").element(&t);
     let c = draw_into(view, SIZE);
     let bottom = row(&c, 4);
     // Default Right: hugs the bottom-right corner, padded like a title.
-    assert_eq!(bottom, format!("└{} q quit ┘", "─".repeat(10)), "{bottom:?}");
+    assert_eq!(
+        bottom,
+        format!("└{} q quit ┘", "─".repeat(10)),
+        "{bottom:?}"
+    );
     assert_eq!(
         c.cell(crate::base::Point::new(14, 4)).unwrap().1,
         t.text_muted,
@@ -789,7 +790,11 @@ fn focus_within_ring_follows_the_keyboard_live() {
     key(&mut tree, crate::ui::Key::Tab);
     let c = render(&mut tree, size);
     assert_eq!(c.cell(p(0, 0)).unwrap().0, '┏', "left pane wears Heavy");
-    assert_eq!(c.cell(p(0, 0)).unwrap().1, t.border_focus, "and the ring ink");
+    assert_eq!(
+        c.cell(p(0, 0)).unwrap().1,
+        t.border_focus,
+        "and the ring ink"
+    );
     assert_eq!(c.cell(p(10, 0)).unwrap().0, '┌', "right pane still at rest");
     assert_eq!(c.cell(p(10, 0)).unwrap().1, t.border);
 

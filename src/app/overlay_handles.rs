@@ -197,7 +197,11 @@ impl super::Overlays {
     /// Is any owned popup open right now? The driver's read point for
     /// the per-popup motion escalation (driver_motion.rs).
     pub(crate) fn popup_wants_motion(&self) -> bool {
-        self.store.borrow().meta.iter().any(|m| m.popup_end.is_some())
+        self.store
+            .borrow()
+            .meta
+            .iter()
+            .any(|m| m.popup_end.is_some())
     }
 
     /// End every open owned popup, topmost first. App shutdown calls it
@@ -206,7 +210,11 @@ impl super::Overlays {
     pub(crate) fn end_popups(&self) {
         let ends: Vec<_> = {
             let store = self.store.borrow();
-            store.meta.iter().filter_map(|m| m.popup_end.clone()).collect()
+            store
+                .meta
+                .iter()
+                .filter_map(|m| m.popup_end.clone())
+                .collect()
         };
         for end in ends.iter().rev() {
             end();

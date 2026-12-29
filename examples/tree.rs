@@ -50,7 +50,14 @@ fn project_nodes() -> Vec<TreeNode> {
             vec![
                 dir(
                     "src/widgets",
-                    &["block.rs", "list.rs", "scroll.rs", "table.rs", "tabs.rs", "tree.rs"],
+                    &[
+                        "block.rs",
+                        "list.rs",
+                        "scroll.rs",
+                        "table.rs",
+                        "tabs.rs",
+                        "tree.rs",
+                    ],
                 ),
                 dir("src/ui", &["access.rs", "event.rs", "focus.rs", "view.rs"]),
                 TreeNode::leaf("src/lib.rs", "lib.rs"),

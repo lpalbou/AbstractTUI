@@ -147,8 +147,11 @@ fn parked_link_views_emit_no_bytes() {
     assert_eq!(surface.link_uri(id), Some("https://example.org/docs"));
     // Ids are minted sequentially from 1: the table length is the
     // first unassigned id (Surface exposes lookups, not the table).
-    let table_len =
-        |s: &Surface| (1..=u16::MAX).take_while(|i| s.link_uri(*i).is_some()).count();
+    let table_len = |s: &Surface| {
+        (1..=u16::MAX)
+            .take_while(|i| s.link_uri(*i).is_some())
+            .count()
+    };
     let minted = table_len(&surface);
 
     // Frame 2: a REAL idle frame — no state changed, so the tree owes
@@ -216,12 +219,22 @@ fn mouse_down_on_link_fires_on_link_with_the_uri() {
         .expect("the span walk recorded the link's drawn extent");
     assert_eq!(at, Rect::new(6, 0, 4, 1), "exactly the 'docs' cells");
 
-    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.x + 1, at.y);
+    itest_util::mouse(
+        &mut tree,
+        MouseKind::Down(MouseButton::Left),
+        at.x + 1,
+        at.y,
+    );
     assert_eq!(*fired.borrow(), ["https://example.org/docs"]);
 
     // A Down on plain text (and one past the link's end) fires nothing.
     itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), 0, 0);
-    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.right(), at.y);
+    itest_util::mouse(
+        &mut tree,
+        MouseKind::Down(MouseButton::Left),
+        at.right(),
+        at.y,
+    );
     assert_eq!(fired.borrow().len(), 1, "plain cells deliver no link");
     root.dispose();
 }
@@ -250,7 +263,12 @@ fn wide_glyph_continuation_cells_resolve_to_their_span_link() {
     let at = tree.link_rect("https://example.org/wide").unwrap();
     assert_eq!(at.w, 4, "two wide glyphs, four columns");
     // Click the CONTINUATION cell of the second glyph.
-    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.x + 3, at.y);
+    itest_util::mouse(
+        &mut tree,
+        MouseKind::Down(MouseButton::Left),
+        at.x + 3,
+        at.y,
+    );
     assert_eq!(*fired.borrow(), ["https://example.org/wide"]);
     root.dispose();
 }

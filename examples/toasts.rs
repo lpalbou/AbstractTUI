@@ -63,7 +63,12 @@ fn main() -> abstracttui::base::Result<()> {
             .shortcut(KeyChord::plain(Key::Char('s')), {
                 let ov = ov.clone();
                 move |_| {
-                    Toast::ok(&ov, cx, viewport.get(), format!("profile #{} saved", next()));
+                    Toast::ok(
+                        &ov,
+                        cx,
+                        viewport.get(),
+                        format!("profile #{} saved", next()),
+                    );
                 }
             })
             .shortcut(KeyChord::plain(Key::Char('w')), {
@@ -137,7 +142,12 @@ fn main() -> abstracttui::base::Result<()> {
                 .title("toasts — typed, stacked, wrapped")
                 .footer("i/s/w/e fire · b burst · l long · n neutral · t theme · q quit")
                 .fill(t.surface)
-                .layout(LayoutStyle::column().gap(1).padding(Edges::all(1)).grow(1.0))
+                .layout(
+                    LayoutStyle::column()
+                        .gap(1)
+                        .padding(Edges::all(1))
+                        .grow(1.0),
+                )
                 .child(text(
                     "Each tone wears its semantic ink, a ▌ bar and a glyph; \
                      durations match the news:",
@@ -145,7 +155,11 @@ fn main() -> abstracttui::base::Result<()> {
                 .child(row(Tone::Info, "ℹ info", "4 s — something happened (i)"))
                 .child(row(Tone::Ok, "✓ ok", "3 s — it worked, move on (s)"))
                 .child(row(Tone::Warn, "▲ warn", "6 s — look when you can (w)"))
-                .child(row(Tone::Error, "✕ error", "8 s — it failed, stays readable (e)"))
+                .child(row(
+                    Tone::Error,
+                    "✕ error",
+                    "8 s — it failed, stays readable (e)",
+                ))
                 .child(text(""))
                 .child(text(
                     "Simultaneous chips STACK top-right and close rank as each \

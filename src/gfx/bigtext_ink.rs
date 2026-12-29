@@ -170,10 +170,6 @@ mod tests {
         let resampled = inline.spec();
         assert_eq!(resampled.stops.len(), 8, "resampled to MAX_STOPS");
         assert_eq!(resampled.stops[0].1, Rgba::rgb(0, 0, 0), "first stop kept");
-        assert_eq!(
-            resampled.stops[7].1,
-            Rgba::rgb(220, 0, 0),
-            "last stop kept"
-        );
+        assert_eq!(resampled.stops[7].1, Rgba::rgb(220, 0, 0), "last stop kept");
     }
 }

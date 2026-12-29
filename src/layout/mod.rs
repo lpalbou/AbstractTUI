@@ -383,10 +383,8 @@ mod tests {
         assert_eq!(t2.rect(i2[1]).x, 6);
         // One child degenerates to centered for both (CSS).
         for justify in [Justify::SpaceAround, Justify::SpaceEvenly] {
-            let (mut t3, r3, i3) = tree_with(
-                &[Style::default().w(4).h(1)],
-                Style::row().justify(justify),
-            );
+            let (mut t3, r3, i3) =
+                tree_with(&[Style::default().w(4).h(1)], Style::row().justify(justify));
             solve(&mut t3, r3, Rect::new(0, 0, 12, 1));
             assert_eq!(t3.rect(i3[0]).x, 4, "{justify:?} centers one child");
         }

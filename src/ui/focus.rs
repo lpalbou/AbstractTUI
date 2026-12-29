@@ -432,18 +432,17 @@ impl UiTree {
                 cur = inst.parent;
             }
         };
-        let contains = |core: &std::cell::Ref<'_, super::tree::TreeCore>,
-                        id: Option<ViewId>|
-         -> bool {
-            let mut cur = id;
-            while let Some(node) = cur {
-                if node == container {
-                    return true;
+        let contains =
+            |core: &std::cell::Ref<'_, super::tree::TreeCore>, id: Option<ViewId>| -> bool {
+                let mut cur = id;
+                while let Some(node) = cur {
+                    if node == container {
+                        return true;
+                    }
+                    cur = core.insts.get(node.0).and_then(|i| i.parent);
                 }
-                cur = core.insts.get(node.0).and_then(|i| i.parent);
-            }
-            false
-        };
+                false
+            };
         let remembered = {
             let core = self.core.borrow();
             if contains(&core, core.focus) {

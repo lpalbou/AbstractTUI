@@ -36,7 +36,7 @@ use crate::render::Style;
 use crate::theme::TokenId;
 use crate::widgets::Tone;
 
-use super::super::overlays::{LayerHandle, Overlays, OverlayStore};
+use super::super::overlays::{LayerHandle, OverlayStore, Overlays};
 use super::super::theme::current_theme;
 use super::TOAST_Z;
 
@@ -90,7 +90,15 @@ impl Toast {
         duration: Duration,
         motion: Duration,
     ) -> LayerHandle {
-        show_impl(overlays, cx, viewport, message.into(), duration, motion, None)
+        show_impl(
+            overlays,
+            cx,
+            viewport,
+            message.into(),
+            duration,
+            motion,
+            None,
+        )
     }
 
     /// Informational chip (`ℹ`, the `info` ink), parked
@@ -101,7 +109,14 @@ impl Toast {
         viewport: Size,
         message: impl Into<String>,
     ) -> LayerHandle {
-        Self::show_tone(overlays, cx, viewport, Tone::Info, message, Self::INFO_DURATION)
+        Self::show_tone(
+            overlays,
+            cx,
+            viewport,
+            Tone::Info,
+            message,
+            Self::INFO_DURATION,
+        )
     }
 
     /// Success chip (`✓`, the `ok` ink), parked
@@ -123,7 +138,14 @@ impl Toast {
         viewport: Size,
         message: impl Into<String>,
     ) -> LayerHandle {
-        Self::show_tone(overlays, cx, viewport, Tone::Warn, message, Self::WARN_DURATION)
+        Self::show_tone(
+            overlays,
+            cx,
+            viewport,
+            Tone::Warn,
+            message,
+            Self::WARN_DURATION,
+        )
     }
 
     /// Failure chip (`✕`, the `error` ink), parked
@@ -134,7 +156,14 @@ impl Toast {
         viewport: Size,
         message: impl Into<String>,
     ) -> LayerHandle {
-        Self::show_tone(overlays, cx, viewport, Tone::Error, message, Self::ERROR_DURATION)
+        Self::show_tone(
+            overlays,
+            cx,
+            viewport,
+            Tone::Error,
+            message,
+            Self::ERROR_DURATION,
+        )
     }
 
     /// A typed chip with an explicit tone and duration. `Tone::Accent`
@@ -215,7 +244,11 @@ fn show_impl(
             });
             let cap = (viewport.w - PREFIX - 2).clamp(1, WRAP_CAP);
             let lines = crate::text::wrap(&message, cap);
-            let content = lines.iter().map(|l| crate::text::width(l)).max().unwrap_or(0);
+            let content = lines
+                .iter()
+                .map(|l| crate::text::width(l))
+                .max()
+                .unwrap_or(0);
             let w = (content + PREFIX + 1).min(viewport.w.max(1));
             (w, lines, tone_ink, tokens.get(TokenId::Text))
         }
