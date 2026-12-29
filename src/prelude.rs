@@ -142,6 +142,10 @@ pub use crate::widgets::{ThinkingFold, ThinkingFoldState};
 pub use crate::ui::ActionId;
 pub use crate::widgets::{BarFit, BarItem, Slot, StatusBar};
 
+// The virtualized hierarchy (app-kits 0570) — appended with its wave:
+// keyed nodes, lazy children, flatten-to-list rendering.
+pub use crate::widgets::{Tree, TreeNode, TreeState};
+
 pub use crate::widgets::{ChatMessage, ChatPanel, ChatRole, ChatTranscript};
 
 pub use crate::widgets::FramePlayer;

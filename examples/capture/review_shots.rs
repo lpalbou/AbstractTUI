@@ -540,4 +540,34 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         steps: &[(2500, "\x03")],
         env: &[],
     },
+    // ------------------------------------------------------- 10 · tree
+    Shot {
+        name: "tree--expanded",
+        example: "tree",
+        cols: 100,
+        rows: 30,
+        // Tab focuses the tree; Right expands src; Down+Right steps to
+        // widgets and expands it (the lazy loader runs here).
+        steps: &[
+            (1800, "\t\x1b[C"),
+            (300, "\x1b[B\x1b[C"),
+            (600, "\x03"),
+        ],
+        env: &[],
+    },
+    Shot {
+        name: "tree--opened",
+        example: "tree",
+        cols: 100,
+        rows: 30,
+        // Expand src, browse down to lib.rs (a leaf), Enter opens it in
+        // the preview pane.
+        steps: &[
+            (1800, "\t\x1b[C"),
+            (300, "\x1b[B\x1b[B\x1b[B"),
+            (300, "\r"),
+            (600, "\x03"),
+        ],
+        env: &[],
+    },
 ];
