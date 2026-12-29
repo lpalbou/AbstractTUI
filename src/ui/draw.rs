@@ -85,17 +85,18 @@ impl UiTree {
         crate::reactive::request_frame();
     }
 
-    /// Drop the action spans of `id`'s whole subtree: it is no longer
-    /// visible, so nothing in it may stay a target (keyboard reach
-    /// included — the mouse hit test is clip-aware on its own).
-    fn drop_action_spans(&self, id: ViewId) {
+    /// Drop the action AND link spans of `id`'s whole subtree: it is no
+    /// longer visible, so nothing in it may stay a target (keyboard
+    /// reach included — the mouse hit test is clip-aware on its own).
+    fn drop_recorded_spans(&self, id: ViewId) {
         let mut core = self.core.borrow_mut();
-        if core.action_spans.is_empty() {
+        if core.action_spans.is_empty() && core.link_spans.is_empty() {
             return;
         }
         let mut stack = vec![id];
         while let Some(n) = stack.pop() {
             core.action_spans.remove(&n);
+            core.link_spans.remove(&n);
             if let Some(inst) = core.insts.get(n.0) {
                 stack.extend(inst.children.iter().copied());
             }
@@ -142,7 +143,7 @@ impl UiTree {
                 let invisible = !rect.intersects(vis);
                 drop(core);
                 if invisible {
-                    self.drop_action_spans(id);
+                    self.drop_recorded_spans(id);
                 }
                 return;
             }
@@ -198,11 +199,18 @@ impl UiTree {
             // opened for THIS drawer; its record replaces the last one.
             Paint::Draw(draw, rect, ring) => {
                 super::action::begin_record(rect.intersect(vis), ring);
+                // Link spans (0165) record in a parallel frame, fed by
+                // the span-printing walk's registration seam (1210).
+                super::link::begin_record(rect.intersect(vis));
                 (draw.borrow_mut())(canvas, rect);
                 let spans = super::action::end_record();
+                let links = super::link::end_record();
                 let mut core = self.core.borrow_mut();
                 if !spans.is_empty() || core.action_spans.contains_key(&id) {
                     core.store_actions(id, rect, spans);
+                }
+                if !links.is_empty() || core.link_spans.contains_key(&id) {
+                    core.store_links(id, rect, links);
                 }
             }
             Paint::Text(content, rect, fg) => {
@@ -222,10 +230,13 @@ impl UiTree {
             }
             Paint::None => {
                 // A drawer that stopped drawing (collapsed to zero
-                // area) stops being a target (0187).
+                // area) stops being a target (0187/0165).
                 let mut core = self.core.borrow_mut();
                 if !core.action_spans.is_empty() {
                     core.action_spans.remove(&id);
+                }
+                if !core.link_spans.is_empty() {
+                    core.link_spans.remove(&id);
                 }
             }
         }
@@ -234,7 +245,7 @@ impl UiTree {
                 if cc.is_empty() {
                     if cvis.is_empty() {
                         for child in children {
-                            self.drop_action_spans(child);
+                            self.drop_recorded_spans(child);
                         }
                     }
                     return; // everything below is scrolled/clipped away

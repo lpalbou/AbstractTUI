@@ -425,6 +425,7 @@ pub struct Feed {
     gap: i32,
     selected: Option<Signal<Option<String>>>,
     on_item_press: Option<ItemPressFn>,
+    on_link: Option<crate::widgets::LinkFn>,
     content_selection: Option<super::ContentSelection>,
     layout: Option<LayoutStyle>,
     rule: crate::widgets::MdRuleStyle,
@@ -437,6 +438,7 @@ impl Feed {
             gap: 1,
             selected: None,
             on_item_press: None,
+            on_link: None,
             content_selection: None,
             layout: None,
             rule: crate::widgets::MdRuleStyle::default(),
@@ -500,6 +502,20 @@ impl Feed {
     /// (the disposal-safety law).
     pub fn on_item_press(mut self, f: impl FnMut(&str, i32) + 'static) -> Feed {
         self.on_item_press = Some(Box::new(f));
+        self
+    }
+
+    /// React to a click on a LINK inside an item's rendered content —
+    /// a markdown `[text](uri)` or a rich-text
+    /// [`Span::with_link`](crate::render::Span::with_link): a left
+    /// press on its drawn span fires `f` with the URI and consumes the
+    /// press (backlog 0165; the spans are also real OSC-8 hyperlinks
+    /// where caps allow, 1210). Link presses win over
+    /// [`Feed::on_item_press`] — the deeper target is the more
+    /// specific intent; presses on the item's plain text still reach
+    /// it. When unbound, no handler is attached at all.
+    pub fn on_link(mut self, f: impl FnMut(&str) + 'static) -> Feed {
+        self.on_link = Some(Box::new(f));
         self
     }
 
@@ -614,6 +630,14 @@ impl Feed {
 
         if let Some(selection) = self.content_selection.clone() {
             el = content::bind(el, _cx, state.clone(), selection);
+        }
+
+        // Link presses (0165) attach BEFORE the item-press handler on
+        // the same element: handlers run in attach order, so a press
+        // on a linked span fires `on_link` and stops before the item
+        // press can swallow it; plain presses fall through unchanged.
+        if let Some(mut link) = self.on_link {
+            el = el.on_link(move |_ctx, uri| link(uri));
         }
 
         // Item press hit info (0850): attached ONLY when bound — an

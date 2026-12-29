@@ -32,6 +32,7 @@ pub struct RichTextView {
     scroll_offset: i32,
     fill: Option<Rgba>,
     layout: Option<LayoutStyle>,
+    on_link: Option<crate::widgets::LinkFn>,
 }
 
 impl RichTextView {
@@ -43,6 +44,7 @@ impl RichTextView {
             scroll_offset: 0,
             fill: None,
             layout: None,
+            on_link: None,
         }
     }
 
@@ -81,6 +83,19 @@ impl RichTextView {
         self
     }
 
+    /// React to a click on a LINKED span
+    /// ([`Span::with_link`](crate::render::Span::with_link)): a left
+    /// press on it fires `f` with the URI — on every terminal,
+    /// OSC 8 support or not, because activation is app-side (backlog
+    /// 0165). The engine owns the geometry; plain-text presses route
+    /// normally. Hover parity and context access live on the element:
+    /// `view.element(&t).on_link_hover(..)` /
+    /// [`Element::on_link`](crate::ui::Element::on_link).
+    pub fn on_link(mut self, f: impl FnMut(&str) + 'static) -> RichTextView {
+        self.on_link = Some(Box::new(f));
+        self
+    }
+
     /// Canonical one-call build: tokens resolve from the app's theme
     /// context (a tracked read — building inside a `dyn_view`
     /// re-renders on theme switch). `element(&tokens)` remains the
@@ -102,7 +117,7 @@ impl RichTextView {
         let layout = self
             .layout
             .unwrap_or_else(|| LayoutStyle::default().grow(1.0));
-        Element::new().style(layout).draw(move |canvas, rect| {
+        let el = Element::new().style(layout).draw(move |canvas, rect| {
             if rect.w <= 0 || rect.h <= 0 {
                 return;
             }
@@ -118,7 +133,11 @@ impl RichTextView {
             };
             let visible = doc.lines.iter().skip(offset as usize);
             draw_rich_lines(canvas, rect, visible, base_ink, align);
-        })
+        });
+        match self.on_link {
+            Some(mut f) => el.on_link(move |_ctx, uri| f(uri)),
+            None => el,
+        }
     }
 }
 
@@ -200,11 +219,23 @@ pub(crate) fn print_span_clipped(
         None => *style,
     };
     let fits = text.chars().count() as i32 <= avail;
-    if fits {
-        return canvas.print_styled(Point::new(x, y), text, &style);
+    let advanced = if fits {
+        canvas.print_styled(Point::new(x, y), text, &style)
+    } else {
+        let clipped: String = text.chars().take(avail as usize).collect();
+        canvas.print_styled(Point::new(x, y), &clipped, &style)
+    };
+    // Hit-test geometry (0165): the walk that minted the id records
+    // where the link landed — one seam, two consumers. Only a MINTED
+    // id records (hit-testing shares the link-table cap's labeled
+    // degradation: text rendered plain delivers no phantom hits), and
+    // only inside a tree's paint walk (bare canvases record nothing).
+    if advanced > 0 && style.link != 0 {
+        if let Some(uri) = link {
+            crate::ui::record_link(Rect::new(x, y, advanced, 1), uri);
+        }
     }
-    let clipped: String = text.chars().take(avail as usize).collect();
-    canvas.print_styled(Point::new(x, y), &clipped, &style)
+    advanced
 }
 
 // Hyperlink tests (1210/0165), split for the file-size discipline.

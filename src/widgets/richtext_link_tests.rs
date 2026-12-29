@@ -131,6 +131,166 @@ fn parked_link_views_emit_no_bytes() {
     assert!(out.is_empty(), "zero runs emit zero bytes: {out:?}");
 }
 
+// ---------------------------------------------------------------------------
+// 0165: link hit-testing through the event path — a click on a linked
+// cell delivers the URI to the app; plain text delivers nothing.
+// ---------------------------------------------------------------------------
+
+use std::cell::RefCell as StdRefCell;
+use std::rc::Rc as StdRc;
+
+use crate::ui::{MouseButton, MouseKind};
+use crate::widgets::itest_util;
+use crate::widgets::{Feed, FeedItem, FeedState};
+
+#[test]
+fn mouse_down_on_link_fires_on_link_with_the_uri() {
+    let fired: StdRc<StdRefCell<Vec<String>>> = StdRc::default();
+    let log = fired.clone();
+    let t = default_theme().tokens;
+    let (root, mut tree) = itest_util::mount_widget(Size::new(40, 3), |_cx| {
+        RichTextView::new(RichText::from_lines(vec![RichLine::from_spans(vec![
+            Span::plain("plain "),
+            Span::plain("docs").with_link("https://example.org/docs"),
+        ])]))
+        .wrap(false)
+        .on_link(move |uri| log.borrow_mut().push(uri.to_string()))
+        .element(&t)
+        .build()
+    });
+    let canvas = itest_util::render(&mut tree, Size::new(40, 3));
+    assert!(canvas.row_text(0).starts_with("plain docs"));
+    let at = tree
+        .link_rect("https://example.org/docs")
+        .expect("the span walk recorded the link's drawn extent");
+    assert_eq!(at, Rect::new(6, 0, 4, 1), "exactly the 'docs' cells");
+
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.x + 1, at.y);
+    assert_eq!(*fired.borrow(), ["https://example.org/docs"]);
+
+    // A Down on plain text (and one past the link's end) fires nothing.
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), 0, 0);
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.right(), at.y);
+    assert_eq!(fired.borrow().len(), 1, "plain cells deliver no link");
+    root.dispose();
+}
+
+#[test]
+fn wide_glyph_continuation_cells_resolve_to_their_span_link() {
+    let fired: StdRc<StdRefCell<Vec<String>>> = StdRc::default();
+    let log = fired.clone();
+    let t = default_theme().tokens;
+    let (root, mut tree) = itest_util::mount_widget(Size::new(20, 1), |_cx| {
+        RichTextView::new(RichText::from_lines(vec![RichLine::from_spans(vec![
+            Span::plain("世界").with_link("https://example.org/wide"),
+        ])]))
+        .wrap(false)
+        .on_link(move |uri| log.borrow_mut().push(uri.to_string()))
+        .element(&t)
+        .build()
+    });
+    // Draw through a REAL surface: wide glyphs advance two cells there,
+    // so the recorded extent covers leader + continuation columns.
+    let mut surface = Surface::new(Size::new(20, 1), Cell::EMPTY);
+    {
+        let mut canvas = SurfaceCanvas::new(&mut surface);
+        tree.draw(&mut canvas);
+    }
+    let at = tree.link_rect("https://example.org/wide").unwrap();
+    assert_eq!(at.w, 4, "two wide glyphs, four columns");
+    // Click the CONTINUATION cell of the second glyph.
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.x + 3, at.y);
+    assert_eq!(*fired.borrow(), ["https://example.org/wide"]);
+    root.dispose();
+}
+
+#[test]
+fn hover_surfaces_the_link_uri_and_clears_off_it() {
+    let hovers: StdRc<StdRefCell<Vec<Option<String>>>> = StdRc::default();
+    let log = hovers.clone();
+    let t = default_theme().tokens;
+    let (root, mut tree) = itest_util::mount_widget(Size::new(40, 1), |_cx| {
+        RichTextView::new(RichText::from_lines(vec![RichLine::from_spans(vec![
+            Span::plain("plain "),
+            Span::plain("docs").with_link("https://example.org/docs"),
+        ])]))
+        .wrap(false)
+        .element(&t)
+        .on_link_hover(move |_ctx, uri| log.borrow_mut().push(uri.map(str::to_string)))
+        .build()
+    });
+    itest_util::render(&mut tree, Size::new(40, 1));
+    let at = tree.link_rect("https://example.org/docs").unwrap();
+
+    itest_util::mouse(&mut tree, MouseKind::Move, at.x, at.y);
+    assert_eq!(
+        *hovers.borrow(),
+        [Some("https://example.org/docs".to_string())],
+        "hover-enter surfaces the URI"
+    );
+    // Still on the link: no new event (the idle/change-only pin).
+    itest_util::mouse(&mut tree, MouseKind::Move, at.x + 1, at.y);
+    assert_eq!(hovers.borrow().len(), 1);
+    // Off the link: clears.
+    itest_util::mouse(&mut tree, MouseKind::Move, 0, 0);
+    assert_eq!(hovers.borrow().last().unwrap(), &None);
+    root.dispose();
+}
+
+#[test]
+fn feed_markdown_link_fires_on_link_and_wins_over_item_press() {
+    let links: StdRc<StdRefCell<Vec<String>>> = StdRc::default();
+    let presses: StdRc<StdRefCell<Vec<String>>> = StdRc::default();
+    let link_log = links.clone();
+    let press_log = presses.clone();
+    let (root, mut tree) = itest_util::mount_widget(Size::new(40, 6), |cx| {
+        let state = FeedState::new(cx);
+        state.push(
+            "m1",
+            FeedItem::markdown("see [the docs](https://example.org/feed) here"),
+        );
+        Feed::new(&state)
+            .on_link(move |uri| link_log.borrow_mut().push(uri.to_string()))
+            .on_item_press(move |key, _row| press_log.borrow_mut().push(key.to_string()))
+            .view(cx)
+    });
+    itest_util::settle(&mut tree, Size::new(40, 6));
+    let at = tree
+        .link_rect("https://example.org/feed")
+        .expect("the feed's row walk recorded the link");
+
+    // A press ON the link: on_link fires, the item press does not.
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), at.x, at.y);
+    assert_eq!(*links.borrow(), ["https://example.org/feed"]);
+    assert!(presses.borrow().is_empty(), "the link consumed the press");
+
+    // A press on the item's plain text still reaches on_item_press.
+    itest_util::mouse(&mut tree, MouseKind::Down(MouseButton::Left), 0, at.y);
+    assert_eq!(*presses.borrow(), ["m1"]);
+    assert_eq!(links.borrow().len(), 1);
+    root.dispose();
+}
+
+#[test]
+fn unmounting_the_drawer_drops_its_link_targets() {
+    let t = default_theme().tokens;
+    let (root, mut tree) = itest_util::mount_widget(Size::new(40, 1), |_cx| {
+        RichTextView::new(RichText::from_lines(vec![RichLine::from_spans(vec![
+            Span::plain("docs").with_link("https://example.org/gone"),
+        ])]))
+        .wrap(false)
+        .element(&t)
+        .build()
+    });
+    itest_util::render(&mut tree, Size::new(40, 1));
+    assert!(tree.link_rect("https://example.org/gone").is_some());
+    root.dispose();
+    assert!(
+        tree.link_rect("https://example.org/gone").is_none(),
+        "unmount drops the record"
+    );
+}
+
 #[test]
 fn span_with_explicit_style_link_still_prints_unlinked_text_plain() {
     // A `None` link never clears an id a caller stamped on the style

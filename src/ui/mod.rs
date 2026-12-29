@@ -34,6 +34,8 @@ mod draw;
 mod event;
 pub(crate) use event::PointerRelease;
 mod focus;
+mod link;
+pub(crate) use link::record_link;
 mod mount;
 mod tree;
 mod view;
