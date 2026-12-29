@@ -54,6 +54,7 @@ mod scrollbar;
 pub mod separator;
 pub mod session_card;
 pub mod spinner;
+pub mod split_pane;
 pub mod status_bar;
 pub mod table;
 pub mod tabs;
@@ -208,7 +209,7 @@ mod lint_tests {
     /// below enforces against the module declarations above; private
     /// SHIPPED siblings — `feed_typeset.rs`, split for file-size
     /// discipline — join the list by hand, they are widget source too.)
-    const SOURCES: [(&str, &str); 59] = [
+    const SOURCES: [(&str, &str); 60] = [
         ("session_card.rs", include_str!("session_card.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("status_bar.rs", include_str!("status_bar.rs")),
@@ -278,6 +279,7 @@ mod lint_tests {
         ("scrollbar.rs", include_str!("scrollbar.rs")),
         ("separator.rs", include_str!("separator.rs")),
         ("spinner.rs", include_str!("spinner.rs")),
+        ("split_pane.rs", include_str!("split_pane.rs")),
         ("table.rs", include_str!("table.rs")),
         ("tabs.rs", include_str!("tabs.rs")),
         ("textarea.rs", include_str!("textarea.rs")),
@@ -333,6 +335,9 @@ mod lint_tests {
 }
 
 pub use chat::{ChatMessage, ChatPanel, ChatRole, ChatTranscript};
+// Appended (app-kits 0580, the docked-split half): resizable two-pane
+// splits with a draggable divider.
+pub use split_pane::SplitPane;
 // Appended (the @entity wave, 2026-11-08): the turn author on chat rows
 // and the structured mention picks a composer submits.
 pub use chat::{AuthorAvatar, AuthorKind, ChatAuthor};

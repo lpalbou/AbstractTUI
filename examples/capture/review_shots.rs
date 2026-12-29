@@ -602,4 +602,34 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         ],
         env: &[],
     },
+    // ---------------------------------------------------- 10 · splits
+    Shot {
+        name: "splits--workspace",
+        example: "splits",
+        cols: 100,
+        rows: 28,
+        // At rest: sessions | (notes / log), both dividers where the
+        // app's two position signals put them (30 cells, half).
+        steps: &[(1800, "\x03")],
+        env: &[],
+    },
+    Shot {
+        name: "splits--dragged",
+        example: "splits",
+        cols: 100,
+        rows: 28,
+        // SGR press ON the vertical divider (col 32 — board padding 1 +
+        // the 30-cell sessions pane), drag it 10 cells left through two
+        // motion steps (the pointer leaves the strip; capture keeps
+        // resizing), release: sessions narrows to 20 cells, the nested
+        // right split absorbs the width, the footer counts along.
+        steps: &[
+            (1800, "\x1b[<0;32;14M"),
+            (250, "\x1b[<32;27;14M"),
+            (250, "\x1b[<32;22;14M"),
+            (250, "\x1b[<0;22;14m"),
+            (500, "\x03"),
+        ],
+        env: &[],
+    },
 ];

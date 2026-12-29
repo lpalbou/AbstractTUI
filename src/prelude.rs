@@ -149,6 +149,10 @@ pub use crate::widgets::{ChatMessage, ChatPanel, ChatRole, ChatTranscript};
 // appended with its wave.
 pub use crate::widgets::{TitleAlign, Tone};
 
+// Docked resizable splits (app-kits 0580, the SplitPane half) —
+// appended with its wave.
+pub use crate::widgets::SplitPane;
+
 pub use crate::widgets::FramePlayer;
 #[cfg(feature = "avatar")]
 pub use crate::widgets::{
