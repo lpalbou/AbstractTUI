@@ -9,10 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.11.0] - 2026-12-29
 
-Toasts with types, panels with footers: notification chips now speak
-the semantic vocabulary (info/ok/warn/error), stack instead of
-overprinting, and wrap long messages; `Block` gains a bottom-stroke
-footer and a dashed border family; the flex solver completes the CSS
+Toasts with types, panels with footers, and a selected-pane ring the
+engine maintains: notification chips now speak the semantic vocabulary
+(info/ok/warn/error), stack instead of overprinting, and wrap long
+messages; `Block` gains a bottom-stroke footer, a dashed border family
+and a LIVE focus ring (`focus_within_signal` + `focused_border` — one
+signal, no dyn_view, no remount); the flex solver completes the CSS
 justify vocabulary. Additive in behavior — existing code renders
 byte-identically — but new variants on two exhaustive public enums
 make this a minor release. The extension crates move to 0.10.0 for the
@@ -47,10 +49,26 @@ new engine floor, with no API change.
 - **`Justify::SpaceAround` / `Justify::SpaceEvenly`** complete the CSS
   justify vocabulary on the flex solver (largest-remainder integer
   split, so rows still tile exactly; a single child centers).
-- **Two new examples** — `toasts` (the typed faces, the stack, the
-  wrap) and `panels` (the five border families, stroke titles and
-  footers at every alignment, focus ring, shadow lift, the justify
-  vocabulary). The prelude now also exports `Tone` and `TitleAlign`.
+- **`Element::focus_within_signal`** — the tree's `:focus-within`: the
+  engine keeps a bound signal true while focus is anywhere in that
+  subtree (maintained by the focus transition's path diff across Tab,
+  clicks, spatial navigation and `set_focus`; a `Dyn` rebuild that
+  drops focus clears it), and damages the element's rect on every flip
+  so chrome can restyle by peeking the signal in its draw closure —
+  no remount, the focused widget undisturbed.
+- **The live selected-pane ring** — `Block::focus_within_signal(sig)`
+  wears the focus ring whenever focus is anywhere inside the block
+  (one signal, zero app bookkeeping), and `Block::focused_border(kind)`
+  adds a WEIGHT change on selection (Rounded at rest → Heavy selected).
+  The content inset is reserved once for whichever ring state draws
+  strokes, so children never shift when focus arrives.
+- **Three new examples** — `toasts` (the typed faces, the stack, the
+  wrap), `panels` (the five border families, stroke titles and footers
+  at every alignment, focus ring, shadow lift, the justify vocabulary)
+  and `pane_focus` (four panes, the engine-maintained ring, Alt+arrow
+  spatial pane jumps; its settings pane holds three focusables under
+  one steady ring). The prelude now also exports `Tone` and
+  `TitleAlign`.
 
 ## [0.10.0] - 2026-11-17
 

@@ -174,6 +174,10 @@ pub struct Element {
     /// Focus this node when it mounts (initial-focus policy: autofocus
     /// wins; apps without one call `UiTree::focus_first`).
     pub(crate) autofocus: bool,
+    /// Containment signal — true while focus is anywhere in this
+    /// subtree (self included). See [`Element::focus_within_signal`].
+    /// Boxed for the same variant-size reason as `rect_sig`.
+    pub(crate) focus_within: Option<Box<Signal<bool>>>,
     /// Draw even when culled (measurement probes) — see
     /// [`Element::probe_when_culled`].
     pub(crate) probe_when_culled: bool,
@@ -210,6 +214,7 @@ impl Element {
             focus_trap: false,
             focus_memory: false,
             autofocus: false,
+            focus_within: None,
             probe_when_culled: false,
             rect_sig: None,
             padding_floor: None,
@@ -558,6 +563,27 @@ impl Element {
             UiEvent::FocusOut => focused.set(false),
             _ => {}
         })
+    }
+
+    /// Bind a signal to this element's focus-WITHIN state: true while
+    /// focus is anywhere in this subtree (self included) — the CSS
+    /// `:focus-within` of the tree, and the seam a pane uses to
+    /// highlight itself when any widget inside it owns the keyboard.
+    ///
+    /// Focus events stay target-only ([`focus_signal`]
+    /// (Element::focus_signal) on a wrapper never hears a descendant's
+    /// FocusIn); this binding is maintained by the focus TRANSITION
+    /// itself, which diffs the old and new focus paths exactly like
+    /// hover does — so it is truthful across Tab, clicks, spatial
+    /// navigation and programmatic `set_focus`. When the focused
+    /// subtree is UNMOUNTED (a `Dyn` rebuild dropping focus), every
+    /// containing signal falls back to false. The transition also
+    /// damages this element's rect, so a draw closure may peek the
+    /// signal with `get_untracked` and repaint chrome without any
+    /// remount — `Block::focus_within_signal` rides exactly that.
+    pub fn focus_within_signal(mut self, within: Signal<bool>) -> Element {
+        self.focus_within = Some(Box::new(within));
+        self
     }
 
     pub fn child(mut self, view: View) -> Element {

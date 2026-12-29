@@ -40,6 +40,11 @@ impl UiTree {
         if old == id {
             return;
         }
+        // Focus-within diff inputs: the root->target paths BEFORE any
+        // state changes (paths depend only on the instance tree). The
+        // hover-path precedent: membership change = containment change.
+        let old_path = old.map(|o| self.path_to(o)).unwrap_or_default();
+        let new_path = id.map(|n| self.path_to(n)).unwrap_or_default();
         // FocusOut to the old node, FocusIn to the new one — target-only
         // delivery (focus transitions do not bubble; the signal helpers
         // hear them because bubble-registered handlers hear the target
@@ -66,6 +71,33 @@ impl UiTree {
                 self.run_handlers(new_id, Phase::Target, &UiEvent::FocusIn, &mut ctx);
                 let rect = self.rect_of(new_id);
                 self.core.borrow_mut().damage_rect(rect);
+            }
+        }
+        // Focus-within bindings (`Element::focus_within_signal`):
+        // containers leaving the focus path go false, containers
+        // entering it go true, and each flipped container's rect is
+        // damaged so chrome that PEEKS the signal in its draw closure
+        // (Block's ring) repaints without a remount. Signals are set
+        // with the core released — a write may run effects synchronously.
+        let mut flips: Vec<(crate::reactive::Signal<bool>, bool, ViewId)> = Vec::new();
+        {
+            let core = self.core.borrow();
+            for node in old_path.iter().filter(|n| !new_path.contains(n)) {
+                if let Some(sig) = core.insts.get(node.0).and_then(|i| i.focus_within) {
+                    flips.push((sig, false, *node));
+                }
+            }
+            for node in new_path.iter().filter(|n| !old_path.contains(n)) {
+                if let Some(sig) = core.insts.get(node.0).and_then(|i| i.focus_within) {
+                    flips.push((sig, true, *node));
+                }
+            }
+        }
+        for (sig, val, node) in flips {
+            let rect = self.rect_of(node);
+            self.core.borrow_mut().damage_rect(rect);
+            if sig.is_alive() {
+                sig.set_if_changed(val);
             }
         }
         request_frame();

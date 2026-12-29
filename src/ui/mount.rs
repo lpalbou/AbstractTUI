@@ -152,6 +152,7 @@ pub(super) fn mount_view(
                     focusable: el.focusable,
                     focus_trap: el.focus_trap,
                     focus_memory: el.focus_memory,
+                    focus_within: el.focus_within.map(|b| *b),
                     probe_when_culled: el.probe_when_culled,
                     drag_zone: el.drag_zone.take(),
                     access: el.access.clone(),
@@ -260,6 +261,7 @@ pub(super) fn mount_view(
                 focusable: false,
                 focus_trap: false,
                 focus_memory: false,
+                focus_within: None,
                 probe_when_culled: false,
                 drag_zone: None,
                 access: Default::default(),
@@ -279,6 +281,7 @@ pub(super) fn mount_view(
                     focusable: false,
                     focus_trap: false,
                     focus_memory: false,
+                    focus_within: None,
                     probe_when_culled: false,
                     drag_zone: None,
                     access: Default::default(),
@@ -412,6 +415,40 @@ pub(super) fn remove_subtree(core: &Rc<RefCell<TreeCore>>, root: ViewId) {
     let root_layout = root_inst.layout;
     let parent = root_inst.parent;
     let root_rect = c.layout.rect(root_layout);
+    // Focus-within sweep (before any detachment): when the focused node
+    // is inside the subtree being removed, focus drops SILENTLY below
+    // (no FocusOut), so every containment binding on the focus path —
+    // including containers OUTSIDE the removed subtree — must fall back
+    // to false, or a pane keeps its ring with nothing focused. Rects
+    // are damaged now (survivors must repaint their chrome); signals
+    // are set after the core borrow is released.
+    let mut fw_drop: Vec<crate::reactive::Signal<bool>> = Vec::new();
+    if let Some(focus) = c.focus {
+        let mut inside = false;
+        let mut cur = Some(focus);
+        while let Some(node) = cur {
+            if node == root {
+                inside = true;
+                break;
+            }
+            cur = c.insts.get(node.0).and_then(|i| i.parent);
+        }
+        if inside {
+            let mut pending: Vec<(crate::reactive::Signal<bool>, Rect)> = Vec::new();
+            let mut cur = Some(focus);
+            while let Some(node) = cur {
+                let Some(inst) = c.insts.get(node.0) else { break };
+                if let Some(sig) = inst.focus_within {
+                    pending.push((sig, c.layout.rect(inst.layout)));
+                }
+                cur = inst.parent;
+            }
+            for (sig, rect) in pending {
+                c.damage_rect(rect);
+                fw_drop.push(sig);
+            }
+        }
+    }
     // Detach from parent's child list.
     if let Some(p) = parent {
         if let Some(pinst) = c.insts.get_mut(p.0) {
@@ -455,4 +492,13 @@ pub(super) fn remove_subtree(core: &Rc<RefCell<TreeCore>>, root: ViewId) {
     }
     c.damage_rect(root_rect);
     c.needs_layout = true;
+    drop(c);
+    // Core released: a signal write may run effects synchronously. A
+    // binding disposed with its own dying scope is skipped — "gone" is
+    // the right answer for it.
+    for sig in fw_drop {
+        if sig.is_alive() {
+            sig.set_if_changed(false);
+        }
+    }
 }

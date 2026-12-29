@@ -1359,3 +1359,64 @@ fn tab_traversal_skips_zero_area_focusable_content() {
     );
     root.dispose();
 }
+
+#[test]
+fn focus_within_signal_tracks_containment_and_unmount_drop() {
+    // Two panes, each a NON-focusable wrapper carrying a focus-within
+    // binding over a focusable leaf — the selected-panel idiom. Focus
+    // events are target-only, so only the transition's path diff can
+    // keep these truthful. Pane B's leaf lives behind a Dyn so the
+    // silent focus drop of a rebuild is covered too.
+    type Out = Rc<RefCell<Option<(Signal<bool>, Signal<bool>, Signal<i32>)>>>;
+    let out: Out = Rc::new(RefCell::new(None));
+    let o2 = out.clone();
+    let (root, mut tree) = mounted(Size::new(20, 2), move |cx| {
+        let a = cx.signal(false);
+        let b = cx.signal(false);
+        let gen = cx.signal(0);
+        *o2.borrow_mut() = Some((a, b, gen));
+        Element::new()
+            .style(Style::row())
+            .child(
+                Element::new()
+                    .focus_within_signal(a)
+                    .child(focusable_box(3, 1).build())
+                    .build(),
+            )
+            .child(
+                Element::new()
+                    .focus_within_signal(b)
+                    .child(dyn_view(Style::default(), move || {
+                        let _ = gen.get(); // tracked: rebuild per change
+                        focusable_box(3, 1).build()
+                    }))
+                    .build(),
+            )
+            .build()
+    });
+    crate::reactive::flush_effects();
+    let (a, b, gen) = out.borrow().unwrap();
+    assert!(!a.get() && !b.get(), "nothing focused yet");
+
+    tree.dispatch(&UiEvent::Key(KeyEvent::plain(Key::Tab)));
+    assert!(a.get(), "focus landed inside pane A");
+    assert!(!b.get());
+
+    tree.dispatch(&UiEvent::Key(KeyEvent::plain(Key::Tab)));
+    assert!(!a.get(), "pane A released on the way out");
+    assert!(b.get(), "pane B contains the focus now");
+
+    // Dyn rebuild unmounts the focused leaf: focus drops silently and
+    // the sweep clears every containing binding.
+    gen.set(1);
+    crate::reactive::flush_effects();
+    assert_eq!(tree.focused(), None, "focus dropped with the subtree");
+    assert!(!b.get(), "binding fell back to false on the silent drop");
+
+    // Blur via explicit None clears a live containment too.
+    tree.dispatch(&UiEvent::Key(KeyEvent::plain(Key::Tab)));
+    assert!(a.get(), "cycle from nothing lands in pane A again");
+    tree.set_focus(None);
+    assert!(!a.get(), "explicit blur releases the pane");
+    root.dispose();
+}

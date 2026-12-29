@@ -7,7 +7,7 @@
 use super::*;
 use crate::base::Size;
 use crate::theme::default_theme;
-use crate::widgets::itest_util::{mount_widget, mouse, render};
+use crate::widgets::itest_util::{key, mount_widget, mouse, render};
 use crate::widgets::test_util::{draw_into, row};
 
 const SIZE: Size = Size { w: 20, h: 5 };
@@ -750,4 +750,56 @@ fn painted_border_contrast_misses_the_floor_on_both_panel_grounds() {
          If the derivation now earns its floor, invert this into a guarantee.",
         floors::BORDER
     );
+}
+
+#[test]
+fn focus_within_ring_follows_the_keyboard_live() {
+    // Two panes, each a Block with a live focus-within binding and a
+    // weight change on focus (Plain -> Heavy). No dyn_view anywhere:
+    // the ring must follow Tab through pure damage-driven repaints.
+    let t = default_theme().tokens;
+    let size = Size::new(22, 3);
+    let pane = |cx: crate::reactive::Scope, label: &str| {
+        let sig = cx.signal(false);
+        Block::new()
+            .title(label)
+            .focus_within_signal(sig)
+            .focused_border(BorderKind::Heavy)
+            .layout(crate::layout::Style::default().w(10).h(3))
+            .child(
+                crate::ui::Element::new()
+                    .style(crate::layout::Style::default().grow(1.0))
+                    .focusable()
+                    .build(),
+            )
+            .element(&t)
+            .build()
+    };
+    let (root, mut tree) = mount_widget(size, move |cx| {
+        crate::ui::Element::new()
+            .style(crate::layout::Style::row())
+            .child(pane(cx, "L"))
+            .child(pane(cx, "R"))
+            .build()
+    });
+    let p = crate::base::Point::new;
+    let c = render(&mut tree, size);
+    assert_eq!(c.cell(p(0, 0)).unwrap().0, '┌', "both at rest");
+    assert_eq!(c.cell(p(10, 0)).unwrap().0, '┌');
+    assert_eq!(c.cell(p(0, 0)).unwrap().1, t.border);
+
+    key(&mut tree, crate::ui::Key::Tab);
+    let c = render(&mut tree, size);
+    assert_eq!(c.cell(p(0, 0)).unwrap().0, '┏', "left pane wears Heavy");
+    assert_eq!(c.cell(p(0, 0)).unwrap().1, t.border_focus, "and the ring ink");
+    assert_eq!(c.cell(p(10, 0)).unwrap().0, '┌', "right pane still at rest");
+    assert_eq!(c.cell(p(10, 0)).unwrap().1, t.border);
+
+    key(&mut tree, crate::ui::Key::Tab);
+    let c = render(&mut tree, size);
+    assert_eq!(c.cell(p(0, 0)).unwrap().0, '┌', "left released");
+    assert_eq!(c.cell(p(0, 0)).unwrap().1, t.border);
+    assert_eq!(c.cell(p(10, 0)).unwrap().0, '┏', "right pane selected");
+    assert_eq!(c.cell(p(10, 0)).unwrap().1, t.border_focus);
+    drop(root);
 }

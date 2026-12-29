@@ -32,6 +32,22 @@ Four additive surfaces, no breaking change:
 4. **`Justify::SpaceAround`/`SpaceEvenly`** — n+1 weighted slots
    (edges halved for SpaceAround) through the existing
    largest-remainder `distribute`; single child degenerates to Center.
+5. **Focus-within + the live pane ring** (same-day follow-up, operator
+   ask "highlight the selected panel"): `Element::focus_within_signal`
+   — the tree's `:focus-within`, maintained by `set_focus`'s old/new
+   path diff (the hover-path precedent) plus a `remove_subtree` sweep
+   for the silent focus drop of a `Dyn` rebuild; every flip damages
+   the bound element's rect. `Block::focus_within_signal` wears the
+   ring off that binding by PEEKING the signal in its draw closure
+   (draw purity's untracked read + the transition's damage — zero
+   remount, the focused widget undisturbed), and
+   `Block::focused_border(kind)` adds a weight change on selection;
+   the chrome inset is reserved for whichever ring state draws
+   strokes, so children never shift. This supersedes the dashboard's
+   per-pane `dyn_view` + inner-widget `focus_signal` recipe, which
+   cannot express "any of several focusables inside" and remounts the
+   pane on every focus change (dropping focus silently — mount.rs's
+   own policy note).
 
 Prelude additions: `Tone`, `TitleAlign`.
 
@@ -47,10 +63,18 @@ Prelude additions: `Tone`, `TitleAlign`.
   `dashed_border_renders`.
 - `src/layout/mod.rs`: `justify_space_around_and_evenly` (integer
   shares pinned, single-child centering pinned).
-- Examples: `examples/toasts.rs`, `examples/panels.rs` (+ review-shot
-  entries `toasts--legend`, `toasts--stacked`, `panels--chrome`);
-  docs: CHANGELOG [Unreleased], docs/api.md (Toast, Block, layout
-  sections), examples/README.md.
+- `src/ui/mod_tests.rs`:
+  `focus_within_signal_tracks_containment_and_unmount_drop` (Tab in,
+  Tab across, Dyn-rebuild silent drop, explicit blur — on wrappers
+  that are NOT focusable, which `focus_signal` cannot serve).
+- `src/widgets/block_tests.rs`: `focus_within_ring_follows_the_
+  keyboard_live` (two Blocks, no dyn_view: Heavy + `border_focus` on
+  the containing pane only, swapping on Tab through pure repaints).
+- Examples: `examples/toasts.rs`, `examples/panels.rs`,
+  `examples/pane_focus.rs` (+ review-shot entries `toasts--legend`,
+  `toasts--stacked`, `panels--chrome`, `pane_focus--selected`,
+  `pane_focus--ring-holds`); docs: CHANGELOG 0.11.0, docs/api.md
+  (Toast, Block, layout, focus sections), examples/README.md.
 
 ## Follow-ups revealed
 

@@ -209,6 +209,19 @@ while nothing is focused**. In an app that has a text field anywhere,
 give global verbs a modified chord (`Ctrl+Q`, `Ctrl+C`) and let
 autofocus put the caret in the field.
 
+**Who HAS the keyboard, as state.** `Element::focus_signal(sig)` binds
+a widget's own focus (FocusIn/FocusOut are target-only, so it works on
+the focusable node and nowhere above it).
+`Element::focus_within_signal(sig)` is the containment form — the
+tree's `:focus-within`: the engine keeps the signal true while focus
+is anywhere in that subtree, maintained by the focus transition's path
+diff (Tab, clicks, spatial `focus_next_in`, programmatic `set_focus`)
+and cleared when a `Dyn` rebuild unmounts the focused subtree. The
+transition also damages the bound element's rect, so chrome may peek
+the signal `get_untracked` in its draw closure and restyle with no
+remount — `Block::focus_within_signal` + `Block::focused_border` build
+the whole selected-pane idiom on it (`cargo run --example pane_focus`).
+
 ### Double-click
 
 Terminals report only raw press/release — the engine synthesizes
@@ -335,7 +348,7 @@ Controlled-mode bindings are named after the STATE they bind: `value`
 (`Scroll`) — new widgets follow the state-name rule; the one historical
 outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 
-- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring, `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the whole chrome vocabulary.
+- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring — static (`.focused(bool)`) or LIVE (`.focus_within_signal(sig)`: the engine holds the signal true while focus is anywhere inside the block and the chrome repaints through damage, no dyn_view, no remount; `.focused_border(kind)` adds a weight change, Plain at rest → Heavy selected), `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the chrome vocabulary; `cargo run --example pane_focus` the live ring.
 - **Button** — clickable label; hover/pressed/focused/disabled visuals; Enter/Space or mouse fires `on_click`.
 - **TextInput** — single-line editor: grapheme-cluster-atomic cursoring, selection, word jumps, click-to-cursor (a press puts the cursor on the character under the pointer and never selects), `on_change`/`on_submit`; `.masked(true)` for secret fields (bullets on screen AND in the accessibility export).
 - **TextArea** — multiline composer: soft wrap, vertical caret with goal column, grow-to-content between `rows(min, max)`, submit-vs-newline policy, history recall, block paste, wheel scrolling (the window moves, the caret stays; any edit re-attaches), and a caret-cell anchor for completion dropdowns (`TextAreaState` is the app wire).

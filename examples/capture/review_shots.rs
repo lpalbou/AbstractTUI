@@ -567,4 +567,24 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         steps: &[(1800, "\x03")],
         env: &[],
     },
+    Shot {
+        name: "pane_focus--selected",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // One Tab: focus lands in the sessions list; its pane wears
+        // the heavy ring, the other three rest rounded.
+        steps: &[(1800, "\t"), (600, "\x03")],
+        env: &[],
+    },
+    Shot {
+        name: "pane_focus--ring-holds",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // Three Tabs: focus is on the SECOND input inside the settings
+        // pane — the ring held steady across the inner move.
+        steps: &[(1800, "\t\t\t"), (400, "\x03")],
+        env: &[],
+    },
 ];

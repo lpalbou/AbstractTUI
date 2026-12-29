@@ -29,6 +29,15 @@ mount `column[ row.h(2)[Logo.tagline(true), Badge], Tabs{ one tab:
 padded column with a 10-item List in a Block.min_h(6).grow }, text ]`
 at 110x32 — the tab bar lands on row 3 instead of row 4.
 
+Field sighting without Tabs (2026-12-29, `examples/pane_focus.rs` at
+100x28): a `line(1)` status footer under a `.grow(1.0)` board of
+`dyn_view` panes (Blocks holding List/TextInput/TextArea) was crushed
+to ZERO rows while the panes held slack. No Tabs anywhere — the
+dyn_view intrinsic-measure path alone reproduces the class, so the
+fix should not live in `tabs.rs`. The example now carries the
+`basis(Cells(0))` idiom on the board's dyn_view style (the ADR-0005
+pattern) as the workaround, with a comment naming this item.
+
 ## Current code reality (verified 2026-07-25, 0.2.22)
 
 - `src/widgets/tabs.rs:164-168` — the BAR is already `h(2).shrink(0.0)`

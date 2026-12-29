@@ -48,6 +48,9 @@ pub(super) struct Inst {
     pub(super) focusable: bool,
     pub(super) focus_trap: bool,
     pub(super) focus_memory: bool,
+    /// Focus-containment binding (`Element::focus_within_signal`):
+    /// kept truthful by `set_focus`'s path diff and the unmount sweep.
+    pub(super) focus_within: Option<crate::reactive::Signal<bool>>,
     /// Run this node's own draw even when its rect is fully outside
     /// the clip (measurement-readback probes — see
     /// [`Element::probe_when_culled`](super::Element::probe_when_culled)).

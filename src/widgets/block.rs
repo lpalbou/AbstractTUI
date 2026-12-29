@@ -113,11 +113,13 @@ pub enum TitleAlign {
 /// [module docs](crate::widgets::block).
 pub struct Block {
     border: BorderKind,
+    focused_border: Option<BorderKind>,
     title: Option<String>,
     title_align: TitleAlign,
     footer: Option<String>,
     footer_align: TitleAlign,
     focused: bool,
+    focus_within: Option<crate::reactive::Signal<bool>>,
     fill: Option<Rgba>,
     shadow: Option<Rgba>,
     layout: LayoutStyle,
@@ -129,11 +131,13 @@ impl Block {
     pub fn new() -> Block {
         Block {
             border: BorderKind::Plain,
+            focused_border: None,
             title: None,
             title_align: TitleAlign::Left,
             footer: None,
             footer_align: TitleAlign::Right,
             focused: false,
+            focus_within: None,
             fill: None,
             shadow: None,
             layout: LayoutStyle::default(),
@@ -178,6 +182,42 @@ impl Block {
     /// focus ring convention.
     pub fn focused(mut self, focused: bool) -> Block {
         self.focused = focused;
+        self
+    }
+
+    /// Border family to wear while focused — pair the ring's COLOR
+    /// change with a WEIGHT change (`Plain` at rest, `Heavy` focused
+    /// reads from across the room). Applies under `.focused(true)` and
+    /// under a live [`focus_within_signal`](Block::focus_within_signal).
+    /// Pick two framed kinds: the content inset is reserved once for
+    /// whichever family draws strokes, so children never shift when
+    /// focus arrives.
+    pub fn focused_border(mut self, kind: BorderKind) -> Block {
+        self.focused_border = Some(kind);
+        self
+    }
+
+    /// LIVE focus ring: the engine keeps `sig` true while focus is
+    /// anywhere inside this block (the tree's focus-within binding,
+    /// attached to the block's root element), and the chrome repaints
+    /// through damage — no `dyn_view`, no remount, the focused widget
+    /// is never disturbed. The whole selected-pane idiom is:
+    ///
+    /// ```ignore
+    /// let sel = cx.signal(false); // read it elsewhere if you like
+    /// Block::new()
+    ///     .title("nav")
+    ///     .focus_within_signal(sel)
+    ///     .focused_border(BorderKind::Heavy) // optional weight change
+    ///     .child(list)
+    ///     .view(cx)
+    /// ```
+    ///
+    /// Tab/clicks/spatial `focus_next_in` all keep it truthful, and a
+    /// `Dyn` rebuild that drops focus clears it. `.focused(true)` still
+    /// forces the ring on regardless of the signal.
+    pub fn focus_within_signal(mut self, sig: crate::reactive::Signal<bool>) -> Block {
+        self.focus_within = Some(sig);
         self
     }
 
@@ -236,18 +276,24 @@ impl Block {
     }
 
     pub fn element(self, t: &TokenSet) -> Element {
-        let stroke = if self.focused {
-            t.border_focus
-        } else {
-            t.border
-        };
-        let title_fg = if self.focused { t.text } else { t.text_muted };
-        // Close inks resolve NOW like every Block color (§5): muted at
-        // rest, `error` hot — a consequence-bearing action, not a
-        // neutral accent one (the diff-vocabulary precedent).
+        // BOTH ring states resolve NOW like every Block color (§5); the
+        // draw closure picks between captured values, it never computes
+        // color. `focused` forces hot; a `focus_within` binding is
+        // peeked untracked at paint (the focus transition damages this
+        // rect, which is what triggers the repaint).
+        let stroke_rest = t.border;
+        let stroke_hot = t.border_focus;
+        let title_rest = t.text_muted;
+        let title_hot = t.text;
+        // Close inks: muted at rest, `error` hot — a consequence-bearing
+        // action, not a neutral accent one (the diff-vocabulary
+        // precedent).
         let close_muted = t.text_muted;
         let close_hot = t.error;
-        let border = self.border;
+        let border_rest = self.border;
+        let border_hot = self.focused_border.unwrap_or(self.border);
+        let focused_static = self.focused;
+        let fw = self.focus_within;
         let title = self.title;
         // The close child's a11y label wants the title too; clone before
         // the draw closure takes ownership below.
@@ -261,7 +307,9 @@ impl Block {
         let footer_align = self.footer_align;
         let fill = self.fill;
         let shadow = self.shadow;
-        let bordered = border.glyphs().is_some();
+        // Chrome reserves the inset once for whichever ring state draws
+        // strokes — children never shift when focus arrives.
+        let bordered = border_rest.glyphs().is_some() || border_hot.glyphs().is_some();
         let closable = self.on_close.is_some();
         // Geometry probe (closable blocks only): the root draw publishes
         // the PANEL rect every paint, and the close child does ALL its
@@ -314,6 +362,15 @@ impl Block {
                             canvas.put(Point::new(x, rect.bottom() - 1), ' ', ground, ground);
                         }
                     }
+                    // Ring state at THIS paint: the static flag, or a
+                    // live focus-within binding peeked untracked (draw
+                    // purity allows peeks; the transition already
+                    // damaged this rect).
+                    let hot = focused_static
+                        || fw.is_some_and(|s| s.is_alive() && s.get_untracked());
+                    let border = if hot { border_hot } else { border_rest };
+                    let stroke = if hot { stroke_hot } else { stroke_rest };
+                    let title_fg = if hot { title_hot } else { title_rest };
                     let close = if closable {
                         close_run(panel, bordered).map(|run| (run, close_muted))
                     } else {
@@ -332,6 +389,11 @@ impl Block {
                         close,
                     );
                 });
+        if let Some(sig) = fw {
+            // The engine keeps the binding truthful (set_focus path
+            // diff + the unmount sweep); the block only wears it.
+            el = el.focus_within_signal(sig);
+        }
         if closable {
             // Zero-area paints are normally skipped (the fusion rule);
             // the geometry probe must keep publishing through them.
