@@ -365,6 +365,7 @@ outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 - **TextArea** — multiline composer: soft wrap, vertical caret with goal column, grow-to-content between `rows(min, max)`, submit-vs-newline policy, history recall, block paste, wheel scrolling (the window moves, the caret stays; any edit re-attaches), and a caret-cell anchor for completion dropdowns (`TextAreaState` is the app wire).
 - **List** — virtualized selectable list; variable-height items, sticky selection by key, `scroll_to`, bindable `selection`/`offset_y`, hover ink. Removable rows in one call (`on_remove`), or the general trailing accessory column (`row_accessory`, `on_accessory_click`), styled body labels (`rich_items`), timed double-click on the body (`on_row_double_click`), and non-selecting right-click/Shift+F10 row context requests (`on_context_menu`) that pair with `ContextMenu`. Vocabulary: `on_select` = selection changed (fires on movement); `on_activate` = the user committed this row (Enter/Space/click-on-selected); `on_row_double_click` = Table-style timed double-click when bound.
 - **RowSelect** — `List`'s keyboard over rows the engine does NOT render: wrap a `Scroll` of arbitrary (multi-line) `Element`s and it gains arrows, Home/End, Page keys, click-to-select, Enter/Space activation, ensure-visible by CONTENT rows, and sticky selection by key. The rows stay yours; the selection core is literally `List`'s (see [its own section](#rowselect--keyboard-selection-over-rows-you-render)).
+- **Tree** — virtualized hierarchy with keyed nodes and lazy children: flatten-to-list rendering (10k nodes draw one screenful), `▸/▾` fold glyphs, the file-explorer keyboard vocabulary (Up/Down browse; Right expands or enters; Left collapses or jumps to the parent; Enter/Space toggle a branch; Enter activates a leaf — folding never opens, opening never folds), click toggles and timed double-click activates. Fold + selection live in `TreeState` keyed by stable node keys (a data rebuild keeps your place); `expanded_keys()`/`set_expanded` are the save/restore seam; `TreeNode::lazy` loads children on first expand. `cargo run --example tree`.
 - **Feed** — virtualized, append-only, keyed rich items (markdown in the full doc vocabulary — tables, lazy in-flow images, task lists — plus plain text, code fences, custom draws): the chat/log/transcript surface. Appends are O(1); a streaming tail item re-typesets only its open region (a streamed table renders as a table live); 10k items draw one screenful. A content-sized feed carries an intrinsic measure, so `Scroll::new(Feed::new(&state).view(cx))` scrolls the true extent from the first frame.
 - **Table** — fixed/percent/flex columns, styled header, virtualized rows, selection, hover ink, sort-indicator hook (the app sorts). Vocabulary: `on_select` = selection changed (fires on movement); `on_activate` = the user committed this row (Enter/Space/double-click — a single click only selects; see the Table section below).
 - **Tabs** — tab bar over lazily mounted panels; only the active panel is mounted.
@@ -373,6 +374,7 @@ outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 - **Disclosure** — the fold/unfold card: a one-row title header (glyph + truncating title + muted detail slot) that expands a body in place. Click or Enter/Space toggles; `max_body_rows` caps the body behind a scrollbar; state is widget-internal (`initially_folded`) or app-owned (`folded(Signal<bool>)`).
 - **FilePicker** — directory browser for modals and attach flows: breadcrumb header, type-to-filter input, entry rows with kind glyphs and an optional size column, opt-in multi-select, `on_pick(Vec<String>)`; entries come from the pluggable `FileSource` seam (see [the file-attachments section](#file-attachments--paste-intercept-drop-classifier-filepicker) below).
 - **Scroll** — clipped viewport over oversized content, mounted once so state, focus, and hit testing survive scrolling. The content extent is measured by the layout solver (`content_size` is an optional override) and can be read back through `extent_signal`; `follow_tail` binds the pinned-to-bottom idiom; `scrollbar_auto_hide` hides the bar while content fits, and `scrollbar_width` widens its reserved gutter.
+- **SplitPane** — resizable docked splits: two children, `vertical` (`│` divider) or `horizontal` (`─`), the divider dragged by mouse (pointer capture holds the drag outside the strip) or focused and nudged by arrows (Shift ×5; Enter collapses the second pane and restores it). The position is an app-owned `Signal<Option<i32>>` (first-pane cells; `None` solves to half and backfills) so saving and restoring a layout is one line; `min_first`/`min_second` floors re-clamp on every drag and resize; children stay mounted; splits nest. `cargo run --example splits`.
 - **Checkbox** — `[x] label` bound to a `Signal<bool>`.
 - **RadioGroup** — one-of-N bound to a `Signal<usize>`; one tab stop, Up/Down move the selection.
 - **Progress** — bar with sub-cell precision; optional ok→warn→error ramp.
@@ -1833,6 +1835,35 @@ Element::new()
   `true` for it so custom widgets can draw their own ring).
 - **Tests and automation.** `UiTree::action_rect("id")` and
   `UiTree::action_targets()` report where each live target is now.
+
+## Hyperlinks — OSC-8 on the wire, activation in the app
+
+Links are first-class through the whole stack. Author them with
+`Span::with_link(url)` — every markdown link already is one — and two
+things happen:
+
+- **On the wire:** cells carry the link, and the presenter emits OSC-8
+  hyperlinks wherever the terminal proves support (`caps.hyperlinks`),
+  so terminal-native Ctrl/Cmd-click works. Terminals without support
+  get plain styled text and zero extra bytes.
+- **In the app, on every terminal:** clicking a link fires your
+  callback with the URI — `RichTextView::on_link`,
+  `MarkdownView::on_link`, `Feed::on_link` (all `FnMut(&str)`). The
+  engine treats URIs as opaque strings, so `file:line` references,
+  `app://` routes and web URLs all ride the same seam; activation
+  policy is yours.
+
+The engine-level surface, for custom widgets: `Element::on_link`
+(fires and consumes a left press on a linked cell),
+`Element::on_link_hover` (change-only, truthful across wheel scrolls,
+clears on leave — a status-line URI preview is one binding), and
+`EventCtx::link()` (the hyperlink under any mouse event's pointer).
+Hit rects are recorded by the same span walk that registers the ids,
+clipped to the visible region, and follow scroll — a link scrolled
+half away is clickable only on its visible half. For tests and
+automation, `UiTree::link_rect(uri)` / `UiTree::link_targets()` mirror
+the action-span accessors above. `cargo run --example links` is the
+worked demo.
 
 ## widgets::DrawerDock — the right-edge drawer rail
 

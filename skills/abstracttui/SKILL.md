@@ -3,7 +3,7 @@ name: abstracttui
 description: Build terminal interfaces with the abstracttui Rust library. Use for reactive widgets, application shells, Markdown and chat panels, keyboard and mouse controls, or terminal rendering.
 license: MIT
 metadata:
-  package-version: "0.10.0"
+  package-version: "0.12.0"
 ---
 
 # Use AbstractTUI
@@ -14,7 +14,7 @@ Chat widgets do not make network calls or load models.
 
 ## Workflow
 
-1. Add `abstracttui = "0.10"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
+1. Add `abstracttui = "0.12"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
 2. Create `App::new(Size::new(width, height))`, then `app.mount(move |cx| { ... })?`.
 3. Allocate persistent state with `cx.signal(value)` outside reactive child rebuilds.
    Read signals inside `Element::dyn_child` to rebuild only their dependent region.
@@ -33,8 +33,18 @@ Chat widgets do not make network calls or load models.
   column, right after a host-drawn leader such as `❯ `); `.strokes(true)` adds the
   `▐ … ▌` frame. `TextInput` always draws its strokes.
 - `List`: selectable items with keyboard and mouse-wheel navigation.
+- `Tree`: keyed, virtualized hierarchy with lazy children (`TreeNode::lazy`); fold
+  and selection live in `TreeState` so rebuilds keep the user's place. Enter/Space
+  toggle a branch; Enter activates a leaf (`on_activate`).
+- `SplitPane`: resizable docked splits (`vertical`/`horizontal`); bind
+  `.position(Signal<Option<i32>>)` to own and persist the boundary (None = half).
+- `Block`: the pane primitive — `.focus_within_signal(sig)` + `.focused_border(kind)`
+  give the engine-maintained selected-pane ring, `.click_to_focus()` makes a press
+  anywhere in the pane select it.
 - `MarkdownView`: document reader. Constrain its layout when it is an introduction
-  above another growing region.
+  above another growing region. `.on_link(|uri| ...)` fires on a clicked link on
+  every terminal (OSC-8 native hyperlinks are emitted where supported); the same
+  builder exists on `RichTextView` and `Feed`.
 - `Feed`: measured, virtualized transcript blocks with follow-tail behavior.
 - `ChatTranscript`: role-labelled message bubbles, Markdown and scrolling when
   the host provides its own composer.

@@ -2,9 +2,21 @@
 
 ## Metadata
 - Created: 2026-07-22
-- Status: Proposed
+- Status: Proposed — SPLIT HALF SHIPPED: `SplitPane` landed 2026-12-29
+  in the 0.12.0 wave (`src/widgets/split_pane.rs`: divider drag via
+  pointer capture, keyboard nudges with Shift ×5, Enter
+  collapse/restore as explicit state, per-side min floors re-clamped
+  on drag/nudge/resize, app-owned `Signal<Option<i32>>` position —
+  None solves to half and backfills — nesting, mounted-across-resizes
+  children, targeted hover damage via the new
+  `EventCtx::request_repaint_rect`; 14 pinned tests,
+  `examples/splits.rs`, review shots eyeballed). What REMAINS of this
+  item is the PanelRail half (collapsible panel stack, 0540 badge
+  headers, mounted-vs-lazy policy) plus the spec's app-declared
+  primary-pane / proportional-resize knobs that SplitPane fixed as
+  first-pane-cells for v1.
 - Track: app-kits
-- Completed: N/A
+- Completed: N/A (rail half outstanding)
 - Depends on: nothing in-band (independent; rail headers use 0540
   badge slots, optional). Cross-band, non-blocking: control-plane
   0340 for the persistence recipe (two registered keys).

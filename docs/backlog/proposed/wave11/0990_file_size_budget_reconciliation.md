@@ -88,3 +88,13 @@ there) and should go last, with the phase structure as the natural seam.
 Test-only files near the budget (e.g. textarea_tests.rs 647) satisfy
 the budget's intent through the sibling pattern already; splitting
 tests for line count alone is churn.
+
+## 2026-12-29 wave data (0.12.0 adversarial review)
+
+Pre-existing over-budget files grew again this wave: `markdown.rs`
+1087 → 1109, `feed.rs` 696 → 720, `tree_dispatch.rs` 682 → 692 (the
+1210/0165 link seam additions are cohesive with their files, but all
+three were past the budget before the wave). All NEW files landed
+under budget (`tree.rs` 334 after its same-wave split into
+`tree_input.rs` 336, `split_pane.rs` 510, `tree_model.rs` 480,
+`ui/link.rs` 247).

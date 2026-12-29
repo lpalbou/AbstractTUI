@@ -2,9 +2,10 @@
 
 ## Metadata
 - Created: 2026-07-22
-- Status: Proposed
+- Status: Completed
 - Track: app-kits
-- Completed: N/A
+- Completed: 2026-12-29 (0.12.0 wave; worker-built, adversarially
+  reviewed, review findings fixed same-day — see "What landed")
 - Depends on: nothing in-band (independent; 0540 badge slots are
   optional rendering). The 0250 ruling governs its event split.
 - Validator (0590): `examples/triage_shell` (the notes-outline panel);
@@ -174,3 +175,35 @@ instead of N compositions.
 - [ ] Keyed persistence across refresh (counted drops)
 - [ ] Role::Tree/TreeItem + access values
 - [ ] Property + acceptance tests; validator adoption
+
+## What landed (2026-12-29, 0.12.0)
+
+`Tree` + `TreeNode` (`leaf`/`branch`/`lazy`) + `TreeState` in
+`src/widgets/tree.rs` / `tree_input.rs` / `tree_model.rs` (all under
+the 600-line budget). Flatten-to-list virtualization as argued above
+(own row draw, the Table precedent; 10k nodes draw one screenful,
+flatten memoized on the fold-set snapshot so hover/wheel do not re-run
+it). The 0250 ruling as specced: branch Enter/Space/click toggle, leaf
+Enter (or timed double-click) activates, arrows browse, Right/Left
+expand/collapse-or-parent. Keyed fold+selection survive data rebuilds;
+lazy loaders run once per key, and a loader writing fold state defers
+onto the engine's zero-delay timer (lands next frame — in-computation
+writes are either a cycle panic or silently lost, verified).
+Deviations from this spec, each deliberate: no `Role::Tree`/`TreeItem`
+(the metadata's own 0170 note — reports `Role::List` with hierarchy in
+`access_value`); the async `HasChildren::Unknown` protocol replaced by
+synchronous lazy closures (the Tabs pattern); whole-branch-row click
+toggles (Disclosure-style) rather than glyph-only; no badge slot or
+`│├└` indent guides in v1. `TreeState::expanded()` stayed crate-private
+— the public surface is `is_expanded`/`expanded_keys`/`set_expanded`/
+`collapse_all`/`select`/`selection_key`.
+
+Validation: 13 pinned tests in `tree_tests.rs` (flatten/fold, keyboard
+vocabulary, activation split, lazy-once, keyed survival, double-click
+chain, 10k windowing, dispose-in-callback, loader-write deferral,
+post-collapse click under deep scroll, vanished-key re-anchor on
+toggle, sorted enumeration) + a `TreeState` persistence doctest;
+`examples/tree.rs`; review shots `tree--expanded` / `tree--opened`
+(eyeballed). Follow-ups: badge slot + indent guides when a consumer
+asks; async loading stays future work; mouse leaf activation is the
+Table convention (timed double-click), noted in docs.

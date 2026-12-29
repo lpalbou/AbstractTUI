@@ -9,7 +9,9 @@
 > arranged by a flexbox-style solver and a track-based grid (rows and tables follow one
 > convention: single click selects, Enter or engine-synthesized double-click activates),
 > an app-shell vocabulary
-> (a page-level tab host and edge-anchored drawer panels, both hosting full pages),
+> (a page-level tab host, edge-anchored drawer panels — both hosting full pages —
+> resizable split panes with draggable dividers and app-owned positions, and a
+> keyed virtualized tree view with lazy children),
 > 26 built-in themes over 36
 > contrast-audited semantic design tokens with a drop-in theme-switcher control
 > (grouped dark/light menu with live preview, or a one-click mode toggle that
@@ -25,7 +27,8 @@
 > with completion) speaking the full
 > markdown doc vocabulary (GFM tables that render live while streaming, task lists, lazy
 > in-flow images) with a document reader surface (heading outline and anchor jumps,
-> find-in-document highlights), a live-data lane for background producers (bounded
+> find-in-document highlights) and clickable hyperlinks (OSC-8 on capable terminals,
+> app-side `on_link` activation on every terminal), a live-data lane for background producers (bounded
 > ingestion, honest drop counters, `TimeSeries` history rings with relative time axes on
 > the charts) plus an engine-owned connection lifecycle with jittered-backoff reconnect,
 > key press/release state with honest fidelity (push-to-talk, level meters, and a
@@ -83,7 +86,11 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
   and word-delete chords in both text widgets, and `scroll::freeze_follow_tail` for
   copy-safe streaming selection,
   diff-aware `CodeView`,
-  `Feed` streaming/rich lines/sync/selection-by-key, chart history rings with time axes,
+  `Feed` streaming/rich lines/sync/selection-by-key, the keyed virtualized `Tree`
+  hierarchy with lazy children, the resizable `SplitPane` with app-owned positions,
+  clickable hyperlinks (`on_link` on content views, `Element::on_link`/`on_link_hover`,
+  `EventCtx::link()`, OSC-8 where the terminal proves it),
+  chart history rings with time axes,
   `Meter`/`AudioScope` levels, the `PageHost` page-level tab host, the `DrawerDock`
   right-edge drawer rail (docked panels, full collapse, badge dots, semantic keyboard
   tabs, and portable stacked graphemes rather than unsupported rotated terminal text), the `Block`

@@ -2,10 +2,9 @@
 
 ## Metadata
 - Created: 2026-07-21
-- Status: Proposed (P2 in the evidence; promote when a dogfood app
-  reaches its "activate a reference" phase)
+- Status: Completed
 - Track: app-widgets
-- Completed: N/A
+- Completed: 2026-12-29 (0.12.0 wave, landed on 1210's canvas door)
 
 ## ADR status
 - Governing ADRs: None — this repo has no ADR system yet (see 0170).
@@ -112,3 +111,27 @@ per-widget mouse math.
 - [ ] App-internal URI docs + emission ruling for non-web schemes
 - [ ] Example: file:line references focusing a detail pane
 - [ ] Acceptance/cap/idle tests
+
+## What landed (2026-12-29, 0.12.0)
+
+Hit geometry rides 1210's span walk (its §4 ruling: one seam, two
+consumers) rather than composed-cell readback: `ui::link` records
+per-drawer `(rect, uri)` frames exactly like the 0187 action records —
+replaced per draw, clipped to the visible rect, origin-translated,
+dropped on unmount/invisibility. Dispatch resolves the hit once per
+mouse event; the event surface is `EventCtx::link()`,
+`Element::on_link` (left Down fires and consumes) and
+`Element::on_link_hover` (change-only; truthful across wheel scrolls;
+clears on leave), with widget builders `RichTextView::on_link`,
+`MarkdownView::on_link`, `Feed::on_link`, and
+`UiTree::link_rect`/`link_targets` for tests/automation. Keyboard link
+activation deliberately not built (this item's own non-goal; action
+spans cover keyboard). The emit-vs-suppress-per-scheme question for
+app-internal URIs (`file:`, `app://`) remains open — they reach the
+wire as OSC-8 today.
+
+Validation: scripted-press tests (fires with the URI; plain text and
+one-past-the-end do not), wide-glyph continuation cells, wrapped
+two-rect links, hover clear on wheel scroll, Feed link-beats-item-press
+ordering, drawer unmount drops targets; `examples/links.rs` + review
+shots `links--initial` / `links--clicked` (eyeballed).

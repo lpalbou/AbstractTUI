@@ -7,6 +7,59 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-29
+
+Workspace chrome and clickable text: resizable split panes, a
+virtualized tree view, and hyperlinks that work — markdown and rich-text
+links now reach the terminal as real OSC-8 hyperlinks where the terminal
+supports them, and reach YOUR APP everywhere via click hit-testing.
+Fully additive: no existing API changed shape. The extension crates move
+to 0.11.0 for the new engine floor, with no API change.
+
+### Added
+
+- **`SplitPane`** — resizable docked splits: two children, vertical or
+  horizontal, with a 1-cell divider you drag (pointer capture holds the
+  drag outside the strip) or focus and nudge with arrows (Shift ×5);
+  Enter collapses the second pane and restores it. The split position is
+  app-owned state — `.position(Signal<Option<i32>>)`, `None` solves to
+  half and backfills — so it persists and restores in one line. Min-size
+  floors per side re-clamp on every drag, nudge and viewport resize;
+  children stay mounted across resizes; splits nest.
+  `cargo run --example splits`.
+- **`Tree`** — virtualized hierarchy with keyed nodes and lazy children:
+  the classic file-explorer vocabulary (Up/Down browse, Right expands or
+  enters, Left collapses or jumps to the parent; Enter/Space toggle a
+  branch, Enter activates a leaf; click toggles, double-click
+  activates), `▸/▾` fold glyphs, and flatten-to-list virtualization that
+  stays flat at ten thousand nodes. Fold and selection state live in
+  `TreeState`, keyed by stable node keys, so a data rebuild keeps your
+  place; `expanded_keys()`/`set_expanded` make fold state a two-line
+  save/restore. Branch children can load lazily on first expand; a
+  loader may even write fold state — the write lands next frame.
+  `cargo run --example tree`.
+- **Clickable hyperlinks.** Links authored with `Span::with_link` (and
+  every markdown link) now flow through the widget draw path: cells
+  carry the link id, the presenter emits OSC-8 wherever the terminal
+  proves support, and nothing is emitted where it doesn't. Activation is
+  app-side and works on EVERY terminal: `RichTextView::on_link`,
+  `MarkdownView::on_link` and `Feed::on_link` fire with the URI on
+  click; `Element::on_link`/`on_link_hover` and `EventCtx::link()` are
+  the engine-level seam; `UiTree::link_rect`/`link_targets` serve tests
+  and automation. Hit rects respect clipping and scroll, and hover
+  stays truthful across wheel scrolls. `cargo run --example links`.
+- **`EventCtx::request_repaint_rect(rect)`** — targeted damage from an
+  event handler (the rect-sized sibling of `request_repaint`): hover
+  chrome can repaint one strip instead of the whole screen.
+- **Three new examples** — `splits`, `tree`, `links` (all three compose
+  with the pane rings and click-to-focus from 0.11.0).
+
+### Fixed
+
+- `EventCtx::request_repaint` called from a MouseEnter/MouseLeave/
+  FocusIn/FocusOut handler now takes effect — these target-only
+  deliveries previously discarded the damage request.
+
 ## [0.11.0] - 2026-12-29
 
 Toasts with types, panels with footers, and a selected-pane ring the

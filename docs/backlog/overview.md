@@ -33,10 +33,20 @@ zero idle cost — codified with the milestone bands and validation vehicles in
 | State | Count |
 | --- | --- |
 | Planned | 5 |
-| Proposed | 89 |
-| Completed | 76 |
+| Proposed | 87 |
+| Completed | 79 |
 | Deprecated | 0 |
 | Recurrent | 0 |
+
+(2026-12-29, 0.12.0 workspace-chrome wave: 3 moved proposed →
+completed — app-kits/0570 Tree, app-widgets/1210 OSC-8 links +
+app-widgets/0165 link hit-testing (landed together on the one canvas
+seam). app-kits/0580 stays proposed with its SplitPane half recorded
+as SHIPPED in the item; the PanelRail half remains. +1 proposed:
+app-widgets/1230 `--theme` flag for examples (review follow-up; the
+examples' env-var knob). Wave built by three worker seats,
+adversarially reviewed, all review findings fixed same-day — evidence
+inside each item.)
 
 (2026-12-29: +1 completed — app-kits/1270 typed toasts + panel chrome,
 filed directly in completed/ per the same-wave precedent; the app-kits
@@ -206,6 +216,9 @@ waves; 2026-07-25: the attachments + theme-switcher + panel-✕ waves).
 | 1250 | Reasoning controls (operator-ordered cross-seat plan, tui section): `ReasoningSelect` three-state effort picker (capable/locked/unknown+override, facts AS DATA, screen-anchored popup) + `reasoning_label`/`reasoning_label_glyph` parity grammar (⊘ U+2298 research recorded; plain form canonical) + `ThinkingFold` streaming reasoning fold (folded default, last-wins complete, data-driven indicator, zero idle) + `Disclosure::title_muted`/`detail_signal` + `examples/reasoning.rs` — completed 2026-07-26 | completed/app-kits/ |
 | 0187 | Semantic hit targets for drawn spans: `ActionId`, `StyledCanvas::print_action`/`mark_action`, `Element::on_action` (mouse + keyboard reach), `UiTree::action_rect`/`action_targets` — completed 2026-10-28, chrome wave (0.7.0) | completed/app-widgets/ |
 | 1260 | `StatusBar` with named slots (left/center/right, priority truncation/drop, `plan_slots` shared helper, `StatusBar::live` focusable host) + `examples/status_bar.rs` — completed 2026-10-28, chrome wave (0.7.0) | completed/app-kits/ |
+| 0570 | `Tree`: flatten-to-list virtualized hierarchy (10k nodes, one screenful), keyed fold+selection in `TreeState` (narrow public surface + persistence recipe), lazy children with deferred loader writes, the 0250 gesture contract (fold toggles, leaf Enter activates), memoized flatten — completed 2026-12-29, workspace-chrome wave (0.12.0) | completed/app-kits/ |
+| 1210 | OSC-8 hyperlinks through the widget draw path: the `print_span_clipped` link parameter registers + stamps per span, dedup holds, presenter emits under `caps.hyperlinks` only; RichTextView/MarkdownView/Feed carry links; honest zero-idle pin — completed 2026-12-29, workspace-chrome wave (0.12.0) | completed/app-widgets/ |
+| 0165 | Link hit-testing through the event path: per-drawer `(rect, uri)` frames off 1210's span walk (0187 twin), `EventCtx::link()`, `Element::on_link`/`on_link_hover` (wheel-truthful), widget `.on_link` builders, `UiTree::link_rect`/`link_targets` — completed 2026-12-29, workspace-chrome wave (0.12.0) | completed/app-widgets/ |
 | 1270 | Typed toasts + panel chrome: `Toast::info/ok/warn/error` over the `Tone` vocabulary (tone bar + glyph, per-tone durations, word-wrap) + the top-right toast STACK (close-rank on departure), `Block::footer`/`footer_align`, `BorderKind::Dashed`, `Justify::SpaceAround`/`SpaceEvenly`, and the live selected-pane ring — `Element::focus_within_signal` (set_focus path diff + unmount sweep) worn by `Block::focus_within_signal`/`focused_border` with zero remount — + `examples/toasts.rs`/`panels.rs`/`pane_focus.rs` — completed 2026-12-29, design-polish wave (0.11.0) | completed/app-kits/ |
 
 ## Proposed ledger — general bands

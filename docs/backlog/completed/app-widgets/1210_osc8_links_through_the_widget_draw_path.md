@@ -3,9 +3,9 @@
 ## Metadata
 - Created: 2026-07-25 (wave 13, ARCHITECT-MD lane; 1200+ numbering —
   see 1200 for the range note)
-- Status: Proposed
+- Status: Completed
 - Track: app-widgets
-- Completed: N/A
+- Completed: 2026-12-29 (0.12.0 wave, landed with 0165)
 
 ## Problem
 
@@ -53,3 +53,28 @@ extension anchor surface — this item is that landing.
   through the widget path (many spans, one table entry).
 - Zero-idle: parked link-bearing views emit no bytes (id stamping is
   paint-time state, not animation).
+
+## What landed (2026-12-29, 0.12.0)
+
+Exactly the proposal: the span-printing seam (`print_span_clipped`)
+grew a link parameter — registers once per span draw (surface dedup
+holds through the widget path), stamps `style.link`, and the presenter
+emits OSC-8 under `caps.hyperlinks` and nothing without. RichTextView,
+MarkdownView and Feed (including table rows typeset to row spans)
+carry links; CodeView and the markdown search-highlight overlay are
+wired (their spans carry no links today — the highlight re-print
+preserves a matched link instead of stripping it). `BufferCanvas`
+gained a real intern table for assertions. Not carrying links:
+`chat_author::print_spans` (no link vocabulary in its tuple model) and
+`RichText::draw`'s surface-level truncation path (pre-1210 ids, no
+0165 geometry — it draws outside any element frame).
+
+Validation: `richtext_link_tests.rs` — table resolution through the
+widget path, OSC-8 on/off caps, many-spans-one-entry dedup, and an
+honest zero-idle pin (a real second frame through `draw_damaged` with
+tree-derived damage asserted empty and the link table unchanged).
+Follow-up noted: `Surface::register_link` is append-only for the
+surface's life with a linear-scan dedup — an app minting unique URIs
+per streamed item can exhaust the u16 table over a long session
+(counted by `links_dropped`, never wrapped); eviction or interning
+policy is a future item if a real app floods.

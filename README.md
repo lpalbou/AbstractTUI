@@ -202,18 +202,20 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.10 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.10 — mermaid subset renderer
+cargo add abstracttui-graph      # 0.11 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.11 — mermaid subset renderer
 ```
 
-**What's new in 0.11.0:** toasts with types — `Toast::info/ok/warn/error`
-chips wear a tone bar and glyph in the semantic ink, stack top-right
-instead of overprinting, and word-wrap long messages (try `cargo run
---example toasts`); `Block` gains a bottom-stroke `footer` (the home for
-key hints) and a `Dashed` border family, and the flex solver completes
-the CSS justify vocabulary with `SpaceAround`/`SpaceEvenly` (`cargo run
---example panels`). Exhaustive matches over `BorderKind`/`Justify` need
-new arms — see the [changelog](CHANGELOG.md#0110---2026-12-29).
+**What's new in 0.12.0:** workspace chrome and clickable text —
+`SplitPane` gives you resizable docked splits (drag the divider, or
+focus it and nudge with arrows; positions are app-owned signals that
+persist in one line; `cargo run --example splits`); `Tree` is the
+virtualized hierarchy with keyed fold/selection state and lazy children
+(`cargo run --example tree`); and hyperlinks are real now — markdown
+links emit OSC-8 where the terminal supports it, and `on_link` hands
+your app the URI on click on every terminal (`cargo run --example
+links`). Fully additive — see the
+[changelog](CHANGELOG.md#0120---2026-12-29).
 
 ## Run the examples
 

@@ -27,6 +27,7 @@ the previous one:
 | 2 · widgets | `grounds.rs` | what a theme's grounds become at 256 colours — the collapse (15 of 26 themes) beside the assignment that fixes it, plus declaring your own ground |
 | 3 · layout | `grid.rs` | track grids (`fr`/cells/percent/auto), spans, live reflow |
 | 3 · layout | `panels.rs` | the panel-chrome vocabulary: five border families (incl. dashed), titles + footers riding the strokes at every alignment, focus ring, shadow lift, and the full justify vocabulary (space-between/around/evenly) |
+| 3 · layout | `splits.rs` | resizable workspace chrome (`SplitPane`): drag the dividers (or focus them and nudge with arrows), nested splits, app-owned positions that survive theme rebuilds, Enter collapse |
 | 4 · interaction | `activate.rs` | selection vs activation on `List` and `Table`; double-click, honestly |
 | 4 · interaction | `presence_board.rs` | rich list rows + trailing × accessory + timed double-click body (chat sidebar pattern) |
 | 4 · interaction | `roster.rs` | `RowSelect`: the keyboard over TWO-LINE rows the engine does not render — press `m` and watch the index move while the sticky key does not |
@@ -40,6 +41,8 @@ the previous one:
 | 4 · interaction | `toasts.rs` | typed toasts (`info`/`ok`/`warn`/`error`: tone bar, glyph, per-tone durations), the neutral chip, word-wrap, and the top-right stack closing rank |
 | 4 · interaction | `pane_focus.rs` | the selected panel, highlighted by the engine: `focus_within_signal` rings (color + weight) with zero app bookkeeping, click-anywhere pane selection, Alt+arrow spatial pane jumps |
 | 4 · interaction | `hovercard.rs` | `Tooltip` and rich hover cards on citation chips — reachable by hover AND by Tab, dismissed by Escape, with the `… N more` marker on a card the viewport cannot fit |
+| 4 · interaction | `tree.rs` | the virtualized hierarchy (`Tree`): keyed fold + selection, lazy children loading on first expand, the file-explorer keyboard vocabulary — folding never opens, opening never folds |
+| 4 · interaction | `links.rs` | clickable hyperlinks: markdown links as real OSC-8 terminal hyperlinks where supported, and `on_link` handing the app the URI on click on EVERY terminal, with a hover URI preview |
 | 5 · content + live data | `feed.rs` | background threads → bounded ingestion → `Feed` with follow-tail |
 | 5 · content + live data | `transcript.rs` | streaming markdown chat: tables render live, composer with completion |
 | 5 · content + live data | `chat.rs` | `ChatPanel`: measured bubbles, assistant Markdown and a bound composer over a local echo — no network |
@@ -173,6 +176,25 @@ dashed rows so the spacing differences read at a glance.
 - Needs: any tty; resize to watch the spacing re-distribute.
 - Looks like: a design-system page for panels — every frame, stroke
   text station, and spacing rule visible at once.
+
+## splits
+
+Resizable workspace chrome (`SplitPane`): a sessions list beside a
+nested notes/log split — two dividers, both draggable with the mouse
+(pointer capture keeps the drag alive after the pointer leaves the
+strip) and both focusable for keyboard resizing. Positions are
+app-owned `Signal<Option<i32>>`s, so they survive theme rebuilds and
+would persist across runs in one line; min floors re-clamp on every
+drag and resize; Enter collapses the second pane and restores it. The
+panes themselves wear the engine's focus rings and click-to-focus.
+
+- Keys: drag a divider · Tab/Shift-Tab (dividers are stops) ·
+  ←→↑↓ resize a focused divider (Shift ×5) · Enter collapse/restore ·
+  `t` theme · `q` quit.
+- Needs: any tty; a mouse for dragging (keyboard resize works
+  everywhere).
+- Looks like: a three-pane workspace whose boundaries you move; the
+  footer counts the sessions pane's width live as you drag.
 
 ## activate
 
@@ -319,6 +341,41 @@ geometry; the footer names the selected pane from the same signals.
 - Looks like: exactly one pane at a time wearing a heavy, accent-inked
   frame, switching instantly as focus moves — even between widgets
   inside the same pane, where it holds still.
+
+## tree
+
+The virtualized hierarchy (`Tree`): a file-explorer-shaped project
+outline whose directories are branches — `target/` loads its children
+lazily on first expand — and whose files open into a preview pane on
+Enter. Fold and selection are keyed state in `TreeState`, so a data
+rebuild keeps your place, and the flatten stays one screenful of work
+at ten thousand nodes. The gesture contract is pinned: folding never
+opens, opening never folds.
+
+- Keys: ↑↓ browse · → expand / first child · ← collapse / parent ·
+  Enter/Space fold a folder · Enter opens a file · Tab switch pane ·
+  `t` theme · `q` quit.
+- Needs: any tty.
+- Looks like: the left pane is a working file explorer with `▸/▾`
+  folds; the right pane shows whatever file you opened last.
+
+## links
+
+Clickable hyperlinks, end to end: a short document whose links are
+real — where the terminal speaks OSC-8 they are native hyperlinks
+(Ctrl/Cmd-click per your terminal), and on EVERY terminal a plain
+click fires `on_link` with the URI, which this demo answers with a
+toast. Hovering a link previews its URI in the footer, truthfully even
+when content wheel-scrolls under a stationary pointer. `file:` and
+`app://`-style references ride the same seam — the engine treats URIs
+as opaque strings and activation policy stays with the app.
+
+- Keys: click a link · hover for the URI preview · `t` theme ·
+  `q` quit.
+- Needs: any tty; OSC-8-capable terminal for native hyperlinks
+  (activation via click works regardless).
+- Looks like: a reader page with underlined links; clicking one pops a
+  toast naming exactly what the app was handed.
 
 ## decide
 
