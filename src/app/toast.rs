@@ -42,7 +42,7 @@ use super::TOAST_Z;
 
 /// Fire-and-forget toast. Returns the layer handle for early dismissal
 /// (`remove`); otherwise it manages its own lifecycle. See the
-/// [module docs](self) for the two faces and the stack.
+/// module docs above for the two faces and the stack.
 pub struct Toast;
 
 /// Entry/exit flight length shared by every toast face.

@@ -574,9 +574,9 @@ impl Element {
     /// `:focus-within` of the tree, and the seam a pane uses to
     /// highlight itself when any widget inside it owns the keyboard.
     ///
-    /// Focus events stay target-only ([`focus_signal`]
-    /// (Element::focus_signal) on a wrapper never hears a descendant's
-    /// FocusIn); this binding is maintained by the focus TRANSITION
+    /// Focus events stay target-only
+    /// ([`focus_signal`](Element::focus_signal) on a wrapper never
+    /// hears a descendant's FocusIn); this binding is maintained by the focus TRANSITION
     /// itself, which diffs the old and new focus paths exactly like
     /// hover does — so it is truthful across Tab, clicks, spatial
     /// navigation and programmatic `set_focus`. When the focused

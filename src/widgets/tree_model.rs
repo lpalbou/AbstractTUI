@@ -28,7 +28,7 @@ pub(crate) enum Children {
     Lazy(LoadFn),
 }
 
-/// One node of a [`Tree`](super::tree::Tree): a stable KEY (expansion,
+/// One node of a [`Tree`](super::Tree): a stable KEY (expansion,
 /// selection and lazy-load caching are all keyed by it, so a rebuild
 /// with new data preserves state for surviving keys), a label, and its
 /// children — eager, lazy (closure, run once on first expand), or none.
@@ -63,7 +63,7 @@ impl TreeNode {
 
     /// A branch whose children are produced on FIRST expand (an
     /// unscanned directory). The closure runs exactly once per key —
-    /// the result is cached in the [`TreeState`](super::tree::TreeState)
+    /// the result is cached in the [`TreeState`](super::TreeState)
     /// so collapse/re-expand and data rebuilds never re-run it, and an
     /// already-expanded lazy subtree keeps its fold state.
     ///
