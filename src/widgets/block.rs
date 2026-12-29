@@ -47,6 +47,15 @@
 //! scope): all widget bookkeeping lands before the callback runs (the
 //! 0297 disposal law).
 //!
+//! ## Stroke actions (`title_action` / `footer_action`)
+//!
+//! Interactive ` label ` runs riding the strokes — panel-level
+//! controls (`.footer_action("⚙ settings", "settings")`) that click
+//! and, with [`Block::focusable`], key exactly like StatusBar items;
+//! the block's [`Block::on_action`] receives the ids. Narrow strokes
+//! drop whole runs (later-declared first) and the title/footer text
+//! yields to the runs that stay.
+//!
 //! OWNER: DESIGN.
 
 use std::cell::Cell;
@@ -57,6 +66,11 @@ use crate::layout::{Edges, Style as LayoutStyle};
 use crate::theme::TokenSet;
 use crate::ui::{Canvas, Element, View};
 
+// Stroke actions — builders, layout planner, and span painter for the
+// interactive runs riding the strokes (shipped sibling; see its module
+// docs for the full contract).
+#[path = "block_actions.rs"]
+mod actions;
 // The close affordance's geometry + interactive overlay — private
 // shipped sibling (file-size discipline, the feed_typeset.rs pattern).
 #[path = "block_close.rs"]
@@ -126,6 +140,10 @@ pub struct Block {
     layout: LayoutStyle,
     children: Vec<View>,
     on_close: Option<Box<dyn FnMut()>>,
+    title_actions: Vec<actions::StrokeAction>,
+    footer_actions: Vec<actions::StrokeAction>,
+    on_action: Option<actions::ActionHandler>,
+    focusable: bool,
 }
 
 impl Block {
@@ -145,6 +163,10 @@ impl Block {
             layout: LayoutStyle::default(),
             children: Vec::new(),
             on_close: None,
+            title_actions: Vec::new(),
+            footer_actions: Vec::new(),
+            on_action: None,
+            focusable: false,
         }
     }
 
@@ -352,6 +374,8 @@ impl Block {
             chrome.bottom += 1;
         }
         let layout = self.layout;
+        let tacts = self.title_actions;
+        let facts = self.footer_actions;
 
         let geom_probe = geom.clone();
         let mut el =
@@ -401,6 +425,22 @@ impl Block {
                     } else {
                         None
                     };
+                    // Stroke actions plan BEFORE the frame paints: the
+                    // title/footer text truncates to the leftmost kept
+                    // run (text yields first — the pinned order).
+                    let (x1, y1) = (panel.right() - 1, panel.bottom() - 1);
+                    let framed = border.glyphs().is_some();
+                    let title_anchor = close.map(|(run, _)| run.x).unwrap_or(x1);
+                    let (tkeep, tstart) = if framed && !tacts.is_empty() {
+                        actions::plan(&tacts, panel, title_anchor)
+                    } else {
+                        (0, title_anchor)
+                    };
+                    let (fkeep, fstart) = if framed && panel.h > 1 && !facts.is_empty() {
+                        actions::plan(&facts, panel, x1)
+                    } else {
+                        (0, x1)
+                    };
                     draw_block(
                         canvas,
                         panel,
@@ -410,9 +450,19 @@ impl Block {
                         title.as_deref(),
                         title_fg,
                         align,
+                        tstart,
                         footer.as_deref().map(|f| (f, footer_align)),
+                        fstart,
                         close,
                     );
+                    // The runs record + paint over the strokes last.
+                    let bg = fill.unwrap_or(Rgba::TRANSPARENT);
+                    if tkeep > 0 {
+                        actions::paint(canvas, &tacts, tkeep, tstart, panel.y, title_fg, bg);
+                    }
+                    if fkeep > 0 {
+                        actions::paint(canvas, &facts, fkeep, fstart, y1, title_fg, bg);
+                    }
                 });
         if let Some(sig) = fw {
             // The engine keeps the binding truthful (set_focus path
@@ -421,6 +471,12 @@ impl Block {
         }
         if self.click_to_focus {
             el = el.click_to_focus();
+        }
+        if let Some(f) = self.on_action {
+            el = el.on_action(f);
+        }
+        if self.focusable {
+            el = el.focusable();
         }
         if closable {
             // Zero-area paints are normally skipped (the fusion rule);
@@ -459,7 +515,9 @@ fn draw_block(
     title: Option<&str>,
     title_fg: Rgba,
     align: TitleAlign,
+    title_end: i32,
     footer: Option<(&str, TitleAlign)>,
+    footer_end: i32,
     close: Option<(Rect, Rgba)>,
 ) {
     if rect.w <= 0 || rect.h <= 0 {
@@ -503,49 +561,20 @@ fn draw_block(
         canvas.print(Point::new(run.x, run.y), close_text(run.w), ink, bg);
     }
 
-    // Title rides the top stroke, padded, truncated to the run LEFT of
-    // the close affordance — the title yields first (pinned order).
+    // Title rides the top stroke, padded, truncated to `title_end`
+    // (exclusive) — the leftmost stroke-action run, else the close run,
+    // else the corner. The TEXT yields first (pinned order).
     if let Some(title) = title {
-        let title_end = close.map(|(run, _)| run.x).unwrap_or(x1); // exclusive
-        stroke_text(canvas, rect, y0, title_end, title, title_fg, align, bg);
+        actions::stroke_text(canvas, rect, y0, title_end, title, title_fg, align, bg);
     }
-    // Footer rides the bottom stroke by the same rules (no close run
-    // there); a one-row frame has no bottom stroke to ride.
+    // Footer rides the bottom stroke by the same rules (footer actions
+    // stand in for the close run there); a one-row frame has no bottom
+    // stroke to ride.
     if rect.h > 1 {
         if let Some((footer, falign)) = footer {
-            stroke_text(canvas, rect, y1, x1, footer, title_fg, falign, bg);
+            actions::stroke_text(canvas, rect, y1, footer_end, footer, title_fg, falign, bg);
         }
     }
-}
-
-/// A padded `" text "` run on a horizontal stroke row, truncated to
-/// `[x0+1, end_x)` and placed by `align` — shared by title (top) and
-/// footer (bottom).
-#[allow(clippy::too_many_arguments)]
-fn stroke_text(
-    canvas: &mut dyn Canvas,
-    rect: Rect,
-    y: i32,
-    end_x: i32,
-    text: &str,
-    ink: Rgba,
-    align: TitleAlign,
-    bg: Rgba,
-) {
-    let x0 = rect.x;
-    let avail = (end_x - (x0 + 1) - 2).max(0) as usize;
-    if avail == 0 || text.is_empty() {
-        return;
-    }
-    let shown: String = text.chars().take(avail).collect();
-    let w = shown.chars().count() as i32 + 2; // " text "
-    let tx = match align {
-        TitleAlign::Left => x0 + 1,
-        TitleAlign::Center => x0 + (rect.w - w).max(0) / 2,
-        TitleAlign::Right => end_x - w,
-    }
-    .clamp(x0 + 1, (end_x - w).max(x0 + 1));
-    canvas.print(Point::new(tx, y), &format!(" {shown} "), ink, bg);
 }
 
 #[cfg(test)]

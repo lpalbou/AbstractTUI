@@ -7,11 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.13.0] - 2026-12-29
+## [0.13.0] - 2026-12-30
 
 The professional-app layer: a command palette over the actions registry,
 menu chrome that is visible in every theme, pointer-following popups on
-real terminals, and gradient text ink. The extension crates move to
+real terminals, gradient text ink, and panel chrome you can click
+(stroke actions riding `Block` borders). The extension crates move to
 0.12.0 for the new engine floor, with no API change.
 
 ### Added
@@ -33,6 +34,15 @@ real terminals, and gradient text ink. The extension crates move to
 - **`border_raised` token** (`TokenSet::border_raised`,
   `TokenId::BorderRaised`, 37 tokens now) — the stroke for boxes on
   `surface_raised`, derived per theme and audited at 3:1 there.
+- **Block stroke actions** — interactive ` label ` runs riding a
+  panel's border strokes: `Block::title_action(label, id)` (top stroke,
+  left of the ✕ when closable) and `Block::footer_action(label, id)`
+  (bottom stroke's right end), activations delivered to
+  `Block::on_action` by id; `Block::focusable()` adds keyboard reach
+  (Tab, then ←/→ + Enter, the engine's action cursor). Narrow strokes
+  drop whole runs, later-declared first, and the title/footer text
+  yields to the runs that stay. The `panels` example wires the outer
+  frame's runs to a live footer readout.
 
 ### Changed
 

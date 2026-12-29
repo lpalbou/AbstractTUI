@@ -212,10 +212,13 @@ over the actions registry (`cargo run --example palette`); context
 menus wear a border that is visible in every theme (the new
 `border_raised` token, audited at 3:1 on raised surfaces) and their
 highlight follows the pointer on real terminals (the engine arms
-mouse-motion reporting only while a popup is open); and gradient text
+mouse-motion reporting only while a popup is open); gradient text
 ink ramps a `GradientSpec` through plain text or a bigtext headline
-(`cargo run --example effects`). See the
-[changelog](CHANGELOG.md#0130---2026-12-29).
+(`cargo run --example effects`); and panel chrome you can click —
+STROKE ACTIONS put interactive runs on a `Block`'s own border
+(`.title_action` / `.footer_action` + `.on_action`;
+`cargo run --example panels`). See the
+[changelog](CHANGELOG.md#0130---2026-12-30).
 
 ## Run the examples
 

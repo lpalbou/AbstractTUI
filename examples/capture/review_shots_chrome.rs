@@ -64,6 +64,18 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         env: &[],
     },
     Shot {
+        name: "panels--stroke-action",
+        example: "panels",
+        cols: 110,
+        rows: 32,
+        // Click the `⚙ settings` run riding the outer frame's BOTTOM
+        // stroke (SGR press + release on the run): the footer readout
+        // reports the id — stroke actions click like StatusBar items.
+        steps: &[(1800, "\x1b[<0;93;31M\x1b[<0;93;31m"), (600, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
         name: "pane_focus--selected",
         example: "pane_focus",
         cols: 100,

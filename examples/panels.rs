@@ -5,11 +5,15 @@
 //! double, heavy, and the new DASHED — the quiet frame for secondary
 //! surfaces), title and FOOTER text riding the strokes at every
 //! alignment (footers are the conventional home for key hints), the
-//! focus ring and the drop-shadow lift, and the full `Justify`
+//! focus ring and the drop-shadow lift, the full `Justify`
 //! vocabulary — Start/Center/End/SpaceBetween joined by SPACE-AROUND
-//! and SPACE-EVENLY — distributing fixed chips inside a row.
+//! and SPACE-EVENLY — distributing fixed chips inside a row, and
+//! STROKE ACTIONS: the outer frame's `✎ edit` (top) and `⚙ settings` /
+//! `? help` (bottom) are clickable runs riding the border itself —
+//! click one (or Tab to the frame, then ←/→ + Enter) and the footer
+//! reports it.
 //!
-//! Keys: t theme · q quit.
+//! Keys: t theme · q quit · Tab + ←/→ + Enter drive the stroke actions.
 //!
 //! Try: `cargo run --example panels`
 //! Docs: docs/api.md § "Blocks, badges, separators".
@@ -37,6 +41,9 @@ fn main() -> abstracttui::base::Result<()> {
     let quitter = app.quitter();
     app.mount(move |cx| {
         let theme = use_theme(cx);
+        // The outer frame's stroke actions report here; the footer text
+        // reads it, so a click repaints the readout.
+        let last_action = cx.signal(String::new());
         Element::new()
             .style(LayoutStyle::column().padding(Edges::all(1)))
             .shortcut(KeyChord::plain(Key::Char('q')), move |_| quitter.quit())
@@ -146,10 +153,21 @@ fn main() -> abstracttui::base::Result<()> {
                     .child(spread(Justify::Center, "center"))
                     .build();
 
+                let hit = last_action.get();
+                let footer = if hit.is_empty() {
+                    "t theme · q quit".to_string()
+                } else {
+                    format!("clicked: {hit} · t theme · q quit")
+                };
                 Block::new()
                     .border(BorderKind::Rounded)
                     .title("panel chrome")
-                    .footer("t theme · q quit")
+                    .title_action("✎ edit", "edit")
+                    .footer(footer)
+                    .footer_action("⚙ settings", "settings")
+                    .footer_action("? help", "help")
+                    .on_action(move |_, id| last_action.set(id.to_string()))
+                    .focusable()
                     .fill(t.surface)
                     .layout(
                         LayoutStyle::column()

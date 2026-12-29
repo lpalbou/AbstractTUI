@@ -218,10 +218,13 @@ over the actions registry (`cargo run --example palette`); context
 menus wear a border that is visible in every theme (the new
 `border_raised` token, audited at 3:1 on raised surfaces) and their
 highlight follows the pointer on real terminals (the engine arms
-mouse-motion reporting only while a popup is open); and gradient text
+mouse-motion reporting only while a popup is open); gradient text
 ink ramps a `GradientSpec` through plain text or a bigtext headline
-(`cargo run --example effects`). See the
-[changelog](CHANGELOG.md#0130---2026-12-29).
+(`cargo run --example effects`); and panel chrome you can click —
+STROKE ACTIONS put interactive runs on a `Block`'s own border
+(`.title_action` / `.footer_action` + `.on_action`;
+`cargo run --example panels`). See the
+[changelog](CHANGELOG.md#0130---2026-12-30).
 
 ## Run the examples
 
@@ -1434,7 +1437,7 @@ Controlled-mode bindings are named after the STATE they bind: `value`
 (`Scroll`) — new widgets follow the state-name rule; the one historical
 outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 
-- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring — static (`.focused(bool)`) or LIVE (`.focus_within_signal(sig)`: the engine holds the signal true while focus is anywhere inside the block and the chrome repaints through damage, no dyn_view, no remount; `.focused_border(kind)` adds a weight change, Plain at rest → Heavy selected; `.click_to_focus()` makes a press anywhere in the pane select it), `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the chrome vocabulary; `cargo run --example pane_focus` the live ring.
+- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring — static (`.focused(bool)`) or LIVE (`.focus_within_signal(sig)`: the engine holds the signal true while focus is anywhere inside the block and the chrome repaints through damage, no dyn_view, no remount; `.focused_border(kind)` adds a weight change, Plain at rest → Heavy selected; `.click_to_focus()` makes a press anywhere in the pane select it), `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below), and STROKE ACTIONS — clickable ` label ` runs riding the strokes (`.title_action` / `.footer_action` + `.on_action`, keyboard-reachable with `.focusable()`; see the stroke-actions section below). `cargo run --example panels` shows the chrome vocabulary; `cargo run --example pane_focus` the live ring.
 - **Button** — clickable label; hover/pressed/focused/disabled visuals; Enter/Space or mouse fires `on_click`.
 - **TextInput** — single-line editor: grapheme-cluster-atomic cursoring, selection, word jumps, click-to-cursor (a press puts the cursor on the character under the pointer and never selects), `on_change`/`on_submit`; `.masked(true)` for secret fields (bullets on screen AND in the accessibility export).
 - **TextArea** — multiline composer: soft wrap, vertical caret with goal column, grow-to-content between `rows(min, max)`, submit-vs-newline policy, history recall, block paste, wheel scrolling (the window moves, the caret stays; any edit re-attaches), and a caret-cell anchor for completion dropdowns (`TextAreaState` is the app wire).
@@ -1526,6 +1529,42 @@ Composition is unrestricted: the affordance works inside `PageHost`
 pages, `Drawer` overlays (screen-space clicks translate to the layer),
 and `Scroll`ed columns mid-scroll — all test-pinned — and parked
 closable blocks cost zero idle bytes.
+
+### Block — stroke actions (`title_action` / `footer_action`)
+
+Panel-level controls riding the border strokes themselves — the chrome
+counterpart of StatusBar items. `title_action(label, id)` puts an
+interactive ` label ` run at the title row's right end (left of the ✕
+when the block is also closable — the close keeps the corner);
+`footer_action(label, id)` takes the bottom stroke's right end, the
+conventional corner for `⚙ settings` / `? help`. The block's
+`on_action(f)` receives activations by id, and `.focusable()` joins
+Tab traversal so ←/→ walk the runs (the cursor draws reversed) and
+Enter/Space activate — the engine's action routing, the same seam
+StatusBar uses:
+
+```rust
+use abstracttui::widgets::Block;
+
+fn pane(t: &abstracttui::theme::TokenSet) -> abstracttui::ui::Element {
+    Block::new()
+        .title("Discussion")
+        .footer_action("⚙ settings", "settings")
+        .footer_action("? help", "help")
+        .on_action(|_, id| println!("do: {id}"))
+        .focusable() // keyboard reach: Tab, then ←/→ + Enter
+        .element(t)
+}
+```
+
+The rules (test-pinned): runs sit left-to-right in declaration order;
+a narrow stroke drops WHOLE runs, later-declared first — half a
+control is a lie — and the title/footer TEXT yields to the runs that
+stay (text first, then actions, the ✕ last). Ink follows the title
+(`text_muted`, `text` when the focus ring is hot). Borderless blocks
+record no runs — there is no stroke to ride. Mouse activation is press
++ release on the run (the Button convention). `cargo run --example
+panels` wires the outer frame's runs to a live footer readout.
 
 ### Code, diffs and data — lexers and their theme mappings
 

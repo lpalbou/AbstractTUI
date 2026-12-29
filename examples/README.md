@@ -170,11 +170,14 @@ card; fr largest-remainder tiling visible on resize.
 The panel-chrome vocabulary on one screen: the five border families
 side by side (plain, rounded, double, heavy, dashed — the quiet frame),
 title and footer text riding the strokes at left/center/right, the
-focus ring and the drop-shadow lift, and `Justify` distributing fixed
+focus ring and the drop-shadow lift, `Justify` distributing fixed
 chips — space-between, space-around, space-evenly, center — inside
-dashed rows so the spacing differences read at a glance.
+dashed rows so the spacing differences read at a glance, and STROKE
+ACTIONS: the outer frame's `✎ edit` / `⚙ settings` / `? help` are
+clickable runs riding the border itself — click one (or Tab to the
+frame, then `←`/`→` + Enter) and the footer reports it.
 
-- Keys: `t` theme, `q` quit.
+- Keys: `t` theme, `q` quit, Tab + `←`/`→` + Enter for the stroke actions.
 - Needs: any tty; resize to watch the spacing re-distribute.
 - Looks like: a design-system page for panels — every frame, stroke
   text station, and spacing rule visible at once.

@@ -7,7 +7,7 @@
 use super::*;
 use crate::base::Size;
 use crate::theme::default_theme;
-use crate::widgets::itest_util::{key, mount_widget, mouse, render};
+use crate::widgets::itest_util::{click, key, mount_widget, mouse, render};
 use crate::widgets::test_util::{draw_into, row};
 
 const SIZE: Size = Size { w: 20, h: 5 };
@@ -805,4 +805,195 @@ fn focus_within_ring_follows_the_keyboard_live() {
     assert_eq!(c.cell(p(10, 0)).unwrap().0, '┏', "right pane selected");
     assert_eq!(c.cell(p(10, 0)).unwrap().1, t.border_focus);
     drop(root);
+}
+
+// --------------------------------------------------------------------
+// Stroke actions (block_actions.rs). Interactive: real tree + dispatch;
+// the ENGINE owns span geometry (`action_rect`), the tests read it back.
+// --------------------------------------------------------------------
+
+type ActionLog = Rc<RefCell<Vec<String>>>;
+
+fn action_log() -> (
+    ActionLog,
+    impl FnMut(&mut crate::ui::EventCtx, &crate::ui::ActionId) + 'static,
+) {
+    let log: ActionLog = Rc::default();
+    let sink = log.clone();
+    let f = move |_: &mut crate::ui::EventCtx, id: &crate::ui::ActionId| {
+        sink.borrow_mut().push(id.to_string());
+    };
+    (log, f)
+}
+
+#[test]
+fn footer_actions_ride_the_bottom_stroke_and_fire_on_click() {
+    let t = default_theme().tokens;
+    let size = Size::new(30, 6);
+    let (log, on) = action_log();
+    let (root, mut tree) = mount_widget(size, |_cx| {
+        Block::new()
+            .border(BorderKind::Rounded)
+            .footer("hints that are quite long here")
+            .footer_action("settings", "settings")
+            .footer_action("help", "help")
+            .on_action(on)
+            .layout(LayoutStyle::default().w(30).h(6))
+            .element(&t)
+            .build()
+    });
+    let c = render(&mut tree, size);
+    let help = tree.action_rect("help").expect("help span recorded");
+    let settings = tree.action_rect("settings").expect("settings span");
+    assert_eq!(help.y, 5, "footer actions ride the bottom stroke");
+    assert_eq!(help.x + help.w, 29, "right-aligned against the corner");
+    assert_eq!(
+        settings.x + settings.w + 1,
+        help.x,
+        "one stroke cell between runs"
+    );
+    let line = row(&c, 5);
+    assert!(line.contains(" settings "), "runs paint: {line}");
+    assert!(line.contains(" help "), "runs paint: {line}");
+    assert!(
+        line.contains(" hints"),
+        "footer text still shows, truncated: {line}"
+    );
+    assert!(
+        !line.contains("long here"),
+        "footer text yields to the runs: {line}"
+    );
+    click(&mut tree, settings.x + 1, settings.y);
+    assert_eq!(*log.borrow(), ["settings"]);
+    // The stroke cell between runs is not a target.
+    click(&mut tree, help.x - 1, 5);
+    assert_eq!(*log.borrow(), ["settings"]);
+    click(&mut tree, help.x, 5);
+    assert_eq!(*log.borrow(), ["settings", "help"]);
+    root.dispose();
+}
+
+#[test]
+fn title_actions_sit_left_of_the_close_and_the_title_yields() {
+    let t = default_theme().tokens;
+    let size = Size::new(26, 4);
+    let (log, on) = action_log();
+    let (closes, on_close) = fires();
+    let (root, mut tree) = mount_widget(size, |_cx| {
+        Block::new()
+            .border(BorderKind::Rounded)
+            .title("a very long panel title that cannot fit")
+            .title_action("edit", "edit")
+            .on_action(on)
+            .on_close(on_close)
+            .layout(LayoutStyle::default().w(26).h(4))
+            .element(&t)
+            .build()
+    });
+    let c = render(&mut tree, size);
+    let edit = tree.action_rect("edit").expect("edit span recorded");
+    assert_eq!(edit.y, 0, "title actions ride the top stroke");
+    let line = row(&c, 0);
+    let close_glyph = CLOSE_GLYPH.chars().next().unwrap();
+    let close_x = line
+        .chars()
+        .position(|c| c == close_glyph)
+        .expect("the close keeps the corner") as i32;
+    assert_eq!(
+        edit.x + edit.w,
+        close_x - 1,
+        "the run ends where the padded close run starts: {line}"
+    );
+    assert!(line.contains(" edit "), "{line}");
+    assert!(
+        !line.contains("cannot fit"),
+        "the title yields to the run: {line}"
+    );
+    click(&mut tree, edit.x + 1, 0);
+    assert_eq!(*log.borrow(), ["edit"]);
+    assert_eq!(*closes.borrow(), 0, "the action is not the close");
+    click(&mut tree, close_x, 0);
+    assert_eq!(*closes.borrow(), 1, "the close still works beside it");
+    assert_eq!(*log.borrow(), ["edit"]);
+    root.dispose();
+}
+
+#[test]
+fn a_narrow_stroke_drops_whole_runs_later_declared_first() {
+    let t = default_theme().tokens;
+    let size = Size::new(14, 4);
+    let (_log, on) = action_log();
+    let (root, mut tree) = mount_widget(size, |_cx| {
+        Block::new()
+            .border(BorderKind::Rounded)
+            .title_action("first", "first")
+            .title_action("second", "second")
+            .on_action(on)
+            .layout(LayoutStyle::default().w(14).h(4))
+            .element(&t)
+            .build()
+    });
+    let c = render(&mut tree, size);
+    assert!(
+        tree.action_rect("second").is_none(),
+        "later-declared drops first"
+    );
+    let first = tree.action_rect("first").expect("the first run stays");
+    assert_eq!((first.x, first.w), (6, 7), "` first ` ends at the corner");
+    let line = row(&c, 0);
+    assert!(line.contains(" first "), "{line}");
+    assert!(!line.contains("second"), "no half-painted run: {line}");
+    root.dispose();
+}
+
+#[test]
+fn focusable_blocks_reach_stroke_actions_from_the_keyboard() {
+    let t = default_theme().tokens;
+    let size = Size::new(30, 5);
+    let (log, on) = action_log();
+    let (root, mut tree) = mount_widget(size, |_cx| {
+        Block::new()
+            .border(BorderKind::Rounded)
+            .footer_action("alpha", "alpha")
+            .footer_action("beta", "beta")
+            .on_action(on)
+            .focusable()
+            .layout(LayoutStyle::default().w(30).h(5))
+            .element(&t)
+            .build()
+    });
+    let _ = render(&mut tree, size);
+    tree.focus_next();
+    let _ = render(&mut tree, size);
+    key(&mut tree, Key::Enter);
+    assert_eq!(log.borrow().last().map(String::as_str), Some("alpha"));
+    key(&mut tree, Key::Right);
+    key(&mut tree, Key::Enter);
+    assert_eq!(log.borrow().last().map(String::as_str), Some("beta"));
+    key(&mut tree, Key::Right); // wraps back to the first run
+    key(&mut tree, Key::Enter);
+    assert_eq!(log.borrow().last().map(String::as_str), Some("alpha"));
+    root.dispose();
+}
+
+#[test]
+fn borderless_blocks_record_no_stroke_actions() {
+    let t = default_theme().tokens;
+    let size = Size::new(20, 4);
+    let (log, on) = action_log();
+    let (root, mut tree) = mount_widget(size, |_cx| {
+        Block::new()
+            .border(BorderKind::None)
+            .title_action("a", "a")
+            .footer_action("b", "b")
+            .on_action(on)
+            .layout(LayoutStyle::default().w(20).h(4))
+            .element(&t)
+            .build()
+    });
+    let _ = render(&mut tree, size);
+    assert!(tree.action_rect("a").is_none(), "no stroke to ride");
+    assert!(tree.action_rect("b").is_none());
+    assert!(log.borrow().is_empty());
+    root.dispose();
 }
