@@ -540,4 +540,31 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         steps: &[(2500, "\x03")],
         env: &[],
     },
+    // ---------------------------------------------- 10 · design polish
+    Shot {
+        name: "toasts--legend",
+        example: "toasts",
+        cols: 90,
+        rows: 26,
+        steps: &[(1800, "\x03")],
+        env: &[],
+    },
+    Shot {
+        name: "toasts--stacked",
+        example: "toasts",
+        cols: 90,
+        rows: 26,
+        // A burst of three, then the long wrapped error: four chips
+        // resting in the stack at capture time.
+        steps: &[(1800, "b"), (300, "l"), (600, "\x03")],
+        env: &[],
+    },
+    Shot {
+        name: "panels--chrome",
+        example: "panels",
+        cols: 110,
+        rows: 32,
+        steps: &[(1800, "\x03")],
+        env: &[],
+    },
 ];

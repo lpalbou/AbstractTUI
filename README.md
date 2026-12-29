@@ -202,17 +202,18 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.9 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.9 — mermaid subset renderer
+cargo add abstracttui-graph      # 0.10 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.10 — mermaid subset renderer
 ```
 
-**What's new in 0.10.0:** a `TextArea` is prompt-shaped by default, with no
-side strokes, so its caret sits right after a host-drawn leader such as `❯ `
-(`.strokes(true)` brings the frame back; try `cargo run --example
-prompt_line`). 0.9.0 brought a solid `Modal` panel over a dimmed page and an
-`Avatar` that tints the text around its glow instead of erasing it.
-Upgrading from 0.9 needs a look at the
-[breaking change](CHANGELOG.md#0100---2026-11-17).
+**What's new in 0.11.0:** toasts with types — `Toast::info/ok/warn/error`
+chips wear a tone bar and glyph in the semantic ink, stack top-right
+instead of overprinting, and word-wrap long messages (try `cargo run
+--example toasts`); `Block` gains a bottom-stroke `footer` (the home for
+key hints) and a `Dashed` border family, and the flex solver completes
+the CSS justify vocabulary with `SpaceAround`/`SpaceEvenly` (`cargo run
+--example panels`). Exhaustive matches over `BorderKind`/`Justify` need
+new arms — see the [changelog](CHANGELOG.md#0110---2026-12-29).
 
 ## Run the examples
 
@@ -222,7 +223,7 @@ cd abstracttui
 cargo run --example dashboard
 ```
 
-Twenty-three runnable examples live in [examples/](examples/README.md) — ordered
+Over forty runnable examples live in [examples/](examples/README.md) — ordered
 there as a learning path — plus three more in the extension crates, and every
 one exits cleanly with a notice when no interactive terminal is present, so they
 are safe to run anywhere. Start with these six:

@@ -261,6 +261,10 @@ clock.
 The layout solver is a flexbox subset over integer cells: `Direction`
 row/column, `grow`/`shrink`/`basis`, `gap`, padding, margin, min/max,
 percent and absolute positioning, plus wrapping (`wrap()`, `cross_gap`).
+`Justify` speaks the full CSS vocabulary — `Start`/`Center`/`End`/
+`SpaceBetween`/`SpaceAround`/`SpaceEvenly` (leftover main-axis space
+only; growth consumes free space first) — and `Align` places the cross
+axis (`Start`/`Center`/`End`/`Stretch`).
 Rounding is largest-remainder, so children tile their container exactly.
 `Display::Grid` adds track grids: columns and rows are `Track::Cells(n)`,
 `Track::Percent(f)`, `Track::Auto` (content-sized), or `Track::Fr(w)`
@@ -331,7 +335,7 @@ Controlled-mode bindings are named after the STATE they bind: `value`
 (`Scroll`) — new widgets follow the state-name rule; the one historical
 outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 
-- **Block** — the bordered panel primitive: title, fill, focus ring, `BorderKind`, and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below).
+- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring, `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the whole chrome vocabulary.
 - **Button** — clickable label; hover/pressed/focused/disabled visuals; Enter/Space or mouse fires `on_click`.
 - **TextInput** — single-line editor: grapheme-cluster-atomic cursoring, selection, word jumps, click-to-cursor (a press puts the cursor on the character under the pointer and never selects), `on_change`/`on_submit`; `.masked(true)` for secret fields (bullets on screen AND in the accessibility export).
 - **TextArea** — multiline composer: soft wrap, vertical caret with goal column, grow-to-content between `rows(min, max)`, submit-vs-newline policy, history recall, block paste, wheel scrolling (the window moves, the caret stays; any edit re-attaches), and a caret-cell anchor for completion dropdowns (`TextAreaState` is the app wire).
@@ -2125,7 +2129,15 @@ Around the core loop the module provides:
   goes with the panel on every close path. Paint modal content on
   `surface_raised` (or leave it unpainted), not on `overlay`. Try
   `cargo run --example modal_backdrop`. **Toast** — top-right chips that slide in, park for their duration
-  at zero frame cost, then slide out and remove their layer.
+  at zero frame cost, then slide out and remove their layer. The typed
+  faces — `Toast::info` / `ok` / `warn` / `error` (and the explicit
+  `Toast::show_tone`) — wear a `▌` tone bar and glyph (`ℹ ✓ ▲ ✕`) in the
+  semantic ink (the `Tone` vocabulary `Badge` speaks) with per-tone
+  default durations (4/3/6/8 s — calm news leaves sooner, failures stay
+  readable), and long messages word-wrap onto continuation rows.
+  `Toast::show` remains the neutral one-row chip. Every toast joins the
+  top-right STACK: simultaneous chips rest one under another and close
+  rank when one departs — `cargo run --example toasts` shows all of it.
 - **AnchoredPanel / Popup / Tooltip** (`app::anchored`) — the three
   routing modes of the anchored-popup substrate, one placement engine
   (below-preferred, flip-above, viewport clamp): `AnchoredPanel` is the

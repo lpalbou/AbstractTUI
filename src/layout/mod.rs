@@ -360,6 +360,39 @@ mod tests {
     }
 
     #[test]
+    fn justify_space_around_and_evenly() {
+        // SpaceAround: 2×3-cell children in 12 -> leftover 6 over slots
+        // [½,1,½] = 1.5-ish lead, 3 between, trail absorbs the rest.
+        let (mut tree, root, ids) = tree_with(
+            &[Style::default().w(3).h(1), Style::default().w(3).h(1)],
+            Style::row().justify(Justify::SpaceAround),
+        );
+        solve(&mut tree, root, Rect::new(0, 0, 12, 1));
+        // distribute([0.5,1,0.5], 6) floors to [1,3,1]; the remainder
+        // cell goes to the lowest-index tied edge -> [2,3,1].
+        assert_eq!(tree.rect(ids[0]).x, 2, "lead edge slot");
+        assert_eq!(tree.rect(ids[1]).x, 8, "between slot = 2x the edge slot");
+        // SpaceEvenly: 2×2-cell children in 10 -> leftover 6 over 3
+        // equal slots of 2.
+        let (mut t2, r2, i2) = tree_with(
+            &[Style::default().w(2).h(1), Style::default().w(2).h(1)],
+            Style::row().justify(Justify::SpaceEvenly),
+        );
+        solve(&mut t2, r2, Rect::new(0, 0, 10, 1));
+        assert_eq!(t2.rect(i2[0]).x, 2);
+        assert_eq!(t2.rect(i2[1]).x, 6);
+        // One child degenerates to centered for both (CSS).
+        for justify in [Justify::SpaceAround, Justify::SpaceEvenly] {
+            let (mut t3, r3, i3) = tree_with(
+                &[Style::default().w(4).h(1)],
+                Style::row().justify(justify),
+            );
+            solve(&mut t3, r3, Rect::new(0, 0, 12, 1));
+            assert_eq!(t3.rect(i3[0]).x, 4, "{justify:?} centers one child");
+        }
+    }
+
+    #[test]
     fn align_and_stretch_cross_axis() {
         let (mut tree, root, ids) = tree_with(
             &[

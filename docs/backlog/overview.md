@@ -34,9 +34,13 @@ zero idle cost — codified with the milestone bands and validation vehicles in
 | --- | --- |
 | Planned | 5 |
 | Proposed | 89 |
-| Completed | 75 |
+| Completed | 76 |
 | Deprecated | 0 |
 | Recurrent | 0 |
+
+(2026-12-29: +1 completed — app-kits/1270 typed toasts + panel chrome,
+filed directly in completed/ per the same-wave precedent; the app-kits
+continuation band is now 1250/1255/1260/1270.)
 
 (2026-07-26: +1 completed — app-kits/1250 reasoning controls, filed
 directly in completed/ per the same-wave precedent; the app-kits band
@@ -202,6 +206,7 @@ waves; 2026-07-25: the attachments + theme-switcher + panel-✕ waves).
 | 1250 | Reasoning controls (operator-ordered cross-seat plan, tui section): `ReasoningSelect` three-state effort picker (capable/locked/unknown+override, facts AS DATA, screen-anchored popup) + `reasoning_label`/`reasoning_label_glyph` parity grammar (⊘ U+2298 research recorded; plain form canonical) + `ThinkingFold` streaming reasoning fold (folded default, last-wins complete, data-driven indicator, zero idle) + `Disclosure::title_muted`/`detail_signal` + `examples/reasoning.rs` — completed 2026-07-26 | completed/app-kits/ |
 | 0187 | Semantic hit targets for drawn spans: `ActionId`, `StyledCanvas::print_action`/`mark_action`, `Element::on_action` (mouse + keyboard reach), `UiTree::action_rect`/`action_targets` — completed 2026-10-28, chrome wave (0.7.0) | completed/app-widgets/ |
 | 1260 | `StatusBar` with named slots (left/center/right, priority truncation/drop, `plan_slots` shared helper, `StatusBar::live` focusable host) + `examples/status_bar.rs` — completed 2026-10-28, chrome wave (0.7.0) | completed/app-kits/ |
+| 1270 | Typed toasts + panel chrome: `Toast::info/ok/warn/error` over the `Tone` vocabulary (tone bar + glyph, per-tone durations, word-wrap) + the top-right toast STACK (close-rank on departure), `Block::footer`/`footer_align`, `BorderKind::Dashed`, `Justify::SpaceAround`/`SpaceEvenly` + `examples/toasts.rs`/`panels.rs` — completed 2026-12-29, design-polish wave (0.11.0) | completed/app-kits/ |
 
 ## Proposed ledger — general bands
 

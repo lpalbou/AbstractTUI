@@ -17,12 +17,10 @@
 
 use std::cell::Cell as Flag;
 use std::rc::Rc;
-use std::time::Duration;
 
-use crate::anim::Easing;
-use crate::base::{Point, Rect, Size};
+use crate::base::{Rect, Size};
 use crate::layout::{Dimension, Style as LayoutStyle};
-use crate::reactive::{after, animate, Scope};
+use crate::reactive::Scope;
 use crate::render::{Cell, Style};
 use crate::theme::TokenId;
 use crate::ui::{Element, View};
@@ -341,83 +339,9 @@ fn floor_declared_size(style: &mut LayoutStyle) {
     }
 }
 
-/// Fire-and-forget toast. Returns the layer handle for early dismissal
-/// (`remove`); otherwise it manages its own lifecycle.
-pub struct Toast;
-
-impl Toast {
-    /// ~200ms slide+fade in, parked for `duration`, slide+fade out,
-    /// layer removed. All timing rides signal transitions + one one-shot
-    /// timer — parked toasts cost zero wakeups.
-    pub fn show(
-        overlays: &Overlays,
-        cx: Scope,
-        viewport: Size,
-        message: impl Into<String>,
-        duration: Duration,
-    ) -> LayerHandle {
-        Self::show_with_motion(
-            overlays,
-            cx,
-            viewport,
-            message,
-            duration,
-            Duration::from_millis(200),
-        )
-    }
-
-    /// `show` with an explicit slide/fade duration (tests drive frames
-    /// on their own clock and want short flights).
-    pub fn show_with_motion(
-        overlays: &Overlays,
-        cx: Scope,
-        viewport: Size,
-        message: impl Into<String>,
-        duration: Duration,
-        motion: Duration,
-    ) -> LayerHandle {
-        let message = message.into();
-        let tokens = &current_theme().tokens;
-        let ground = tokens.get(TokenId::SurfaceRaised);
-        let ink = tokens.get(TokenId::Accent);
-        let w = (crate::text::width(&message) + 2).min(viewport.w.max(1));
-        // Rest position: top-right, one row down; entry slides from the
-        // row above (off-screen-ish) while fading in.
-        let rest = Point::new((viewport.w - w - 1).max(0), 1);
-        let start = Point::new(rest.x, 0);
-        let bounds = Rect::new(start.x, start.y, w, 1);
-
-        let text = message.clone();
-        let layer = overlays.layer_draw(TOAST_Z, bounds, move |canvas, rect| {
-            let style = Style::new().fg(ink).bg(ground);
-            canvas.fill_styled(rect, ' ', &style);
-            canvas.print_styled(Point::new(rect.x + 1, rect.y), &text, &style);
-        });
-
-        // Progress 0 -> 1 (in), later 1 -> 0 (out); the follower drives
-        // offset + opacity per animation frame.
-        let progress = cx.signal(0.0f32);
-        let eased = animate(cx, progress, Easing::EaseOut, motion);
-        let closing = cx.signal(false);
-        let handle = layer.clone();
-        cx.effect_labeled("toast-motion", move || {
-            let t = eased.get().clamp(0.0, 1.0);
-            if !handle.is_alive() {
-                return; // dismissed early
-            }
-            let y = start.y as f32 + (rest.y - start.y) as f32 * t;
-            handle.set_offset(Point::new(rest.x, y.round() as i32));
-            handle.set_opacity(t);
-            if closing.get() && t <= f32::EPSILON {
-                // Slide-out landed: the layer's job is done.
-                handle.remove();
-            }
-        });
-        progress.set(1.0);
-        after(duration, move || {
-            closing.set(true);
-            progress.set(0.0);
-        });
-        layer
-    }
-}
+// Toast lives in a `#[path]` sibling (file-size split, the
+// block_close.rs pattern); the public path (`app::popups::Toast`)
+// is unchanged.
+#[path = "toast.rs"]
+mod toast;
+pub use toast::Toast;

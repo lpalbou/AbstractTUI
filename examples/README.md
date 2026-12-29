@@ -26,6 +26,7 @@ the previous one:
 | 2 · widgets | `themes.rs` | every built-in theme, applied live, with measured contrast ratios |
 | 2 · widgets | `grounds.rs` | what a theme's grounds become at 256 colours — the collapse (15 of 26 themes) beside the assignment that fixes it, plus declaring your own ground |
 | 3 · layout | `grid.rs` | track grids (`fr`/cells/percent/auto), spans, live reflow |
+| 3 · layout | `panels.rs` | the panel-chrome vocabulary: five border families (incl. dashed), titles + footers riding the strokes at every alignment, focus ring, shadow lift, and the full justify vocabulary (space-between/around/evenly) |
 | 4 · interaction | `activate.rs` | selection vs activation on `List` and `Table`; double-click, honestly |
 | 4 · interaction | `presence_board.rs` | rich list rows + trailing × accessory + timed double-click body (chat sidebar pattern) |
 | 4 · interaction | `roster.rs` | `RowSelect`: the keyboard over TWO-LINE rows the engine does not render — press `m` and watch the index move while the sticky key does not |
@@ -36,6 +37,7 @@ the previous one:
 | 4 · interaction | `decide.rs` | the modal decision gate (`ChoicePrompt`): confirmations, multi-pick, chains |
 | 4 · interaction | `prompt_line.rs` | a `❯` prompt line: the default `TextArea` (no frame, caret right after the leader) above one with `strokes(true)` |
 | 4 · interaction | `modal_backdrop.rs` | a `Modal` over a busy page: the solid panel, the dimmed backdrop (toggle it), stacked modals, `ChoicePrompt` on the same backdrop |
+| 4 · interaction | `toasts.rs` | typed toasts (`info`/`ok`/`warn`/`error`: tone bar, glyph, per-tone durations), the neutral chip, word-wrap, and the top-right stack closing rank |
 | 4 · interaction | `hovercard.rs` | `Tooltip` and rich hover cards on citation chips — reachable by hover AND by Tab, dismissed by Escape, with the `… N more` marker on a card the viewport cannot fit |
 | 5 · content + live data | `feed.rs` | background threads → bounded ingestion → `Feed` with follow-tail |
 | 5 · content + live data | `transcript.rs` | streaming markdown chat: tables render live, composer with completion |
@@ -157,6 +159,20 @@ card; fr largest-remainder tiling visible on resize.
 - Needs: any tty; resize to watch tracks re-tile.
 - Looks like: the same cards snapping between three different skeletons.
 
+## panels
+
+The panel-chrome vocabulary on one screen: the five border families
+side by side (plain, rounded, double, heavy, dashed — the quiet frame),
+title and footer text riding the strokes at left/center/right, the
+focus ring and the drop-shadow lift, and `Justify` distributing fixed
+chips — space-between, space-around, space-evenly, center — inside
+dashed rows so the spacing differences read at a glance.
+
+- Keys: `t` theme, `q` quit.
+- Needs: any tty; resize to watch the spacing re-distribute.
+- Looks like: a design-system page for panels — every frame, stroke
+  text station, and spacing rule visible at once.
+
 ## activate
 
 Selection vs activation, side by side — the smallest program that shows
@@ -267,6 +283,21 @@ in place.
   modal, `Esc`) · `c` a `ChoicePrompt` · `s` scrim on/off for the next
   modal · `t` next theme · `q` quit. A click outside closes the top modal.
 - Needs: any tty.
+
+## toasts
+
+The toast family: the four typed faces (`Toast::info`/`ok`/`warn`/
+`error` — `▌` tone bar, glyph, semantic ink, per-tone durations so calm
+news leaves sooner and failures stay readable), the original neutral
+chip, long messages word-wrapping onto continuation rows, and the
+top-right stack — fire a burst and watch simultaneous chips rest one
+under another, then close rank as each departs.
+
+- Keys: `i`/`s`/`w`/`e` fire one tone · `b` a burst of three · `l` a
+  long wrapped error · `n` the neutral chip · `t` theme · `q` quit.
+- Needs: any tty.
+- Looks like: notification chips sliding into a tidy top-right stack,
+  each wearing its tone's color and glyph.
 
 ## decide
 

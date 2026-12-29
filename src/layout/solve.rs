@@ -463,6 +463,31 @@ fn layout_children_of(tree: &mut LayoutTree, id: LayoutId) {
                 (0, distribute(leftover, &vec![1.0; slots]))
             }
         }
+        Justify::SpaceAround | Justify::SpaceEvenly => {
+            let n = flow.len();
+            if n == 0 {
+                (0, Vec::new())
+            } else {
+                // n+1 slots: before the first child, between each pair,
+                // after the last. SpaceAround halves the edge slots (CSS);
+                // SpaceEvenly weighs all slots equally. Same
+                // largest-remainder split as SpaceBetween, so the row
+                // tiles exactly; the trailing share is simply the space
+                // that remains after the last child.
+                let edge = if style.justify == Justify::SpaceAround {
+                    0.5
+                } else {
+                    1.0
+                };
+                let mut weights = vec![1.0; n + 1];
+                weights[0] = edge;
+                weights[n] = edge;
+                let mut shares = distribute(leftover, &weights);
+                let lead = shares.remove(0);
+                shares.pop();
+                (lead, shares)
+            }
+        }
     };
 
     // ---- place children ------------------------------------------------

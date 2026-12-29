@@ -144,6 +144,11 @@ pub use crate::widgets::{BarFit, BarItem, Slot, StatusBar};
 
 pub use crate::widgets::{ChatMessage, ChatPanel, ChatRole, ChatTranscript};
 
+// Typed toasts + panel chrome (design-polish wave: `Toast::info/ok/
+// warn/error` speak `Tone`, `Block::footer` takes a `TitleAlign`) —
+// appended with its wave.
+pub use crate::widgets::{TitleAlign, Tone};
+
 pub use crate::widgets::FramePlayer;
 #[cfg(feature = "avatar")]
 pub use crate::widgets::{

@@ -20,6 +20,12 @@ pub enum Justify {
     Center,
     End,
     SpaceBetween,
+    /// Equal space between children, half that space before the first
+    /// and after the last (CSS `space-around`). One child centers.
+    SpaceAround,
+    /// Equal space before, between, and after children (CSS
+    /// `space-evenly`). One child centers.
+    SpaceEvenly,
 }
 
 /// Cross-axis placement.

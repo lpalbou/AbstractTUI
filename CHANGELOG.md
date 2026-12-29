@@ -7,6 +7,51 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-29
+
+Toasts with types, panels with footers: notification chips now speak
+the semantic vocabulary (info/ok/warn/error), stack instead of
+overprinting, and wrap long messages; `Block` gains a bottom-stroke
+footer and a dashed border family; the flex solver completes the CSS
+justify vocabulary. Additive in behavior — existing code renders
+byte-identically — but new variants on two exhaustive public enums
+make this a minor release. The extension crates move to 0.10.0 for the
+new engine floor, with no API change.
+
+### Breaking / upgrade
+
+- **`BorderKind` and `Justify` gained variants** (`Dashed`;
+  `SpaceAround`/`SpaceEvenly`). Exhaustive `match`es over either enum
+  need new arms; nothing else changes.
+
+### Added
+
+- **Typed toasts.** `Toast::info` / `ok` / `warn` / `error` (and the
+  explicit `Toast::show_tone` / `show_tone_with_motion`) — notification
+  chips wearing a `▌` tone bar and a glyph (`ℹ ✓ ▲ ✕`) in the semantic
+  ink (the `Tone` vocabulary `Badge` already speaks), the message in
+  `text` on `surface_raised`, per-tone default durations (4/3/6/8 s —
+  calm news leaves sooner, failures stay readable), and word-wrap onto
+  continuation rows for long messages. `Toast::show` remains the
+  neutral one-row accent chip, unchanged.
+- **Toasts stack.** Simultaneous toasts rest one under another in the
+  top-right (one blank row between chips) instead of overprinting, and
+  close rank when one departs. Every toast face participates; parked
+  chips still cost zero.
+- **`Block::footer(text)` + `Block::footer_align`** — footer text
+  riding the BOTTOM stroke (the conventional home for key hints), same
+  ink and truncation rules as the title, right-aligned by default.
+- **`BorderKind::Dashed`** — light triple-dash strokes with plain
+  corners: the quiet frame for secondary panels (drafts, previews,
+  drop zones).
+- **`Justify::SpaceAround` / `Justify::SpaceEvenly`** complete the CSS
+  justify vocabulary on the flex solver (largest-remainder integer
+  split, so rows still tile exactly; a single child centers).
+- **Two new examples** — `toasts` (the typed faces, the stack, the
+  wrap) and `panels` (the five border families, stroke titles and
+  footers at every alignment, focus ring, shadow lift, the justify
+  vocabulary). The prelude now also exports `Tone` and `TitleAlign`.
+
 ## [0.10.0] - 2026-11-17
 
 A prompt-shaped composer by default: a `TextArea` paints no side strokes,

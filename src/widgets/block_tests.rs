@@ -73,6 +73,53 @@ fn title_truncates_and_double_heavy_render() {
 }
 
 #[test]
+fn footer_rides_the_bottom_stroke() {
+    let t = default_theme().tokens;
+    let view = Block::new()
+        .title("Log")
+        .footer("q quit")
+        .element(&t);
+    let c = draw_into(view, SIZE);
+    let bottom = row(&c, 4);
+    // Default Right: hugs the bottom-right corner, padded like a title.
+    assert_eq!(bottom, format!("└{} q quit ┘", "─".repeat(10)), "{bottom:?}");
+    assert_eq!(
+        c.cell(crate::base::Point::new(14, 4)).unwrap().1,
+        t.text_muted,
+        "footer wears the title ink"
+    );
+    // Center + truncation obey the title rules on the bottom stroke.
+    let view = Block::new()
+        .footer("center")
+        .footer_align(TitleAlign::Center)
+        .element(&t);
+    let c = draw_into(view, Size::new(14, 3));
+    assert_eq!(row(&c, 2), "└── center ──┘");
+    let view = Block::new()
+        .footer("a footer far too long to fit")
+        .element(&t);
+    let c = draw_into(view, Size::new(12, 3));
+    assert!(
+        row(&c, 2).contains(" a footer "),
+        "truncated to the stroke: {:?}",
+        row(&c, 2)
+    );
+    // One-row frames have no bottom stroke: nothing to ride, no panic.
+    let view = Block::new().footer("x").element(&t);
+    let c = draw_into(view, Size::new(8, 1));
+    assert!(!row(&c, 0).contains('x'), "{:?}", row(&c, 0));
+}
+
+#[test]
+fn dashed_border_renders() {
+    let t = default_theme().tokens;
+    let view = Block::new().border(BorderKind::Dashed).element(&t);
+    let c = draw_into(view, Size::new(4, 2));
+    assert_eq!(row(&c, 0), "┌┄┄┐");
+    assert_eq!(row(&c, 1), "└┄┄┘");
+}
+
+#[test]
 fn shadow_strip_lifts_the_panel() {
     let t = default_theme().tokens;
     let view = Block::new()

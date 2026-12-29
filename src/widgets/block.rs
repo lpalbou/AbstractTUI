@@ -8,6 +8,7 @@
 //!     .border(BorderKind::Rounded)
 //!     .title("Sessions")
 //!     .title_align(TitleAlign::Left)
+//!     .footer("enter open · d delete") // key hints on the bottom stroke
 //!     .fill(t.surface)
 //!     .focused(is_focused)
 //!     .on_close(move || open.set(false)) // ✕ on the title row (opt-in)
@@ -17,10 +18,11 @@
 //! ```
 //!
 //! Tokens: border strokes use `border` (or `border_focus` when
-//! `.focused(true)` — the focus ring rule), the title uses `text_muted`
-//! (focused: `text`), fill is caller-chosen (pass `t.surface` for a panel,
-//! omit to keep the underlying ground). Colors resolve at view build —
-//! the draw closure captures plain `Rgba` (damage contract §5).
+//! `.focused(true)` — the focus ring rule), the title and footer use
+//! `text_muted` (focused: `text`), fill is caller-chosen (pass `t.surface`
+//! for a panel, omit to keep the underlying ground). Colors resolve at
+//! view build — the draw closure captures plain `Rgba` (damage contract
+//! §5).
 //!
 //! ## The close affordance (`on_close`)
 //!
@@ -71,6 +73,9 @@ pub enum BorderKind {
     Rounded,
     Double,
     Heavy,
+    /// Light triple-dash strokes with plain corners — a quieter frame
+    /// for secondary panels (drafts, previews, drop zones).
+    Dashed,
     None,
 }
 
@@ -83,6 +88,7 @@ impl BorderKind {
             BorderKind::Rounded => Some(['╭', '─', '╮', '│', '│', '╰', '─', '╯']),
             BorderKind::Double => Some(['╔', '═', '╗', '║', '║', '╚', '═', '╝']),
             BorderKind::Heavy => Some(['┏', '━', '┓', '┃', '┃', '┗', '━', '┛']),
+            BorderKind::Dashed => Some(['┌', '┄', '┐', '┆', '┆', '└', '┄', '┘']),
             BorderKind::None => None,
         }
     }
@@ -95,9 +101,10 @@ pub enum TitleAlign {
     Right,
 }
 
-/// The panel container: an optional border (plain/rounded/double/heavy)
-/// with an optional title, a ground fill, a cell-space drop shadow, the
-/// focus ring (`border_focus` ink when [`focused`](Block::focused)),
+/// The panel container: an optional border (plain/rounded/double/heavy/
+/// dashed) with an optional title and bottom-stroke
+/// [`footer`](Block::footer), a ground fill, a cell-space drop shadow,
+/// the focus ring (`border_focus` ink when [`focused`](Block::focused)),
 /// and an opt-in close affordance ([`on_close`](Block::on_close)).
 ///
 /// Blocks are how an app builds its chrome — cards, panes, sidebars:
@@ -108,6 +115,8 @@ pub struct Block {
     border: BorderKind,
     title: Option<String>,
     title_align: TitleAlign,
+    footer: Option<String>,
+    footer_align: TitleAlign,
     focused: bool,
     fill: Option<Rgba>,
     shadow: Option<Rgba>,
@@ -122,6 +131,8 @@ impl Block {
             border: BorderKind::Plain,
             title: None,
             title_align: TitleAlign::Left,
+            footer: None,
+            footer_align: TitleAlign::Right,
             focused: false,
             fill: None,
             shadow: None,
@@ -143,6 +154,23 @@ impl Block {
 
     pub fn title_align(mut self, align: TitleAlign) -> Block {
         self.title_align = align;
+        self
+    }
+
+    /// Footer text riding the BOTTOM stroke — the conventional home for
+    /// key hints (`"j/k move · enter open"`) and state lines. Same ink
+    /// rules as the title (`text_muted`, `text` when focused), padded
+    /// one cell each side, truncated to the stroke. Needs a border and
+    /// at least two rows; a borderless or one-row block shows no footer.
+    pub fn footer(mut self, footer: impl Into<String>) -> Block {
+        self.footer = Some(footer.into());
+        self
+    }
+
+    /// Footer placement on the bottom stroke (default: `Right`, the
+    /// conventional corner for key hints; titles default `Left`).
+    pub fn footer_align(mut self, align: TitleAlign) -> Block {
+        self.footer_align = align;
         self
     }
 
@@ -229,6 +257,8 @@ impl Block {
             None
         };
         let align = self.title_align;
+        let footer = self.footer;
+        let footer_align = self.footer_align;
         let fill = self.fill;
         let shadow = self.shadow;
         let bordered = border.glyphs().is_some();
@@ -298,6 +328,7 @@ impl Block {
                         title.as_deref(),
                         title_fg,
                         align,
+                        footer.as_deref().map(|f| (f, footer_align)),
                         close,
                     );
                 });
@@ -338,6 +369,7 @@ fn draw_block(
     title: Option<&str>,
     title_fg: Rgba,
     align: TitleAlign,
+    footer: Option<(&str, TitleAlign)>,
     close: Option<(Rect, Rgba)>,
 ) {
     if rect.w <= 0 || rect.h <= 0 {
@@ -383,21 +415,47 @@ fn draw_block(
 
     // Title rides the top stroke, padded, truncated to the run LEFT of
     // the close affordance — the title yields first (pinned order).
-    let Some(title) = title else { return };
-    let title_end = close.map(|(run, _)| run.x).unwrap_or(x1); // exclusive
-    let avail = (title_end - (x0 + 1) - 2).max(0) as usize;
-    if avail == 0 || title.is_empty() {
+    if let Some(title) = title {
+        let title_end = close.map(|(run, _)| run.x).unwrap_or(x1); // exclusive
+        stroke_text(canvas, rect, y0, title_end, title, title_fg, align, bg);
+    }
+    // Footer rides the bottom stroke by the same rules (no close run
+    // there); a one-row frame has no bottom stroke to ride.
+    if rect.h > 1 {
+        if let Some((footer, falign)) = footer {
+            stroke_text(canvas, rect, y1, x1, footer, title_fg, falign, bg);
+        }
+    }
+}
+
+/// A padded `" text "` run on a horizontal stroke row, truncated to
+/// `[x0+1, end_x)` and placed by `align` — shared by title (top) and
+/// footer (bottom).
+#[allow(clippy::too_many_arguments)]
+fn stroke_text(
+    canvas: &mut dyn Canvas,
+    rect: Rect,
+    y: i32,
+    end_x: i32,
+    text: &str,
+    ink: Rgba,
+    align: TitleAlign,
+    bg: Rgba,
+) {
+    let x0 = rect.x;
+    let avail = (end_x - (x0 + 1) - 2).max(0) as usize;
+    if avail == 0 || text.is_empty() {
         return;
     }
-    let shown: String = title.chars().take(avail).collect();
-    let w = shown.chars().count() as i32 + 2; // " title "
+    let shown: String = text.chars().take(avail).collect();
+    let w = shown.chars().count() as i32 + 2; // " text "
     let tx = match align {
         TitleAlign::Left => x0 + 1,
         TitleAlign::Center => x0 + (rect.w - w).max(0) / 2,
-        TitleAlign::Right => title_end - w,
+        TitleAlign::Right => end_x - w,
     }
-    .clamp(x0 + 1, (title_end - w).max(x0 + 1));
-    canvas.print(Point::new(tx, y0), &format!(" {shown} "), title_fg, bg);
+    .clamp(x0 + 1, (end_x - w).max(x0 + 1));
+    canvas.print(Point::new(tx, y), &format!(" {shown} "), ink, bg);
 }
 
 #[cfg(test)]
