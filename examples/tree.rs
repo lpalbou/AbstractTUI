@@ -19,7 +19,7 @@
 //!
 //! Try:
 //!   cargo run --example tree
-//!   ABSTRACTTUI_THEME=rose-pine cargo run --example tree
+//!   cargo run --example tree -- --theme rose-pine
 //!
 //! Keys: ↑/↓ browse · → expand (then: first child) · ← collapse (then:
 //! parent) · Enter/Space fold a folder, Enter opens a file · Tab switch
@@ -83,8 +83,14 @@ fn main() -> abstracttui::base::Result<()> {
         println!("tree: needs an interactive terminal — skipping cleanly");
         return Ok(());
     }
-    if let Ok(id) = std::env::var("ABSTRACTTUI_THEME") {
-        set_theme_by_id(&id);
+    // --theme <id> picks the starting theme (docs/theming.md lists them).
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--theme" {
+            if let Some(id) = args.next() {
+                set_theme_by_id(&id);
+            }
+        }
     }
 
     let mut app = App::new(Size::new(100, 30));

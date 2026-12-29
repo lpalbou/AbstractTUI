@@ -1,8 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 990 540" width="990" height="540" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace" font-size="15" xml:space="preserve">
 <rect width="990" height="540" fill="#000000"/>
 <g shape-rendering="crispEdges">
-<rect x="9" y="0" width="126" height="18" fill="#1a1a2e"/>
-<rect x="144" y="0" width="846" height="18" fill="#1a1a2e"/>
+<rect x="0" y="0" width="9" height="18" fill="#1a1a2e"/>
+<rect x="9" y="0" width="27" height="18" fill="#0f3460"/>
+<rect x="36" y="0" width="144" height="18" fill="#1a1a2e"/>
+<rect x="180" y="0" width="27" height="18" fill="#0f3460"/>
+<rect x="207" y="0" width="783" height="18" fill="#1a1a2e"/>
 <rect x="0" y="18" width="990" height="18" fill="#1a1a2e"/>
 <rect x="0" y="36" width="990" height="18" fill="#1a1a2e"/>
 <rect x="0" y="54" width="9" height="18" fill="#1a1a2e"/>
@@ -47,7 +50,7 @@
 <rect x="0" y="504" width="990" height="18" fill="#1a1a2e"/>
 <rect x="0" y="522" width="990" height="18" fill="#1a1a2e"/>
 </g>
-<text x="0" y="14" textLength="990" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">☾ theme menu · ☾ dark/light toggle                                                                            </text>
+<text x="0" y="14" textLength="990" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">  ☾   theme menu ·   ☾   dark/light toggle                                                                    </text>
 <text x="9" y="32" textLength="54" lengthAdjust="spacingAndGlyphs" fill="#e94560">Themes</text>
 <text x="63" y="32" textLength="45" lengthAdjust="spacingAndGlyphs" fill="#666666">  —  </text>
 <text x="108" y="32" textLength="135" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">Dark (Abstract)</text>

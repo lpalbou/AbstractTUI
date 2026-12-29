@@ -51,18 +51,21 @@ pub fn io_at(now: u64, i: usize) -> f32 {
     (sample(now, i, 1.3, 0.19, 0.28, 0.14, 0.12) + burst).clamp(0.02, 1.0)
 }
 
+/// Pinned demo clock (the `--fixed-clock <secs>` flag): screenshot
+/// harnesses need deterministic chrome; normal runs never set it.
+static FIXED_CLOCK: std::sync::OnceLock<u64> = std::sync::OnceLock::new();
+
+pub fn set_fixed_clock(secs: u64) {
+    let _ = FIXED_CLOCK.set(secs);
+}
+
 pub fn clock_text() -> String {
-    // Capture determinism: a fixed clock beats a live one in screenshot
-    // harnesses (docs cycle); normal runs never set this.
-    let secs = std::env::var("ABSTRACTTUI_FIXED_CLOCK")
-        .ok()
-        .and_then(|v| v.parse::<u64>().ok())
-        .unwrap_or_else(|| {
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .map(|d| d.as_secs())
-                .unwrap_or(0)
-        });
+    let secs = FIXED_CLOCK.get().copied().unwrap_or_else(|| {
+        SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0)
+    });
     format!(
         "{:02}:{:02}:{:02} UTC",
         (secs / 3600) % 24,

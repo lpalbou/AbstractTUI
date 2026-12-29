@@ -157,9 +157,10 @@ signal inside `dyn_view` re-render fine-grained. `Theme::is_dark()` is the
 supported way to make polarity-conditional choices (shadow strength, image
 dithering, artwork variants).
 
-The shipped examples honor `ABSTRACTTUI_THEME=<id>` as a startup
-convention — `set_theme_by_id` at boot is all it takes to adopt the same
-convention in your app.
+The shipped examples take `--theme <id>` as a startup flag —
+`set_theme_by_id` at boot is all it takes to wire the same flag (or your
+settings page) in your app; theme choice is configuration, so it travels
+as a parameter, never as an environment variable.
 
 ## Theme modes & the switcher
 

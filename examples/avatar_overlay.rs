@@ -45,8 +45,14 @@ fn main() -> abstracttui::base::Result<()> {
         println!("avatar_overlay: needs an interactive terminal — skipping cleanly");
         return Ok(());
     }
-    if let Ok(id) = std::env::var("ABSTRACTTUI_THEME") {
-        set_theme_by_id(&id);
+    // --theme <id> picks the starting theme (docs/theming.md lists them).
+    let mut args = std::env::args().skip(1);
+    while let Some(arg) = args.next() {
+        if arg == "--theme" {
+            if let Some(id) = args.next() {
+                set_theme_by_id(&id);
+            }
+        }
     }
 
     let mut app = App::new(Size::new(110, 32));

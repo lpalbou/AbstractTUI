@@ -1,4 +1,4 @@
-☾ theme menu · ☾ dark/light toggle
+  ☾   theme menu ·   ☾   dark/light toggle
  Themes  —  Dark (Abstract) (dark)
                                                                               preview
  ● Dark (Abstract)            Light (Abstract)                                 ▲ app                   12:04

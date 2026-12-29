@@ -1,5 +1,5 @@
 size=110x30 cursor=0,29 modes=[7,25,1049]
-  0|☾ theme menu · ☾ dark/light toggle                                                                            |
+  0|  ☾   theme menu ·   ☾   dark/light toggle                                                                    |
   1| Themes  —  Dark (Abstract) (dark)                                                                            |
   2|                                                                              preview                         |
   3| ● Dark (Abstract)            Light (Abstract)                                 ▲ app                   12:04  |
@@ -30,10 +30,11 @@ size=110x30 cursor=0,29 modes=[7,25,1049]
  28|                                                                                                              |
  29| ←↑↓→ move  enter apply  q quit                                                                               |
 styles:
-  0:0..1 fg=#eeeeee
-  0:1..15 fg=#eeeeee bg=#1a1a2e
-  0:15..16 fg=#eeeeee
-  0:16..110 fg=#eeeeee bg=#1a1a2e
+  0:0..1 fg=#eeeeee bg=#1a1a2e
+  0:1..4 fg=#eeeeee bg=#0f3460
+  0:4..20 fg=#eeeeee bg=#1a1a2e
+  0:20..23 fg=#eeeeee bg=#0f3460
+  0:23..110 fg=#eeeeee bg=#1a1a2e
   1:0..1 fg=#eeeeee bg=#1a1a2e
   1:1..7 fg=#e94560 bg=#1a1a2e
   1:7..12 fg=#666666 bg=#1a1a2e

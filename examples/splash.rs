@@ -6,11 +6,11 @@
 //! "A" or the pure-cell fallback. Both read the same `boot::identity`
 //! constants, so timeline and wordmark can never drift.
 //!
-//! Source pick: `--3d` / `--2d` flags (or `ABSTRACTTUI_SPLASH=3d|2d`);
+//! Source pick: `--3d` / `--2d` flags;
 //! default AUTO = 3D on truecolor terminals, 2D otherwise. Any key or click skips.
 //! Safe anywhere: exits instantly when not a tty / NO_COLOR / TERM=dumb.
 //!
-//! Try: `ABSTRACTTUI_THEME=catppuccin-mocha cargo run --example splash`
+//! Try: `cargo run --example splash -- --theme catppuccin-mocha`
 //!
 //! Docs: docs/graphics-and-3d.md (the boot splash).
 //!
@@ -30,25 +30,24 @@ fn main() {
         println!("splash: skipped — {reason}");
         return;
     }
-    let (theme, warning) = theme::resolve(
-        &std::env::var("ABSTRACTTUI_THEME").unwrap_or_else(|_| theme::DEFAULT_THEME_ID.into()),
-    );
+    let args: Vec<String> = std::env::args().collect();
+    // --theme <id> picks the starting theme (docs/theming.md lists them).
+    let theme_id = args
+        .iter()
+        .position(|a| a == "--theme")
+        .and_then(|i| args.get(i + 1).cloned())
+        .unwrap_or_else(|| theme::DEFAULT_THEME_ID.into());
+    let (theme, warning) = theme::resolve(&theme_id);
     if let Some(w) = warning {
         eprintln!("{w}");
     }
 
-    // Source selection: flags > env > auto (3D needs the color depth to
+    // Source selection: flags > auto (3D needs the color depth to
     // sell the gradient mark; 16/256-color terminals get the cell
     // fallback, which quantizes gracefully).
-    let args: Vec<String> = std::env::args().collect();
-    let env_pick = std::env::var("ABSTRACTTUI_SPLASH").unwrap_or_default();
     let want_3d = if args.iter().any(|a| a == "--3d") {
         true
     } else if args.iter().any(|a| a == "--2d") {
-        false
-    } else if env_pick == "3d" || env_pick == "three" {
-        true
-    } else if env_pick == "2d" {
         false
     } else {
         caps.truecolor

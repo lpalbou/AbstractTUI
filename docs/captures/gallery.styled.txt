@@ -12,8 +12,8 @@ size=112x38 cursor=0,37 modes=[7,25,1049]
  10| │semantics                      │  │                                     │  │    └──────────────────────────│  |
  11| │●ok ●wrn ●err ●inf             │  │▐stable                            ▾▌│  │                               │  |
  12| │accent alt link  sel           │  │                                     │  │         ▁▁ ▃▃  ⠔⠉⠉⠦⣀⡠⠒⠉⠑⠤⣀⡠⠒⠉⠑│  |
- 13| │                               │  │▐a multiline composer —             ▌│  │▅▅ ▆▆ ██ ██ ██                 │  |
- 14| │chart ramp                     │  │▐it grows with content              ▌│  │                               │  |
+ 13| │                               │  │a multiline composer —               │  │▅▅ ▆▆ ██ ██ ██                 │  |
+ 14| │chart ramp                     │  │it grows with content                │  │                               │  |
  15| │▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇        │  │                                     │  │1 │ // tokens, not hex         │  |
  16| │                               │  │[x] selection pair on focus          │  │2 │ fn theme(id: &str) -> u32 {│  |
  17| │syntax (on raised)             │  │                                     │  │3 │     let floor = 4.5;       │  |
@@ -349,9 +349,9 @@ styles:
   13:33..34 fg=#3c3c4d bg=#16213e
   13:34..35 fg=#10101d bg=#10101d
   13:35..36 fg=#eeeeee bg=#1a1a2e
-  13:36..38 fg=#3c3c4d bg=#16213e
-  13:38..73 fg=#eeeeee bg=#16213e
-  13:73..75 fg=#3c3c4d bg=#16213e
+  13:36..37 fg=#3c3c4d bg=#16213e
+  13:37..74 fg=#eeeeee bg=#16213e
+  13:74..75 fg=#3c3c4d bg=#16213e
   13:75..76 fg=#10101d bg=#10101d
   13:76..77 fg=#eeeeee bg=#1a1a2e
   13:77..78 fg=#3c3c4d bg=#16213e
@@ -375,9 +375,9 @@ styles:
   14:33..34 fg=#3c3c4d bg=#16213e
   14:34..35 fg=#10101d bg=#10101d
   14:35..36 fg=#eeeeee bg=#1a1a2e
-  14:36..38 fg=#3c3c4d bg=#16213e
-  14:38..73 fg=#eeeeee bg=#16213e
-  14:73..75 fg=#3c3c4d bg=#16213e
+  14:36..37 fg=#3c3c4d bg=#16213e
+  14:37..74 fg=#eeeeee bg=#16213e
+  14:74..75 fg=#3c3c4d bg=#16213e
   14:75..76 fg=#10101d bg=#10101d
   14:76..77 fg=#eeeeee bg=#1a1a2e
   14:77..78 fg=#3c3c4d bg=#16213e

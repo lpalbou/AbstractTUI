@@ -11,8 +11,8 @@
  │semantics                      │  │                                     │  │    └──────────────────────────│
  │●ok ●wrn ●err ●inf             │  │▐stable                            ▾▌│  │                               │
  │accent alt link  sel           │  │                                     │  │         ▁▁ ▃▃  ⠔⠉⠉⠦⣀⡠⠒⠉⠑⠤⣀⡠⠒⠉⠑│
- │                               │  │▐a multiline composer —             ▌│  │▅▅ ▆▆ ██ ██ ██                 │
- │chart ramp                     │  │▐it grows with content              ▌│  │                               │
+ │                               │  │a multiline composer —               │  │▅▅ ▆▆ ██ ██ ██                 │
+ │chart ramp                     │  │it grows with content                │  │                               │
  │▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇ ▅▇        │  │                                     │  │1 │ // tokens, not hex         │
  │                               │  │[x] selection pair on focus          │  │2 │ fn theme(id: &str) -> u32 {│
  │syntax (on raised)             │  │                                     │  │3 │     let floor = 4.5;       │

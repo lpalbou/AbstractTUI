@@ -54,6 +54,18 @@ to 0.11.0 for the new engine floor, with no API change.
 - **Three new examples** — `splits`, `tree`, `links` (all three compose
   with the pane rings and click-to-focus from 0.11.0).
 
+### Changed
+
+- **Examples take `--theme <id>` as a command-line flag** (e.g.
+  `cargo run --example hello -- --theme rose-pine`) instead of the
+  `ABSTRACTTUI_THEME` environment variable, and the dashboard takes
+  `--fixed-clock <secs>` instead of `ABSTRACTTUI_FIXED_CLOCK` /
+  `ABSTRACTTUI_START_THEME`; `splash` picks its source with the
+  existing `--3d`/`--2d` flags only. Configuration travels as
+  parameters; `ABSTRACTTUI_NO_SPLASH` remains, as the suppression
+  gate in the `NO_COLOR`/`TERM=dumb` family. Apps wire the same thing
+  with `set_theme_by_id` from their own flag or settings page.
+
 ### Fixed
 
 - `EventCtx::request_repaint` called from a MouseEnter/MouseLeave/

@@ -230,8 +230,8 @@ Widgets never name colors; they consume semantic tokens (`bg`, `surface`,
 `text`, `accent`, `ok`/`warn`/`error`, chart slots, syntax inks, …), so one
 `set_theme_by_id` restyles the entire app. 26 themes ship built in — try
 `cargo run --example themes` for a live picker with measured contrast ratios,
-or set `ABSTRACTTUI_THEME=<id>` in the environment (the convention every
-example honors). Custom themes register at runtime through `theme::register`,
+or pass `--theme <id>` (the flag every example takes —
+`cargo run --example hello -- --theme rose-pine`). Custom themes register at runtime through `theme::register`,
 which audits contrast floors and either refuses or labels violations,
 depending on the mode you choose.
 

@@ -243,7 +243,7 @@ are safe to run anywhere. Start with these six:
 - `images` — four mosaic families side by side, dithering, and pixel-protocol
   placement with the chosen channel named.
 
-`ABSTRACTTUI_THEME=rose-pine cargo run --example hello` themes any example from
+`cargo run --example hello -- --theme rose-pine` themes any example from
 the environment; `--caps` on `dashboard`, `viewer3d`, and `images` prints the
 detected capability report and exits.
 

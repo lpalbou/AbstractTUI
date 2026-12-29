@@ -32,6 +32,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 80,
         rows: 24,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -40,6 +41,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 80,
         rows: 24,
         steps: &[(1800, "   "), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 2 · widgets
@@ -49,6 +51,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 32,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -58,6 +61,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         rows: 32,
         // Tab past the button pair into the text input, then type.
         steps: &[(1800, "\t\t\t"), (400, "Ada"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -69,6 +73,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // the "visual" tab (a blind mouse click proved too brittle for
         // a scripted capture).
         steps: &[(1800, "\t"), (300, "\x1b[C"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------- 2 · components
@@ -78,6 +83,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -86,6 +92,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\t"), (300, "Ada"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 2 · gallery
@@ -95,6 +102,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 112,
         rows: 38,
         steps: &[(2000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -103,6 +111,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 112,
         rows: 38,
         steps: &[(2000, "t"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ----------------------------------------------------- 2 · themes
@@ -112,6 +121,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -120,6 +130,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "\x1b[C\x1b[C\x1b[B"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -128,6 +139,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "\x1b[C\x1b[C\x1b[B"), (400, "\r"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------------- 3 · grid
@@ -137,6 +149,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -145,6 +158,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "g"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -153,6 +167,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "gg"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // --------------------------------------------------- 4 · activate
@@ -162,6 +177,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -170,6 +186,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x1b[B\x1b[B"), (300, "\r"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -183,6 +200,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (300, "\r"),
             (600, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ----------------------------------------------------- 4 · decide
@@ -192,6 +210,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -200,6 +219,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "1"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -213,6 +233,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (300, "\x1b[B "),
             (600, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------------- 5 · feed
@@ -222,6 +243,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(3000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -234,6 +256,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (400, "\x1b[A\x1b[A\x1b[A\x1b[A"),
             (600, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------- 5 · transcript
@@ -243,6 +266,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -251,6 +275,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(3500, "/th"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -260,6 +285,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         rows: 30,
         // Long settle: the fourth scripted answer streams the table.
         steps: &[(12000, "\x03")],
+        args: &[],
         env: &[],
     },
     // ----------------------------------------------------- 5 · reader
@@ -269,6 +295,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -277,6 +304,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "/table"), (400, "\r"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -285,6 +313,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "t"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------- 5 · voice_mock
@@ -294,6 +323,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -303,6 +333,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         rows: 30,
         // Legacy pty = latch mode: space toggles talk on; capture mid-synth.
         steps: &[(1800, " "), (1200, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------------ 6 · shell
@@ -312,6 +343,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -320,6 +352,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "2"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -328,6 +361,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "i"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 6 · drawers
@@ -337,6 +371,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -345,6 +380,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "i"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -353,6 +389,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "g"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // -------------------------------------------------- 6 · dashboard
@@ -362,7 +399,8 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 120,
         rows: 35,
         steps: &[(3500, "\x03")],
-        env: &[crate::FIXED_CLOCK],
+        args: crate::FIXED_CLOCK,
+        env: &[],
     },
     Shot {
         name: "dashboard--help",
@@ -370,7 +408,8 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 120,
         rows: 35,
         steps: &[(3500, "?"), (700, "\x03")],
-        env: &[crate::FIXED_CLOCK],
+        args: crate::FIXED_CLOCK,
+        env: &[],
     },
     Shot {
         name: "dashboard--sorted-toast",
@@ -378,7 +417,8 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 120,
         rows: 35,
         steps: &[(3500, "s"), (300, "n"), (700, "\x03")],
-        env: &[crate::FIXED_CLOCK],
+        args: crate::FIXED_CLOCK,
+        env: &[],
     },
     // ----------------------------------------------------- 7 · images
     Shot {
@@ -387,6 +427,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -395,6 +436,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "d"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -403,6 +445,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "p"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 7 · effects
@@ -412,6 +455,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -420,6 +464,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "m"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -428,6 +473,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "n"), (500, "\x03")],
+        args: &[],
         env: &[],
     },
     // ----------------------------------------------------- 7 · splash
@@ -438,6 +484,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         rows: 30,
         // Self-exiting (~2.5 s hard cutoff): no quit byte, just outlive it.
         steps: &[(3000, "")],
+        args: &[],
         env: &[SPLASH_ON],
     },
     // --------------------------------------------------- 7 · viewer3d
@@ -447,6 +494,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -455,6 +503,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "4"), (400, "ll"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------- 8 · graph extensions
@@ -464,6 +513,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -472,6 +522,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\t"), (300, "\r"), (300, "\x1b[C"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -480,6 +531,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -488,6 +540,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\t\r"), (300, "\x1b[C"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 8 · mermaid
@@ -497,6 +550,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -505,6 +559,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x1b[C\x1b[C"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -513,6 +568,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "\x1b[C\x1b[C\x1b[C"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------- 9 · testing + capture
@@ -522,6 +578,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 80,
         rows: 24,
         steps: &[(1500, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -530,6 +587,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 80,
         rows: 24,
         steps: &[(1500, "s"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -538,6 +596,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2500, "\x03")],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------- 10 · design polish
@@ -547,6 +606,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 90,
         rows: 26,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -557,6 +617,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // A burst of three, then the long wrapped error: four chips
         // resting in the stack at capture time.
         steps: &[(1800, "b"), (300, "l"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -565,6 +626,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 110,
         rows: 32,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -575,6 +637,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // One Tab: focus lands in the sessions list; its pane wears
         // the heavy ring, the other three rest rounded.
         steps: &[(1800, "\t"), (600, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -585,6 +648,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // Three Tabs: focus is on the SECOND input inside the settings
         // pane — the ring held steady across the inner move.
         steps: &[(1800, "\t\t\t"), (400, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -600,6 +664,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (1800, "\x1b[<0;70;10M\x1b[<0;70;10m"),
             (400, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ---------------------------------------------------- 10 · splits
@@ -611,6 +676,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // At rest: sessions | (notes / log), both dividers where the
         // app's two position signals put them (30 cells, half).
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -630,6 +696,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (250, "\x1b[<0;22;14m"),
             (500, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------------- 10 · tree
@@ -645,6 +712,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (300, "\x1b[B\x1b[C"),
             (600, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -660,6 +728,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
             (300, "\r"),
             (600, "\x03"),
         ],
+        args: &[],
         env: &[],
     },
     // ------------------------------------------------------ 9 · links
@@ -669,6 +738,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "\x03")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -680,6 +750,7 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         // cell coordinates, row 7 col 11): the click fires `on_link`,
         // whose toast stays staged for the capture.
         steps: &[(1800, "\x1b[<0;11;7M\x1b[<0;11;7m"), (700, "\x03")],
+        args: &[],
         env: &[],
     },
 ];

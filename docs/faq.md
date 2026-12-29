@@ -390,8 +390,8 @@ For your own picker UI: `set_theme_by_id(id)` switches at runtime and
 the whole app restyles through the one theme signal; `theme::list()`
 gives you `(id, label, dark)` for every visible theme, including ones
 your app registered, and `theme::themes_by_mode(mode)` lists one
-polarity in curated order. The shipped examples honor
-`ABSTRACTTUI_THEME=<id>` as a startup convention, and
+polarity in curated order. The shipped examples take
+`--theme <id>` as a startup flag, and
 `cargo run --example themes` is a complete picker UI — card grid, live
 preview, measured contrast ratios — you can crib from.
 

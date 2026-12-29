@@ -33,7 +33,7 @@
 //! wall-clock wobble is acceptable there.
 //!
 //! Determinism: sizes, themes, and demo data are fixed (the dashboard
-//! honors `ABSTRACTTUI_FIXED_CLOCK`/`ABSTRACTTUI_START_THEME`); the one
+//! honors the `--fixed-clock`/`--theme` flags); the one
 //! honest wobble is wall-clock frame pacing — a tick more or fewer of
 //! animated data between regenerations. Regenerate deliberately and
 //! diff by eye; these are documentation stills, not golden tests. The
@@ -74,12 +74,18 @@ struct Shot {
     /// Paced input: (settle delay in ms, then these bytes) per step.
     /// Each delay runs BEFORE its bytes — the first one covers boot.
     steps: &'static [(u64, &'static str)],
-    /// Extra env for the child (TERM/COLORTERM are always set).
+    /// Command-line flags for the child (`--theme <id>`,
+    /// `--fixed-clock <secs>` — configuration travels as flags, never
+    /// as env knobs).
+    args: &'static [&'static str],
+    /// Extra env for the child (TERM/COLORTERM are always set; this
+    /// slot is for capability gates like `ABSTRACTTUI_NO_SPLASH`, not
+    /// configuration).
     env: &'static [(&'static str, &'static str)],
 }
 
 /// Fixed demo clock: 12:34:56 UTC — reads well in a screenshot.
-const FIXED_CLOCK: (&str, &str) = ("ABSTRACTTUI_FIXED_CLOCK", "45296");
+const FIXED_CLOCK: &[&str] = &["--fixed-clock", "45296"];
 
 const SHOTS: &[Shot] = &[
     Shot {
@@ -88,6 +94,7 @@ const SHOTS: &[Shot] = &[
         cols: 80,
         rows: 24,
         steps: &[(1500, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -96,7 +103,8 @@ const SHOTS: &[Shot] = &[
         cols: 120,
         rows: 35,
         steps: &[(3500, "q")],
-        env: &[FIXED_CLOCK],
+        args: FIXED_CLOCK,
+        env: &[],
     },
     Shot {
         name: "dashboard-dawn",
@@ -104,7 +112,8 @@ const SHOTS: &[Shot] = &[
         cols: 120,
         rows: 35,
         steps: &[(3500, "q")],
-        env: &[FIXED_CLOCK, ("ABSTRACTTUI_START_THEME", "abstract-dawn")],
+        args: &["--fixed-clock", "45296", "--theme", "abstract-dawn"],
+        env: &[],
     },
     Shot {
         name: "themes",
@@ -112,6 +121,7 @@ const SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -120,6 +130,7 @@ const SHOTS: &[Shot] = &[
         cols: 110,
         rows: 32,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -128,6 +139,7 @@ const SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -136,6 +148,7 @@ const SHOTS: &[Shot] = &[
         cols: 110,
         rows: 30,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -144,6 +157,7 @@ const SHOTS: &[Shot] = &[
         cols: 112,
         rows: 38,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -152,6 +166,7 @@ const SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(2000, "q")],
+        args: &[],
         env: &[],
     },
     Shot {
@@ -160,6 +175,7 @@ const SHOTS: &[Shot] = &[
         cols: 100,
         rows: 30,
         steps: &[(1800, "q")],
+        args: &[],
         env: &[],
     },
 ];
@@ -375,11 +391,17 @@ fn pty_shots(_out: &Path, _shots: &[Shot]) -> Vec<String> {
 fn run_pty(shot: &Shot, bin: &Path) -> std::io::Result<Vec<u8>> {
     let raw_path = std::env::temp_dir().join(format!("abstracttui-capture-{}.raw", shot.name));
     let _ = fs::remove_file(&raw_path);
+    let args = shot
+        .args
+        .iter()
+        .map(|a| format!(" {}", sh_quote(a)))
+        .collect::<String>();
     let inner = format!(
-        "stty rows {} cols {}; exec {}",
+        "stty rows {} cols {}; exec {}{}",
         shot.rows,
         shot.cols,
-        sh_quote(&bin.to_string_lossy())
+        sh_quote(&bin.to_string_lossy()),
+        args
     );
     let script_cmd = if cfg!(target_os = "macos") {
         format!(

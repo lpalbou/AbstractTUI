@@ -249,7 +249,7 @@ are safe to run anywhere. Start with these six:
 - `images` — four mosaic families side by side, dithering, and pixel-protocol
   placement with the chosen channel named.
 
-`ABSTRACTTUI_THEME=rose-pine cargo run --example hello` themes any example from
+`cargo run --example hello -- --theme rose-pine` themes any example from
 the environment; `--caps` on `dashboard`, `viewer3d`, and `images` prints the
 detected capability report and exits.
 
@@ -536,8 +536,8 @@ Widgets never name colors; they consume semantic tokens (`bg`, `surface`,
 `text`, `accent`, `ok`/`warn`/`error`, chart slots, syntax inks, …), so one
 `set_theme_by_id` restyles the entire app. 26 themes ship built in — try
 `cargo run --example themes` for a live picker with measured contrast ratios,
-or set `ABSTRACTTUI_THEME=<id>` in the environment (the convention every
-example honors). Custom themes register at runtime through `theme::register`,
+or pass `--theme <id>` (the flag every example takes —
+`cargo run --example hello -- --theme rose-pine`). Custom themes register at runtime through `theme::register`,
 which audits contrast floors and either refuses or labels violations,
 depending on the mode you choose.
 
@@ -4900,9 +4900,10 @@ signal inside `dyn_view` re-render fine-grained. `Theme::is_dark()` is the
 supported way to make polarity-conditional choices (shadow strength, image
 dithering, artwork variants).
 
-The shipped examples honor `ABSTRACTTUI_THEME=<id>` as a startup
-convention — `set_theme_by_id` at boot is all it takes to adopt the same
-convention in your app.
+The shipped examples take `--theme <id>` as a startup flag —
+`set_theme_by_id` at boot is all it takes to wire the same flag (or your
+settings page) in your app; theme choice is configuration, so it travels
+as a parameter, never as an environment variable.
 
 ## Theme modes & the switcher
 
@@ -6818,8 +6819,8 @@ For your own picker UI: `set_theme_by_id(id)` switches at runtime and
 the whole app restyles through the one theme signal; `theme::list()`
 gives you `(id, label, dark)` for every visible theme, including ones
 your app registered, and `theme::themes_by_mode(mode)` lists one
-polarity in curated order. The shipped examples honor
-`ABSTRACTTUI_THEME=<id>` as a startup convention, and
+polarity in curated order. The shipped examples take
+`--theme <id>` as a startup flag, and
 `cargo run --example themes` is a complete picker UI — card grid, live
 preview, measured contrast ratios — you can crib from.
 

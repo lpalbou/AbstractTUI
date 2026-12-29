@@ -1,4 +1,4 @@
- ▲ AbstractTUI  ops dashboard                                                   Dawn (Abstract)  ·  12:34:56 UTC     ☼
+ ▲ AbstractTUI  ops dashboard                                                   Dawn (Abstract)  ·  12:34:56 UTC      ☼
  layout: child #0 and its siblings need 9 rows in a 8-row content box (parent content Rect { x: 85, y: 2, w: 31, h: 8 })
  │  overview   │  │ ── rx   ── tx                                                │  │ cpu                       76% │
  │  traffic    │  │100 │                                               ⢀⡀        │  │███████████████████████▌       │

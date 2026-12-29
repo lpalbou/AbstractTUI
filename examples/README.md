@@ -7,7 +7,7 @@ Every example exits 0 with a one-line notice when there is no interactive
 terminal, so `cargo run --example <name>` is safe anywhere (CI included).
 `dashboard`, `viewer3d` and `images` also take `--caps`: print the
 capability report and exit — the diagnostic surface, no tty needed.
-`ABSTRACTTUI_THEME=<id>` themes any example from the environment. Every
+`-- --theme <id>` themes any example from its command line. Every
 source file opens with a teaching header: what it shows, the keys, and the
 docs section it illustrates — the examples are meant to be READ, not just
 run.
@@ -84,7 +84,7 @@ including docs, ONE import line (the prelude). Proves the public API
 ergonomics bar from the vision doc (a real app in < 60 lines).
 
 - Keys: any key counts, `q`/Ctrl+C quits.
-- Needs: any tty; `ABSTRACTTUI_THEME=<id>` themes it.
+- Needs: any tty; `-- --theme <id>` themes it.
 - Looks like: one calm centered panel, accent title, muted hint line.
 
 ## widgets
@@ -557,7 +557,7 @@ both edges on demand.
   badge), wheel/PgUp/PgDn scroll the Reader page, Ctrl+T cycles all
   themes, the footer's ☾/☼ `ThemeSwitcher` opens the grouped theme
   menu (upward — the anchor is the bottom row), `q` quit.
-- Needs: any tty; `ABSTRACTTUI_THEME=<id>` themes it.
+- Needs: any tty; `-- --theme <id>` themes it.
 - Looks like: one calm shell — a tab bar with an underline strip and
   a count badge over one full page at a time, with drawers sliding
   over it from both edges on demand.
@@ -574,7 +574,7 @@ while the inspector is open.
 
 - Keys: `i` inspector · `g` nav · `n` add a feed line · Ctrl+T theme ·
   `q` quit.
-- Needs: any tty; `ABSTRACTTUI_THEME=<id>` themes it.
+- Needs: any tty; `-- --theme <id>` themes it.
 - Looks like: a live page dimming under an opaque right panel sliding
   in; the left panel floats over it undimmed, keys staying with the
   page until clicked.
@@ -597,8 +597,8 @@ walks — no rand, no wall entropy.
   help, Ctrl+T cycle themes, the header's top-right ☾/☼ `ThemeSwitcher`
   opens the grouped theme menu, `q` quit.
 - Needs: 80x24 minimum (guarded below 40x10), gorgeous at 120x35;
-  truecolor for the 3D mark. Env: `ABSTRACTTUI_START_THEME=<id>`,
-  `ABSTRACTTUI_FIXED_CLOCK=<secs>` (capture determinism), `--caps`.
+  truecolor for the 3D mark. Flags: `--theme <id>`,
+  `--fixed-clock <secs>` (capture determinism), `--caps`.
 - Looks like: a shipped ops product — elevated panels on a quiet ground,
   one accent doing the work, data moving only where data lives.
 
@@ -681,8 +681,8 @@ drift test pins the shared beats). The brand sign-off surface.
 
 - Keys: any key or mouse click skips (fast fade).
 - Needs: any tty; truecolor for the 3D source. Force with
-  `--3d`/`--2d`/`ABSTRACTTUI_SPLASH`; `ABSTRACTTUI_NO_SPLASH=1`,
-  `TERM=dumb`, `NO_COLOR` auto-skip. `ABSTRACTTUI_THEME=<id>` grounds it.
+  `--3d`/`--2d`; `ABSTRACTTUI_NO_SPLASH=1`, `TERM=dumb`, `NO_COLOR`
+  auto-skip. `-- --theme <id>` grounds it.
 - Looks like: three planes flying into an A, a spark burst on the
   alignment beat, the wordmark tracking open — gone in two seconds.
 

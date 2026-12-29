@@ -63,12 +63,26 @@ fn main() -> abstracttui::base::Result<()> {
     // stays chart-only (the toggle explains itself via toast).
     let mark_allowed = abstracttui::term::Capabilities::detect_env().truecolor;
     let mark_model = std::sync::Arc::new(brandmark_model());
-    // Capture/demo determinism: an explicit start theme beats keypress
-    // choreography in screenshot harnesses (docs cycle).
-    if let Ok(id) = std::env::var("ABSTRACTTUI_START_THEME") {
-        if !abstracttui::app::set_theme_by_id(&id) {
-            eprintln!("dashboard: unknown ABSTRACTTUI_START_THEME {id:?} — using default");
+    // Demo configuration as flags: --theme <id> starts on a specific
+    // theme and --fixed-clock <secs> pins the clock chrome (screenshot
+    // harnesses pass both; normal runs omit them).
+    let args: Vec<String> = std::env::args().collect();
+    if let Some(id) = args
+        .iter()
+        .position(|a| a == "--theme")
+        .and_then(|i| args.get(i + 1))
+    {
+        if !abstracttui::app::set_theme_by_id(id) {
+            eprintln!("dashboard: unknown --theme {id:?} — using default");
         }
+    }
+    if let Some(secs) = args
+        .iter()
+        .position(|a| a == "--fixed-clock")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|v| v.parse::<u64>().ok())
+    {
+        data::set_fixed_clock(secs);
     }
     let mut app = App::new(Size::new(120, 35));
     if !mark_allowed {
