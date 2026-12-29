@@ -2902,7 +2902,7 @@ tree damage already repaint exactly what changed.
 ## theme — design tokens
 
 Widgets consume `TokenId`s resolved against the active theme's `TokenSet`;
-they never hold raw colors. Twenty-six built-in themes ship in the registry:
+they never hold raw colors. Thirty-one built-in themes ship in the registry:
 the abstract family (`abstract-dark` — the default — plus light, aurora,
 paper, ember, midnight, dawn), `observer-night`, catppuccin (mocha,
 macchiato, frappe, latte), rose-pine (plus moon, dawn), `tokyo-night`,

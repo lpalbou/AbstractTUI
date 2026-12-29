@@ -326,7 +326,7 @@ Deterministic byte emission; REDTEAM snapshots exact bytes.
   - **Set contrast preservation** (`quantize_set_256`): the pair policy
     sees the two colors inside ONE cell, so it cannot protect two GROUNDS
     that meet across a cell boundary — a panel fill collapsing into the
-    field behind it, which happens in 15 of the 26 built-in themes
+    field behind it, which happens in 15 of the 31 built-in themes
     (`tests/theme_quantisation_grounds.rs`). That pair is resolvable
     upstream instead, once per theme and depth: `quantize_set_256` hands
     each color of a set its own palette entry. Byte-identical colors

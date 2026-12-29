@@ -34,6 +34,15 @@ real terminals, gradient text ink, and panel chrome you can click
 - **`border_raised` token** (`TokenSet::border_raised`,
   `TokenId::BorderRaised`, 37 tokens now) — the stroke for boxes on
   `surface_raised`, derived per theme and audited at 3:1 there.
+- **Five professional themes** — `abstract-graphite` (neutral
+  monochrome dark, steel-blue accent), `abstract-oxford` (navy + brass),
+  `abstract-pine` (racing-green console), `abstract-porcelain` (neutral
+  office light) and `abstract-sage` (gray-green reading light): 31
+  built-in themes now. Authored seeds ride the same derivation and
+  audit pipeline as every port — contrast floors, decisive grounds,
+  raised-border visibility, chart separation and syntax floors all
+  hold with zero new audit exceptions, and none of the five collapses
+  a ground pair at 256 colors.
 - **Block stroke actions** — interactive ` label ` runs riding a
   panel's border strokes: `Block::title_action(label, id)` (top stroke,
   left of the ✕ when closable) and `Block::footer_action(label, id)`

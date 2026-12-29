@@ -228,7 +228,7 @@ let tokens = theme.get().tokens;   // 37 semantic color tokens (bg, text, accent
 
 Widgets never name colors; they consume semantic tokens (`bg`, `surface`,
 `text`, `accent`, `ok`/`warn`/`error`, chart slots, syntax inks, …), so one
-`set_theme_by_id` restyles the entire app. 26 themes ship built in — try
+`set_theme_by_id` restyles the entire app. 31 themes ship built in — try
 `cargo run --example themes` for a live picker with measured contrast ratios,
 or pass `--theme <id>` (the flag every example takes —
 `cargo run --example hello -- --theme rose-pine`). Custom themes register at runtime through `theme::register`,

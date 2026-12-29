@@ -98,10 +98,16 @@ fn family_coverage_is_complete() {
         // Cycle 7 originals.
         "abstract-midnight",
         "abstract-dawn",
+        // The 0.13 professional set.
+        "abstract-graphite",
+        "abstract-oxford",
+        "abstract-pine",
+        "abstract-porcelain",
+        "abstract-sage",
     ] {
         assert!(get(id).is_some(), "missing family theme {id}");
     }
-    assert_eq!(themes().len(), 26);
+    assert_eq!(themes().len(), 31);
 }
 
 #[test]

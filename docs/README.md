@@ -11,7 +11,7 @@ mosaic), software-rasterized 3D (GLB), themes, and animation.
 | [getting-started.md](getting-started.md) | Install, the first app, core concepts — the 60-second path to a running program. |
 | [architecture.md](architecture.md) | How the engine fits together: signals, layout, the damage-tracked compositor, the terminal layer. |
 | [api.md](api.md) | The public API surface, module by module — including the focus rule (who receives keys, and how a field asks for the caret at startup), Codex-compatible text editing chords, selection-safe follow-tail scrolling, logical Feed source selection with word/sentence/table/code provenance, List row-context requests with the reusable `ContextMenu`, the `DrawerDock` drawer rail with its portable stacked-label boundary, `gfx::bigtext` for text and icons drawn several cells tall, the host-owned `ChatPanel`/`ChatTranscript`, `FramePlayer` for live RGBA frames, the optional procedural `Avatar` (the `avatar` feature), the compact `SessionCard`, the resizable `SplitPane`, the keyed virtualized `Tree`, and clickable hyperlinks (`on_link` + OSC-8). |
-| [theming.md](theming.md) | The 37-token semantic model, the 26 built-in themes, runtime switching, theme modes and the drop-in `ThemeSwitcher`, contrast guarantees, custom theme registration, deriving a full token set from your own house colours (`theme::Palette`), readable ink and ground separation for grounds your app mints, and styling rules for widget authors. |
+| [theming.md](theming.md) | The 37-token semantic model, the 31 built-in themes, runtime switching, theme modes and the drop-in `ThemeSwitcher`, contrast guarantees, custom theme registration, deriving a full token set from your own house colours (`theme::Palette`), readable ink and ground separation for grounds your app mints, and styling rules for widget authors. |
 | [graphics-and-3d.md](graphics-and-3d.md) | Images end-to-end (decode → bitmap → widget/protocols, the capability ladder, mosaic modes), the 3D pipeline (GLB loading, scenes, the Viewport3D widget, animation), the boot splash, honest limits, and measured performance. |
 | [graphs-and-diagrams.md](graphs-and-diagrams.md) | The extension family (`abstracttui-graph`, `abstracttui-mermaid`): layout pass selection (layered vs force vs grid), the `GraphDesc -> Layout` contract, `GraphView` usage, the mermaid subset table (flowcharts, sequence control flow, flattened subgraphs), diagrams inside markdown documents, and the atomic fallback, install lines and worked examples. |
 | [live-data.md](live-data.md) | Background threads into the UI: the ownership rule, source→signal bindings, bounded ingestion with honest drop counters, the `interval` time source, the connection lifecycle (reconnect with jittered backoff), worker lifecycle. |
@@ -37,7 +37,7 @@ mosaic), software-rasterized 3D (GLB), themes, and animation.
   pane, a scrolled feed, a doc-vocabulary reader table); regenerable
   with `cargo run --example capture`.
 - [`captures/themes-table.md`](captures/themes-table.md) — the generated
-  reference table: every token hex value of all 26 built-in themes.
+  reference table: every token hex value of all 31 built-in themes.
 - [`design/`](design/) — engineering design notes (the damage contract,
   the reactive model, rendering, terminal/input, theming, testing), and
   [`adr/`](adr/) — the architecture decision records behind the API

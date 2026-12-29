@@ -4,7 +4,7 @@
 //! `surface_raised`, `overlay`, `shadow_ground`) resolve to when a
 //! terminal only has 256 colours, side by side — a plain nearest-entry
 //! lookup, which collapses different grounds onto one palette entry in
-//! 15 of the 26 built-in themes, against the per-theme ASSIGNMENT the
+//! 15 of the 31 built-in themes, against the per-theme ASSIGNMENT the
 //! engine now installs, which gives each ground its own entry.
 //!
 //! Why it is drawn rather than described: the collapse is invisible by
@@ -25,7 +25,7 @@
 //! `solarized-dark`, `one-light` or `abstract-midnight` and toggle `i`:
 //! the theme declares that pair `Same` (`render::color::GroundIntent`)
 //! and they go back to one entry — matching what your eye sees in the
-//! truecolor column. On the other 23 themes `i` changes nothing, which
+//! truecolor column. On the other 28 themes `i` changes nothing, which
 //! is the point: the declaration is PER PAIR and additive, so it only
 //! ever releases a merge the palette was already forcing.
 //!
@@ -258,7 +258,7 @@ fn rows(theme: &'static Theme, declared: bool) -> (Vec<GroundRow>, usize, usize)
 ///
 /// The ink is never picked by hand: `ink_on` returns whichever of the
 /// theme's two authored poles reads better on `ground`, which is what
-/// makes this correct across all 26 themes and both depths rather than
+/// makes this correct across all 31 themes and both depths rather than
 /// on the one the author happened to be looking at.
 fn band(canvas: &mut dyn Canvas, x: i32, y: i32, t: &TokenSet, ground: Rgba) {
     canvas.fill(Rect::new(x, y, SWATCH_W, 1), ' ', t.text, ground);
@@ -320,8 +320,8 @@ fn draw(canvas: &mut dyn Canvas, rect: Rect, theme: &'static Theme, sel: usize, 
         // Two things are on show: that a ground is a surface you can put
         // text on, and that the polarity flips per theme and per band —
         // the dark bands take the light pole, the bright ones the dark.
-        // Reaching for `t.text` here instead would be unreadable in 8 of
-        // the 26 themes on the declared panel alone.
+        // Reaching for `t.text` here instead would be unreadable in 10 of
+        // the 31 themes on the declared panel alone.
         band(canvas, x_true, y, &t, *color);
         band(canvas, x_before, y, &t, XTERM_256[*before as usize]);
         canvas.print(

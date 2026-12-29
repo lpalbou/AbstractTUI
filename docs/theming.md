@@ -5,7 +5,7 @@ surface resolves a semantic token against the active theme, so an entire
 application restyles from a single switch, and every built-in palette is
 held to measured, test-enforced contrast floors.
 
-This page covers the token model, the 26 built-in themes, runtime
+This page covers the token model, the 31 built-in themes, runtime
 switching, the contrast guarantees, registering your own themes, and the
 styling conventions widget authors should follow. The complete hex value
 of every token in every theme lives in the generated reference:
@@ -94,7 +94,7 @@ files): `TokenId::ALL` (all 37, stable order), `tokens.get(id)`,
 `tokens.set(id, rgba)`, `TokenId::from_name("accent")`, and
 `tokens.iter()` for `(id, color)` pairs.
 
-## The 26 built-in themes
+## The 31 built-in themes
 
 `theme::themes()` returns the built-in registry; `theme::get(id)` looks a
 theme up by id (also honoring the `"dark"`/`"light"` aliases for the house
@@ -109,6 +109,7 @@ The family:
 | family | themes |
 | --- | --- |
 | Abstract originals | `abstract-dark`, `abstract-light`, `abstract-aurora`, `abstract-paper`, `abstract-ember`, `abstract-midnight`, `abstract-dawn` |
+| Abstract professional set | `abstract-graphite`, `abstract-oxford`, `abstract-pine`, `abstract-porcelain`, `abstract-sage` |
 | Observer | `observer-night` |
 | Catppuccin | `catppuccin-mocha`, `catppuccin-macchiato`, `catppuccin-frappe`, `catppuccin-latte` |
 | Rosé Pine | `rose-pine`, `rose-pine-moon`, `rose-pine-dawn` |
@@ -281,8 +282,8 @@ text/ground floor, and 4.25:1 still clears WCAG AA-large.
 The audit covers the theme's own grounds. An application that paints a
 ground of its own — a custom card fill, a panel colour from a client's
 brand — is outside it: across the built-in registry, body `text` on a
-mid-dark application panel falls below the 4.5:1 floor in 8 of the 26
-themes, and on a bright one in 19 (`solarized-light` reaches 1.01, text
+mid-dark application panel falls below the 4.5:1 floor in 10 of the 31
+themes, and on a bright one in 22 (`solarized-light` reaches 1.01, text
 the same colour as the panel beneath it).
 
 `theme::contrast::ink_on` picks the theme's most readable **authored**
@@ -308,8 +309,8 @@ own tokens, and nothing in the paint path consults `ink_on` for you.
 
 The audit measures truecolor. Quantisation to the xterm-256 cube happens
 downstream at emit, and two grounds a theme authored a step apart can land
-on the same palette entry: measured across the registry, 15 of 260 ground
-pairs collapse, in 15 of the 26 themes — panel elevation rendering as flat.
+on the same palette entry: measured across the registry, 15 of 310 ground
+pairs collapse, in 15 of the 31 themes — panel elevation rendering as flat.
 
 The engine handles the theme's own grounds for you: at `Xterm256` the
 driver assigns each ground its own palette entry (`quantize_set_256`
@@ -414,7 +415,7 @@ quantize_set_256_into_with(
 **Opting in cannot flip the default.** A pair you did not name behaves
 exactly as if you had no declaration at all, so naming one pair never moves
 another. An empty declaration, and one listing nothing but `Distinct`, are
-both byte-for-byte identical to `UNDECLARED` across all 26 built-in themes.
+both byte-for-byte identical to `UNDECLARED` across all 31 built-in themes.
 There is no way to spell "merge everything I did not mention" — a theme
 should not be able to give away its elevation by omission.
 
@@ -435,7 +436,7 @@ declaration can reach them. They are a property of the xterm-256 lookup
 itself, survive with the whole set policy removed, and remain open.
 
 **Every built-in theme declares nothing**, and that is a decision, not an
-oversight: none of the 26 authors has been asked, so elevation wins for all
+oversight: none of the 31 authors has been asked, so elevation wins for all
 of them and the shipped bytes are unchanged.
 
 **`extra_grounds` cannot carry intent, and that is also a decision.** The
@@ -554,7 +555,7 @@ a shade.
 
 Going through this door rather than around it is what keeps your theme in
 step with the engine: the built-in table and `Palette` parse into the same
-seed type and run the same derivation, pinned byte-for-byte across all 26
+seed type and run the same derivation, pinned byte-for-byte across all 31
 built-ins by a test, so a change to a contrast floor reaches your palette
 too.
 

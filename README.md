@@ -96,8 +96,9 @@ through ordinary reactivity.*
   pane-clamped), copy via OSC 52, and keep a live follow-tail transcript
   still while selecting; or suspend mouse capture for native terminal
   selection.
-- **26 built-in themes** — catppuccin, rose-pine, tokyo-night, nord, one-dark,
-  dracula, monokai, gruvbox, solarized, everforest and the Abstract originals —
+- **31 built-in themes** — catppuccin, rose-pine, tokyo-night, nord, one-dark,
+  dracula, monokai, gruvbox, solarized, everforest, the Abstract originals and
+  a five-theme professional set (graphite, oxford, pine, porcelain, sage) —
   over 37 semantic design tokens, contrast-audited against WCAG floors, and
   hot-swappable at runtime through one signal. `ThemeSwitcher` is the drop-in
   chrome: a ☾/☼ chip opening a grouped Dark/Light menu with live preview, or a
@@ -214,11 +215,13 @@ menus wear a border that is visible in every theme (the new
 highlight follows the pointer on real terminals (the engine arms
 mouse-motion reporting only while a popup is open); gradient text
 ink ramps a `GradientSpec` through plain text or a bigtext headline
-(`cargo run --example effects`); and panel chrome you can click —
+(`cargo run --example effects`); panel chrome you can click —
 STROKE ACTIONS put interactive runs on a `Block`'s own border
 (`.title_action` / `.footer_action` + `.on_action`;
-`cargo run --example panels`). See the
-[changelog](CHANGELOG.md#0130---2026-12-30).
+`cargo run --example panels`); and a five-theme professional set —
+graphite, oxford, pine, porcelain, sage — bringing the audited
+registry to 31 themes (`--theme abstract-graphite` on any example).
+See the [changelog](CHANGELOG.md#0130---2026-12-30).
 
 ## Run the examples
 

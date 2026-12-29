@@ -298,4 +298,62 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         args: &["--theme", "catppuccin-latte"],
         env: &[],
     },
+    // ------------------------------- 12 · the 0.13 professional themes
+    // One component-dense surface per new theme: the token audits
+    // prove the math, these prove the picture — panel chrome, popup
+    // chrome (border_raised + selection + hover), palette, semantic
+    // toasts, workspace splits.
+    Shot {
+        name: "theme--graphite-panels",
+        example: "panels",
+        cols: 110,
+        rows: 32,
+        steps: &[(1800, "\x03")],
+        args: &["--theme", "abstract-graphite"],
+        env: &[],
+    },
+    Shot {
+        name: "theme--oxford-menu",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // Right-click opens the menu, then pointer motion over the
+        // third action: box, bar and hover-follow in the new theme.
+        steps: &[
+            (1800, "\x1b[<2;10;4M\x1b[<2;10;4m"),
+            (500, "\x1b[<35;14;7M"),
+            (500, "\x03"),
+        ],
+        args: &["--theme", "abstract-oxford"],
+        env: &[],
+    },
+    Shot {
+        name: "theme--pine-palette",
+        example: "palette",
+        cols: 92,
+        rows: 26,
+        steps: &[(1800, "\x10"), (600, "\x03")],
+        args: &["--theme", "abstract-pine"],
+        env: &[],
+    },
+    Shot {
+        name: "theme--porcelain-toasts",
+        example: "toasts",
+        cols: 90,
+        rows: 26,
+        // A burst of three plus the long error: all semantic tones on
+        // the neutral light ground.
+        steps: &[(1800, "b"), (300, "l"), (600, "\x03")],
+        args: &["--theme", "abstract-porcelain"],
+        env: &[],
+    },
+    Shot {
+        name: "theme--sage-splits",
+        example: "splits",
+        cols: 100,
+        rows: 28,
+        steps: &[(1800, "\x03")],
+        args: &["--theme", "abstract-sage"],
+        env: &[],
+    },
 ];

@@ -56,10 +56,11 @@ pub struct ThemeSeed {
 /// The registry order: the Abstract house pair first (abstract-dark is the
 /// engine default), then dark families grouped by similarity, then light —
 /// mirroring the theme.ts presentation order — then the ORIGINAL
-/// AbstractTUI themes (no upstream source; authored for this engine,
-/// cycle 5) at the tail. Originals ride the same derivation + audit
-/// pipeline as the ports: the registry is open, and these prove it.
-pub const SEEDS: [ThemeSeed; 26] = [
+/// AbstractTUI themes (no upstream source; authored for this engine:
+/// cycle 5, cycle 7, and the 0.13 professional set) at the tail.
+/// Originals ride the same derivation + audit pipeline as the ports:
+/// the registry is open, and these prove it.
+pub const SEEDS: [ThemeSeed; 31] = [
     // -- Abstract house palettes -------------------------------------------
     ThemeSeed {
         id: "abstract-dark",
@@ -515,6 +516,106 @@ pub const SEEDS: [ThemeSeed; 26] = [
         warn: "#a06b12",
         error: "#c44536",
         info: "#2f7fa8",
+    },
+    // -- The professional set (authored here, 0.13 wave) --------------------
+    // Graphite: the monochrome professional — pure neutral grays, one
+    // steel-blue accent, a silver companion. No tint anywhere: the
+    // dashboard look that defers entirely to the data's own colors.
+    ThemeSeed {
+        id: "abstract-graphite",
+        label: "Graphite (Abstract)",
+        dark: true,
+        bg: "#121212",
+        surface: "#1a1a1a",
+        surface_raised: "#252525",
+        text: "#e6e6e6",
+        text_muted: "#a6a6a6",
+        text_faint: "#6e6e6e",
+        accent: "#5fa8e8",
+        accent_alt: "#b8bec6",
+        ok: "#7cc088",
+        warn: "#d8aa4f",
+        error: "#e2695e",
+        info: "#6fb3e0",
+    },
+    // Oxford: the navy boardroom — deep blue field, cool blue-white
+    // text, a brass accent with an oxford-blue companion.
+    ThemeSeed {
+        id: "abstract-oxford",
+        label: "Oxford (Abstract)",
+        dark: true,
+        bg: "#0c1424",
+        surface: "#111c33",
+        surface_raised: "#1a2745",
+        text: "#dce5f2",
+        text_muted: "#9fb2cc",
+        text_faint: "#6a7c99",
+        accent: "#d2ae62",
+        accent_alt: "#6f9fe0",
+        ok: "#72bd88",
+        warn: "#ddb05c",
+        error: "#e76e63",
+        info: "#78aae4",
+    },
+    // Pine: racing-green console — forest-black grounds deeper and
+    // darker than everforest's gray-greens, mint text, a spring-green
+    // accent with an amber companion.
+    ThemeSeed {
+        id: "abstract-pine",
+        label: "Pine (Abstract)",
+        dark: true,
+        bg: "#0e1511",
+        surface: "#131c16",
+        surface_raised: "#1c2a20",
+        text: "#d8e5da",
+        text_muted: "#9fb4a4",
+        text_faint: "#6b8172",
+        accent: "#4ec98f",
+        accent_alt: "#c9a85f",
+        ok: "#7fc877",
+        warn: "#d8ad50",
+        error: "#e4705f",
+        info: "#66aed6",
+    },
+    // Porcelain: the neutral office light — cool gray grounds (paper is
+    // the WARM cream; this is its gray counterpart), graphite ink,
+    // steel-blue accent with a plum companion.
+    ThemeSeed {
+        id: "abstract-porcelain",
+        label: "Porcelain (Abstract)",
+        dark: false,
+        bg: "#f4f4f6",
+        surface: "#fbfbfd",
+        surface_raised: "#e7e8ec",
+        text: "#27292e",
+        text_muted: "#595e68",
+        text_faint: "#7d828d",
+        accent: "#2f66b0",
+        accent_alt: "#7a4fa8",
+        ok: "#2f7d44",
+        warn: "#8f650a",
+        error: "#bf3b31",
+        info: "#1d6f9b",
+    },
+    // Sage: gray-green reading light — calm botanical grounds, deep
+    // green-gray ink, a moss accent with a terracotta companion;
+    // semantics kept earthy.
+    ThemeSeed {
+        id: "abstract-sage",
+        label: "Sage (Abstract)",
+        dark: false,
+        bg: "#f0f3ec",
+        surface: "#f9fbf6",
+        surface_raised: "#e2e7da",
+        text: "#2d3529",
+        text_muted: "#596253",
+        text_faint: "#7c8676",
+        accent: "#4b7a2f",
+        accent_alt: "#a05a2c",
+        ok: "#3b7d3e",
+        warn: "#91660b",
+        error: "#bb4336",
+        info: "#216d8d",
     },
 ];
 

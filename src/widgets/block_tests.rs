@@ -732,20 +732,20 @@ fn painted_border_contrast_misses_the_floor_on_both_panel_grounds() {
 
     assert_eq!(
         themes().len(),
-        26,
-        "the pinned counts below are against a 26-theme registry"
+        31,
+        "the pinned counts below are against a 31-theme registry"
     );
     assert_eq!(
         surface_below,
-        15,
-        "painted border on `surface` below {}: pinned at 15, got {surface_below}. \
+        18,
+        "painted border on `surface` below {}: pinned at 18, got {surface_below}. \
          If the derivation now earns its floor, invert this into a guarantee.",
         floors::BORDER
     );
     assert_eq!(
         raised_below,
-        26,
-        "painted border on `surface_raised` below {}: pinned at 26, got {raised_below}. \
+        31,
+        "painted border on `surface_raised` below {}: pinned at 31, got {raised_below}. \
          If the derivation now earns its floor, invert this into a guarantee.",
         floors::BORDER
     );
