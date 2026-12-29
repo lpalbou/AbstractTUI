@@ -776,6 +776,21 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         env: &[],
     },
     Shot {
+        name: "menu--hovered",
+        example: "menu",
+        cols: 84,
+        rows: 24,
+        // Open the menu on row 2, then an SGR motion event (button 35)
+        // over the THIRD action: the highlight bar follows the pointer.
+        steps: &[
+            (1800, "\x1b[<2;10;4M\x1b[<2;10;4m"),
+            (500, "\x1b[<35;14;7M"),
+            (500, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    Shot {
         name: "menu--acted",
         example: "menu",
         cols: 84,

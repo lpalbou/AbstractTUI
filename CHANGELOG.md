@@ -61,6 +61,13 @@ to 0.11.0 for the new engine floor, with no API change.
 
 ### Changed
 
+- **`ContextMenu` wears a border box and the highlight follows the
+  pointer.** The menu panel draws a rounded border in `border` ink
+  over `surface_raised`, and the full-width selection bar now
+  tracks mouse hover as well as the arrow keys — in every popup face
+  that shares the option rows (`Select`, `Combobox`, `MultiSelect`),
+  moving the pointer over an enabled row moves the highlight, the way
+  desktop menus behave.
 - **`Block::shadow` paints a half-cell strip** — `▌`/`▀`/`▛` ink over a
   transparent background, hugging the panel's right and bottom edges —
   instead of a full-cell opaque band. The shadow reads as depth rather

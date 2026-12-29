@@ -598,12 +598,16 @@ fn seats(cx: Scope, names: Vec<String>, ids: Vec<String>) -> View {
 }
 ```
 
-`ContextMenu` is an owned popup: Up/Down/Home/End/Page keys move the
-highlight while skipping disabled actions; Enter or Space commits; a left
-press commits a row; Escape, an outside press, anchor disposal, or resize
-dismisses without running an action. The popup closes before `on_action`
-runs, so the callback may dispose the opener or open a replacement safely.
-Empty and fully disabled menus do not open.
+`ContextMenu` is an owned popup wearing a border box in the theme's
+`border` ink over `surface_raised`: Up/Down/Home/End/Page keys move
+the highlight while skipping disabled actions, and the full-width
+highlight bar (the theme's selection pair) also follows the pointer —
+moving the mouse over an enabled row drags the bar there, the way
+desktop menus behave. Enter or Space commits; a left press commits a
+row; Escape, an outside press, anchor disposal, or resize dismisses
+without running an action. The popup closes before `on_action` runs, so
+the callback may dispose the opener or open a replacement safely. Empty
+and fully disabled menus do not open.
 
 **Hover ink.** Ink marks the hot ROW, bold marks the hot ZONE: the row
 under the pointer takes accent ink, and whichever of body/accessory the

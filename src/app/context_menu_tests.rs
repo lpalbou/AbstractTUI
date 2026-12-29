@@ -171,7 +171,8 @@ fn only_left_button_activates_a_menu_row() {
             .expect("menu");
     });
     let (_, bounds) = r.popup_tree().expect("menu tree");
-    let row = bounds.origin();
+    // First row sits inside the border box: origin + (1, 1).
+    let row = Point::new(bounds.x + 1, bounds.y + 1);
 
     r.press(MouseButton::Right, row);
     assert!(actions.borrow().is_empty());
@@ -244,10 +245,11 @@ fn unicode_width_and_visible_window_are_cell_based() {
         .expect("menu");
     });
     let (_, bounds) = r.popup_tree().expect("menu tree");
-    assert_eq!(bounds.h, 2);
+    // Two visible rows + the border box.
+    assert_eq!(bounds.h, 4);
     assert!(
-        bounds.w >= 7,
-        "wide label + gap + hint + insets: {bounds:?}"
+        bounds.w >= 9,
+        "wide label + gap + hint + insets + border: {bounds:?}"
     );
     let before = r.popup_rows();
     assert!(before.iter().any(|row| row.contains('界')), "{before:?}");
@@ -299,6 +301,51 @@ fn list_secondary_press_opens_row_specific_menu_end_to_end() {
     let rows = r.popup_rows();
     assert!(rows.iter().any(|row| row.contains("Promote")), "{rows:?}");
     let (_, bounds) = r.popup_tree().expect("menu tree");
-    r.press(MouseButton::Left, bounds.origin());
+    // First row sits inside the border box: origin + (1, 1).
+    r.press(MouseButton::Left, Point::new(bounds.x + 1, bounds.y + 1));
     assert_eq!(&*actions.borrow(), &["promote"]);
+}
+
+/// The menu wears a border box in the active-border ink, and the
+/// highlight bar follows the pointer: a Move over an enabled row drags
+/// the bar there (delete the `MouseEnter` arm in `option_rows_view`
+/// and the second half goes red).
+#[test]
+fn border_box_wraps_rows_and_highlight_follows_the_pointer() {
+    let mut r = rig(|cx, overlays| {
+        ContextMenu::new([
+            ContextMenuItem::new("promote", "Promote"),
+            ContextMenuItem::new("demote", "Demote"),
+        ])
+        .overlays(overlays)
+        .open(cx, Point::new(2, 1))
+        .expect("menu");
+    });
+    let rows = r.popup_rows();
+    assert!(
+        rows.first().is_some_and(|row| row.contains('╭'))
+            && rows.last().is_some_and(|row| row.contains('╯')),
+        "border box: {rows:?}"
+    );
+    assert!(
+        rows.get(1).is_some_and(|row| row.contains("Promote")),
+        "{rows:?}"
+    );
+
+    // Pointer over the SECOND row (inside the border: +1 col, +2 rows).
+    let (_, bounds) = r.popup_tree().expect("menu tree");
+    r.send(&UiEvent::Mouse(MouseEvent {
+        pos: Point::new(bounds.x + 1, bounds.y + 2),
+        kind: MouseKind::Move,
+        mods: Mods::NONE,
+    }));
+    let t = current_theme().tokens;
+    let (mut tree, bounds) = r.popup_tree().expect("menu tree");
+    tree.layout();
+    let mut canvas = BufferCanvas::new(bounds.size());
+    tree.draw(&mut canvas);
+    let hovered = canvas.cell(Point::new(2, 2)).unwrap();
+    assert_eq!(hovered.2, t.selection_bg, "hovered row wears the bar");
+    let first = canvas.cell(Point::new(2, 1)).unwrap();
+    assert_ne!(first.2, t.selection_bg, "the bar left the seed row");
 }

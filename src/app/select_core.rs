@@ -348,8 +348,8 @@ pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
                         .style(LayoutStyle::line(1).shrink(0.0))
                         .role(Role::MenuItem)
                         .access_label(label.clone())
-                        .on(Phase::Bubble, move |ctx, ev| {
-                            if let UiEvent::Mouse(m) = ev {
+                        .on(Phase::Bubble, move |ctx, ev| match ev {
+                            UiEvent::Mouse(m) => {
                                 if matches!(
                                     m.kind,
                                     crate::ui::MouseKind::Down(crate::ui::MouseButton::Left)
@@ -360,6 +360,13 @@ pub(crate) fn option_rows_view(t: &TokenSet, rows: OptionRows) -> View {
                                     ctx.stop_propagation();
                                 }
                             }
+                            // The highlight bar follows the pointer (menus
+                            // behave like menus); keyboard movement still
+                            // works because keys move `highlight` directly.
+                            UiEvent::MouseEnter if !disabled => {
+                                highlight.set_if_changed(pos);
+                            }
+                            _ => {}
                         })
                         .draw(move |canvas, rect| {
                             let (fg, bg) = if disabled {

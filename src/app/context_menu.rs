@@ -188,9 +188,11 @@ impl ContextMenu {
             .unwrap_or(0)
             .max(self.min_width)
             .max(4);
+        // The panel wears a one-cell border box; +2 covers it on both
+        // axes (rows stay content-sized inside).
         let width = PanelWidth::Content {
-            min: self.min_width.min(viewport.w.max(1)),
-            max: natural_width,
+            min: (self.min_width + 2).min(viewport.w.max(1)),
+            max: natural_width + 2,
         };
         let anchor = PanelAnchor::cell(screen_position);
         // `Popup::open` may shorten a panel near a viewport edge. Feed
@@ -199,13 +201,13 @@ impl ContextMenu {
         let placed = place_panel(
             viewport,
             anchor.rect,
-            Size::new(natural_width, wanted_rows as i32),
+            Size::new(natural_width + 2, wanted_rows as i32 + 2),
             width,
         );
         if placed.is_empty() {
             return None;
         }
-        let visible = placed.h.max(1) as usize;
+        let visible = (placed.h - 2).max(1) as usize;
 
         let items = Rc::new(self.items);
         let action: ActionCallback = Rc::new(RefCell::new(self.on_action));
@@ -294,16 +296,40 @@ impl ContextMenu {
                 };
                 let ink = theme.text;
                 let ground = theme.surface_raised;
+                let stroke = theme.border;
                 Element::new()
                     .style(
                         LayoutStyle::column()
                             .width(Dimension::Percent(1.0))
-                            .height(Dimension::Percent(1.0)),
+                            .height(Dimension::Percent(1.0))
+                            .padding(crate::layout::Edges::all(1)),
                     )
                     .role(Role::Menu)
                     .access_label(access_label.clone())
                     .draw(move |canvas, rect| {
-                        canvas.fill_styled(rect, ' ', &Style::new().fg(ink).bg(ground));
+                        let style = Style::new().fg(ink).bg(ground);
+                        canvas.fill_styled(rect, ' ', &style);
+                        if rect.w < 2 || rect.h < 2 {
+                            return;
+                        }
+                        // Border box in the resting stroke: the raised
+                        // ground already separates the menu from the
+                        // page; a hot ink here would read as an alert.
+                        let b = Style::new().fg(stroke).bg(ground);
+                        let (top, bottom) = (rect.y, rect.bottom() - 1);
+                        let (left, right) = (rect.x, rect.right() - 1);
+                        for x in (left + 1)..right {
+                            canvas.print_styled(Point::new(x, top), "─", &b);
+                            canvas.print_styled(Point::new(x, bottom), "─", &b);
+                        }
+                        for y in (top + 1)..bottom {
+                            canvas.print_styled(Point::new(left, y), "│", &b);
+                            canvas.print_styled(Point::new(right, y), "│", &b);
+                        }
+                        canvas.print_styled(Point::new(left, top), "╭", &b);
+                        canvas.print_styled(Point::new(right, top), "╮", &b);
+                        canvas.print_styled(Point::new(left, bottom), "╰", &b);
+                        canvas.print_styled(Point::new(right, bottom), "╯", &b);
                     })
                     .on(Phase::Bubble, key_handler)
                     .child(option_rows_view(
@@ -327,7 +353,7 @@ impl ContextMenu {
             viewport,
             anchor,
             width,
-            Size::new(natural_width, visible as i32),
+            Size::new(natural_width + 2, visible as i32 + 2),
             build,
         )?;
         popup.on_dismiss({
