@@ -14,8 +14,9 @@ engine maintains: notification chips now speak the semantic vocabulary
 (info/ok/warn/error), stack instead of overprinting, and wrap long
 messages; `Block` gains a bottom-stroke footer, a dashed border family
 and a LIVE focus ring (`focus_within_signal` + `focused_border` — one
-signal, no dyn_view, no remount); the flex solver completes the CSS
-justify vocabulary. Additive in behavior — existing code renders
+signal, no dyn_view, no remount) with window-manager click-to-focus
+(`click_to_focus`: press anywhere in a pane to select it); the flex
+solver completes the CSS justify vocabulary. Additive in behavior — existing code renders
 byte-identically — but new variants on two exhaustive public enums
 make this a minor release. The extension crates move to 0.10.0 for the
 new engine floor, with no API change.
@@ -62,12 +63,21 @@ new engine floor, with no API change.
   adds a WEIGHT change on selection (Rounded at rest → Heavy selected).
   The content inset is reserved once for whichever ring state draws
   strokes, so children never shift when focus arrives.
+- **Click-to-focus panes** — `Element::click_to_focus()` (surfaced as
+  `Block::click_to_focus()`): a press anywhere in the subtree that
+  lands on non-focusable space — padding, gaps, the border, the
+  title — moves focus INTO the pane, window-manager style, instead of
+  changing nothing. With `Element::focus_memory()` the press restores
+  the pane's last-focused widget; without it, the first focusable. A
+  press directly on a focusable widget still focuses that widget, and
+  a press in an already-selected pane changes nothing. Selecting a
+  pane no longer requires aiming at a control.
 - **Three new examples** — `toasts` (the typed faces, the stack, the
   wrap), `panels` (the five border families, stroke titles and footers
   at every alignment, focus ring, shadow lift, the justify vocabulary)
-  and `pane_focus` (four panes, the engine-maintained ring, Alt+arrow
-  spatial pane jumps; its settings pane holds three focusables under
-  one steady ring). The prelude now also exports `Tone` and
+  and `pane_focus` (four panes, the engine-maintained ring,
+  click-anywhere pane selection, Alt+arrow spatial pane jumps; its
+  settings pane holds three focusables under one steady ring). The prelude now also exports `Tone` and
   `TitleAlign`.
 
 ## [0.10.0] - 2026-11-17

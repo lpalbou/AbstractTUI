@@ -51,6 +51,9 @@ pub(super) struct Inst {
     /// Focus-containment binding (`Element::focus_within_signal`):
     /// kept truthful by `set_focus`'s path diff and the unmount sweep.
     pub(super) focus_within: Option<crate::reactive::Signal<bool>>,
+    /// A press on non-focusable space in this subtree focuses INTO it
+    /// (`Element::click_to_focus` — resolved by `click_focus_target`).
+    pub(super) click_to_focus: bool,
     /// Run this node's own draw even when its rect is fully outside
     /// the clip (measurement-readback probes — see
     /// [`Element::probe_when_culled`](super::Element::probe_when_culled)).

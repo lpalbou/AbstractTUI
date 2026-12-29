@@ -155,6 +155,16 @@ the app sets it (`app.tree().focus_first()` after `mount`, or
 `set_focus`; programmatic focus crosses focus traps, which constrain
 Tab cycling only).
 
+**Click-to-focus panes** reclaim the empty space:
+`Element::click_to_focus()` (surfaced as `Block::click_to_focus()`)
+makes a press anywhere in the subtree — padding, gaps, border, title —
+move focus INTO it, window-manager style, so selecting a pane never
+requires aiming at a control. The press lands on the pane's
+last-focused widget when the element also carries `.focus_memory()`,
+otherwise on its first focusable; a press directly on a focusable
+widget still focuses that widget, and a press in an already-selected
+pane changes nothing.
+
 **An app whose first screen has a text field should say so.** Without
 `.autofocus()`, the first keystrokes reach the root instead of the
 field, and the user has to Tab or click into it before typing lands.
@@ -219,8 +229,9 @@ diff (Tab, clicks, spatial `focus_next_in`, programmatic `set_focus`)
 and cleared when a `Dyn` rebuild unmounts the focused subtree. The
 transition also damages the bound element's rect, so chrome may peek
 the signal `get_untracked` in its draw closure and restyle with no
-remount — `Block::focus_within_signal` + `Block::focused_border` build
-the whole selected-pane idiom on it (`cargo run --example pane_focus`).
+remount — `Block::focus_within_signal` + `Block::focused_border` +
+`Block::click_to_focus` build the whole selected-pane idiom on it
+(`cargo run --example pane_focus`).
 
 ### Double-click
 
@@ -348,7 +359,7 @@ Controlled-mode bindings are named after the STATE they bind: `value`
 (`Scroll`) — new widgets follow the state-name rule; the one historical
 outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 
-- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring — static (`.focused(bool)`) or LIVE (`.focus_within_signal(sig)`: the engine holds the signal true while focus is anywhere inside the block and the chrome repaints through damage, no dyn_view, no remount; `.focused_border(kind)` adds a weight change, Plain at rest → Heavy selected), `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the chrome vocabulary; `cargo run --example pane_focus` the live ring.
+- **Block** — the bordered panel primitive: title, a `footer` riding the bottom stroke (the conventional home for key hints; both truncate and take a `TitleAlign`), fill, focus ring — static (`.focused(bool)`) or LIVE (`.focus_within_signal(sig)`: the engine holds the signal true while focus is anywhere inside the block and the chrome repaints through damage, no dyn_view, no remount; `.focused_border(kind)` adds a weight change, Plain at rest → Heavy selected; `.click_to_focus()` makes a press anywhere in the pane select it), `BorderKind` (plain/rounded/double/heavy/dashed — dashed is the quiet frame for secondary surfaces), and an opt-in close affordance (`on_close` — a mouse-only ✕ on the title row; see the Block section below). `cargo run --example panels` shows the chrome vocabulary; `cargo run --example pane_focus` the live ring.
 - **Button** — clickable label; hover/pressed/focused/disabled visuals; Enter/Space or mouse fires `on_click`.
 - **TextInput** — single-line editor: grapheme-cluster-atomic cursoring, selection, word jumps, click-to-cursor (a press puts the cursor on the character under the pointer and never selects), `on_change`/`on_submit`; `.masked(true)` for secret fields (bullets on screen AND in the accessibility export).
 - **TextArea** — multiline composer: soft wrap, vertical caret with goal column, grow-to-content between `rows(min, max)`, submit-vs-newline policy, history recall, block paste, wheel scrolling (the window moves, the caret stays; any edit re-attaches), and a caret-cell anchor for completion dropdowns (`TextAreaState` is the app wire).

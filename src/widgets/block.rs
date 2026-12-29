@@ -120,6 +120,7 @@ pub struct Block {
     footer_align: TitleAlign,
     focused: bool,
     focus_within: Option<crate::reactive::Signal<bool>>,
+    click_to_focus: bool,
     fill: Option<Rgba>,
     shadow: Option<Rgba>,
     layout: LayoutStyle,
@@ -138,6 +139,7 @@ impl Block {
             footer_align: TitleAlign::Right,
             focused: false,
             focus_within: None,
+            click_to_focus: false,
             fill: None,
             shadow: None,
             layout: LayoutStyle::default(),
@@ -218,6 +220,20 @@ impl Block {
     /// forces the ring on regardless of the signal.
     pub fn focus_within_signal(mut self, sig: crate::reactive::Signal<bool>) -> Block {
         self.focus_within = Some(sig);
+        self
+    }
+
+    /// Window-manager CLICK-TO-FOCUS for the pane
+    /// ([`Element::click_to_focus`]): a press anywhere in the block —
+    /// padding, gaps, the border, the title — moves focus into it (its
+    /// last-focused widget under `Element::focus_memory`, else its
+    /// first focusable), so selecting a pane never requires aiming at
+    /// a control. A press directly on a focusable widget still focuses
+    /// that widget. Pairs naturally with
+    /// [`focus_within_signal`](Block::focus_within_signal): click a
+    /// pane, its ring lights.
+    pub fn click_to_focus(mut self) -> Block {
+        self.click_to_focus = true;
         self
     }
 
@@ -393,6 +409,9 @@ impl Block {
             // The engine keeps the binding truthful (set_focus path
             // diff + the unmount sweep); the block only wears it.
             el = el.focus_within_signal(sig);
+        }
+        if self.click_to_focus {
+            el = el.click_to_focus();
         }
         if closable {
             // Zero-area paints are normally skipped (the fusion rule);

@@ -1420,3 +1420,85 @@ fn focus_within_signal_tracks_containment_and_unmount_drop() {
     assert!(!a.get(), "explicit blur releases the pane");
     root.dispose();
 }
+
+#[test]
+fn click_to_focus_forwards_dead_space_presses_into_the_pane() {
+    // Two click-to-focus panes — A also records focus memory, D does
+    // not — plus a bare focusable C. The targeting rule: the nearest
+    // focusable-or-click-to-focus ancestor of the hit decides.
+    //   A (0,0,10,2): a1 (0,0,3,1), a2 (0,1,3,1)   [memory]
+    //   D (10,0,5,2): d1 (10,0,3,1), d2 (10,1,3,1)
+    //   C (15,0,3,1)
+    fn press(tree: &mut UiTree, x: i32, y: i32) {
+        tree.dispatch(&UiEvent::Mouse(MouseEvent {
+            pos: Point::new(x, y),
+            kind: MouseKind::Down(MouseButton::Left),
+            mods: Mods::NONE,
+        }));
+    }
+    let (root, mut tree) = mounted(Size::new(20, 2), |_cx| {
+        Element::new()
+            .style(Style::row())
+            .child(
+                Element::new()
+                    .style(Style::column().width(Dimension::Cells(10)))
+                    .click_to_focus()
+                    .focus_memory()
+                    .child(focusable_box(3, 1).build())
+                    .child(focusable_box(3, 1).build())
+                    .build(),
+            )
+            .child(
+                Element::new()
+                    .style(Style::column().width(Dimension::Cells(5)))
+                    .click_to_focus()
+                    .child(focusable_box(3, 1).build())
+                    .child(focusable_box(3, 1).build())
+                    .build(),
+            )
+            .child(focusable_box(3, 1).build())
+            .build()
+    });
+    tree.layout();
+    let focused_rect = |tree: &UiTree| tree.rect_of(tree.focused().expect("something focused"));
+
+    press(&mut tree, 8, 0); // dead space in A
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(0, 0, 3, 1),
+        "dead space focuses the pane's first focusable"
+    );
+    tree.dispatch(&UiEvent::Key(KeyEvent::plain(Key::Tab))); // a1 -> a2
+    press(&mut tree, 16, 0); // directly on C
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(15, 0, 3, 1),
+        "a press on a focusable widget still targets it directly"
+    );
+    press(&mut tree, 8, 1); // dead space in A again
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(0, 1, 3, 1),
+        "a memory pane restores its last-focused widget, not tab order"
+    );
+    press(&mut tree, 14, 0); // dead space in D (no memory)
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(10, 0, 3, 1),
+        "a memoryless pane falls back to its first focusable"
+    );
+    tree.dispatch(&UiEvent::Key(KeyEvent::plain(Key::Tab))); // d1 -> d2
+    press(&mut tree, 14, 0); // dead space in D while focus is inside it
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(10, 1, 3, 1),
+        "an already-selected pane ignores the press (no jump to first)"
+    );
+    press(&mut tree, 19, 1); // dead space outside every pane
+    assert_eq!(
+        focused_rect(&tree),
+        Rect::new(10, 1, 3, 1),
+        "non-pane dead space keeps the keyboard anchored"
+    );
+    root.dispose();
+}

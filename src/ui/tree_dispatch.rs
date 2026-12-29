@@ -520,15 +520,18 @@ impl UiTree {
                         // The press cell anchors the capture heal.
                         core.capture_pos = Some(m.pos);
                     }
-                    // TARGETING RULE (documented): a click focuses the
-                    // NEAREST FOCUSABLE ANCESTOR-OR-SELF of the hit target
-                    // (clicking a button's label focuses the button; a
-                    // list row, the list). Clicking non-focusable space
-                    // changes nothing — terminal apps keep the keyboard
-                    // anchored rather than blurring into the void. A
-                    // handler's explicit `request_focus` (applied below)
-                    // overrides this default.
-                    if let Some(f) = self.focusable_ancestor_of(target) {
+                    // TARGETING RULE (documented): walking up from the
+                    // hit target, the NEAREST focusable or
+                    // click-to-focus node decides — a focusable takes
+                    // focus itself (clicking a button's label focuses
+                    // the button; a list row, the list); a
+                    // click-to-focus pane forwards focus INTO itself
+                    // (`click_focus_target`). Other non-focusable
+                    // space changes nothing — terminal apps keep the
+                    // keyboard anchored rather than blurring into the
+                    // void. A handler's explicit `request_focus`
+                    // (applied below) overrides this default.
+                    if let Some(f) = self.click_focus_target(target) {
                         if self.core.borrow().focus != Some(f) {
                             self.set_focus(Some(f));
                         }
@@ -572,7 +575,7 @@ impl UiTree {
 
     // Focus + hover transitions live in `ui::focus` (same type, split
     // file): focus_next/prev, set_focus, is_focused, update_hover,
-    // focusable_ancestor_of and the trap machinery.
+    // click_focus_target and the trap machinery.
 
     pub(in crate::ui) fn path_to(&self, target: ViewId) -> Vec<ViewId> {
         let core = self.core.borrow();

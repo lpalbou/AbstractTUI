@@ -48,6 +48,17 @@ Four additive surfaces, no breaking change:
    cannot express "any of several focusables inside" and remounts the
    pane on every focus change (dropping focus silently — mount.rs's
    own policy note).
+6. **Click-to-focus panes** (same-day follow-up, operator report "I
+   have to be very precise on selecting the pane"):
+   `Element::click_to_focus` (surfaced as `Block::click_to_focus`).
+   The click-targeting rule generalizes — walking up from the hit
+   node, the NEAREST focusable or click-to-focus node decides: a
+   focusable takes focus itself (unchanged), a click-to-focus pane
+   forwards focus INTO itself (`click_focus_target` in `ui/focus.rs`)
+   — to the `focus_memory` remembered descendant when recorded, else
+   the first focusable with a non-empty rect; focus already inside
+   stays put. Dead space in a pane (padding, gaps, border, title) now
+   selects the pane instead of doing nothing.
 
 Prelude additions: `Tone`, `TitleAlign`.
 
@@ -66,7 +77,10 @@ Prelude additions: `Tone`, `TitleAlign`.
 - `src/ui/mod_tests.rs`:
   `focus_within_signal_tracks_containment_and_unmount_drop` (Tab in,
   Tab across, Dyn-rebuild silent drop, explicit blur — on wrappers
-  that are NOT focusable, which `focus_signal` cannot serve).
+  that are NOT focusable, which `focus_signal` cannot serve);
+  `click_to_focus_forwards_dead_space_presses_into_the_pane` (first
+  focusable, memory restore, direct-focusable precedence,
+  already-selected no-op, outside dead space inert).
 - `src/widgets/block_tests.rs`: `focus_within_ring_follows_the_
   keyboard_live` (two Blocks, no dyn_view: Heavy + `border_focus` on
   the containing pane only, swapping on Tab through pure repaints).

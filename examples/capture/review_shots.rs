@@ -587,4 +587,19 @@ pub const REVIEW_SHOTS: &[Shot] = &[
         steps: &[(1800, "\t\t\t"), (400, "\x03")],
         env: &[],
     },
+    Shot {
+        name: "pane_focus--click-selects",
+        example: "pane_focus",
+        cols: 100,
+        rows: 28,
+        // No Tab at all: one SGR mouse press (+release) on DEAD SPACE
+        // inside the settings pane (row 10, col 70 — below the
+        // checkbox) selects the pane via click-to-focus; the ring
+        // lights and the footer names it.
+        steps: &[
+            (1800, "\x1b[<0;70;10M\x1b[<0;70;10m"),
+            (400, "\x03"),
+        ],
+        env: &[],
+    },
 ];

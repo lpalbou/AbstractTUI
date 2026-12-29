@@ -7,8 +7,10 @@
 //! cycle to its subtree while focus is inside (modal pattern) — traps
 //! gate TRAVERSAL, not authority (`set_focus` crosses them). Clicking
 //! focuses the nearest focusable ancestor-or-self of the hit target;
-//! clicking non-focusable space changes nothing. FocusIn/FocusOut are
-//! delivered target-only.
+//! non-focusable space inside a CLICK-TO-FOCUS container
+//! (`Element::click_to_focus`) focuses INTO the container (remembered
+//! descendant, else first focusable); other non-focusable space
+//! changes nothing. FocusIn/FocusOut are delivered target-only.
 //!
 //! HOVER MODEL (DOM `mouseenter` semantics): the hovered PATH is
 //! root->deepest under the pointer; membership = hovered. On change,
@@ -389,18 +391,64 @@ impl UiTree {
         }
     }
 
-    /// Nearest focusable ancestor-or-self (click-to-focus targeting).
-    pub(super) fn focusable_ancestor_of(&self, id: ViewId) -> Option<ViewId> {
-        let core = self.core.borrow();
-        let mut cur = Some(id);
-        while let Some(node) = cur {
-            let inst = core.insts.get(node.0)?;
-            if inst.focusable {
-                return Some(node);
+    /// Where a press that hit `hit` should move focus (the Down arm of
+    /// `tree_dispatch`). Walking ancestors from the hit node, the
+    /// NEAREST node that is either FOCUSABLE or a CLICK-TO-FOCUS
+    /// container decides:
+    ///
+    /// - focusable → itself (clicking a button's label focuses the
+    ///   button; a list row, the list);
+    /// - `Element::click_to_focus` → focus moves INTO it: its
+    ///   remembered descendant when it records focus memory (alive,
+    ///   still focusable, still inside), otherwise its first focusable
+    ///   descendant with a non-empty rect. Focus already inside stays
+    ///   put — the pane is already selected.
+    ///
+    /// Dead space under neither returns `None`: the keyboard stays
+    /// anchored rather than blurring into the void.
+    pub(super) fn click_focus_target(&self, hit: ViewId) -> Option<ViewId> {
+        let container = {
+            let core = self.core.borrow();
+            let mut cur = Some(hit);
+            loop {
+                let node = cur?;
+                let inst = core.insts.get(node.0)?;
+                if inst.focusable {
+                    return Some(node);
+                }
+                if inst.click_to_focus {
+                    break node;
+                }
+                cur = inst.parent;
             }
-            cur = inst.parent;
-        }
-        None
+        };
+        let contains = |core: &std::cell::Ref<'_, super::tree::TreeCore>,
+                        id: Option<ViewId>|
+         -> bool {
+            let mut cur = id;
+            while let Some(node) = cur {
+                if node == container {
+                    return true;
+                }
+                cur = core.insts.get(node.0).and_then(|i| i.parent);
+            }
+            false
+        };
+        let remembered = {
+            let core = self.core.borrow();
+            if contains(&core, core.focus) {
+                return None; // already selected: the press changes nothing
+            }
+            core.focus_memory.get(&container).copied().filter(|r| {
+                core.insts.get(r.0).map(|i| i.focusable).unwrap_or(false)
+                    && contains(&core, Some(*r))
+            })
+        };
+        remembered.or_else(|| {
+            self.focusables_within(Some(container))
+                .into_iter()
+                .find(|id| !self.rect_of(*id).is_empty())
+        })
     }
 
     /// Deepest ancestor-or-self of `id` marked as a focus trap.

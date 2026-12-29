@@ -15,10 +15,14 @@
 //!
 //! Navigation is the engine's: Tab/Shift-Tab cycle every focusable;
 //! Alt+arrows jump PANES by geometry (`UiTree::focus_next_in`, wired
-//! in a few lines at the bottom). The footer names the selected pane
-//! reactively from the same signals the rings use.
+//! in a few lines at the bottom); and every pane is CLICK-TO-FOCUS
+//! (`Block::click_to_focus`) — a press anywhere in a pane, dead space
+//! included, selects it, landing on the widget you last used there
+//! (`focus_memory`). The footer names the selected pane reactively
+//! from the same signals the rings use.
 //!
-//! Keys: Tab/Shift-Tab cycle · Alt+←→↑↓ jump panes · t theme · q quit.
+//! Keys: click a pane · Tab/Shift-Tab cycle · Alt+←→↑↓ jump panes ·
+//! t theme · q quit.
 //!
 //! Try: `cargo run --example pane_focus`
 //! Docs: docs/api.md § "widgets — the built-in library" (Block) and
@@ -74,11 +78,15 @@ fn main() -> abstracttui::base::Result<()> {
                             .border(BorderKind::Rounded)
                             .focused_border(BorderKind::Heavy)
                             .focus_within_signal(sig)
+                            .click_to_focus()
                             .title(title)
                             .fill(t.surface)
                             .layout(LayoutStyle::column().gap(1).grow(1.0))
                             .child(body)
                             .element(&t)
+                            // click-to-focus consults the pane's memory:
+                            // clicking back in lands where you left off.
+                            .focus_memory()
                             .build()
                     };
                     let sessions = List::new(vec![
@@ -168,7 +176,7 @@ fn main() -> abstracttui::base::Result<()> {
                     "none"
                 };
                 text(format!(
-                    "selected pane: {selected} · tab/shift-tab cycle · alt+arrows jump panes · t theme · q quit"
+                    "selected pane: {selected} · click a pane · tab cycles · alt+arrows jump · t theme · q quit"
                 ))
             }))
             .build()

@@ -178,6 +178,9 @@ pub struct Element {
     /// subtree (self included). See [`Element::focus_within_signal`].
     /// Boxed for the same variant-size reason as `rect_sig`.
     pub(crate) focus_within: Option<Box<Signal<bool>>>,
+    /// A press on non-focusable space inside this subtree moves focus
+    /// INTO it — see [`Element::click_to_focus`].
+    pub(crate) click_to_focus: bool,
     /// Draw even when culled (measurement probes) — see
     /// [`Element::probe_when_culled`].
     pub(crate) probe_when_culled: bool,
@@ -215,6 +218,7 @@ impl Element {
             focus_memory: false,
             autofocus: false,
             focus_within: None,
+            click_to_focus: false,
             probe_when_culled: false,
             rect_sig: None,
             padding_floor: None,
@@ -583,6 +587,23 @@ impl Element {
     /// remount — `Block::focus_within_signal` rides exactly that.
     pub fn focus_within_signal(mut self, within: Signal<bool>) -> Element {
         self.focus_within = Some(Box::new(within));
+        self
+    }
+
+    /// Window-manager CLICK-TO-FOCUS for a pane: a press anywhere in
+    /// this subtree that lands on NON-FOCUSABLE space moves focus into
+    /// the pane instead of changing nothing — to the pane's
+    /// last-focused widget when this element also carries
+    /// [`focus_memory`](Element::focus_memory), otherwise to its first
+    /// focusable descendant (document order). A press that hits a
+    /// focusable widget directly still focuses that widget — this only
+    /// reclaims the dead space (padding, gaps, borders, titles), so
+    /// "click a pane to select it" works without aiming at a control.
+    /// When focus is already inside, the press changes nothing. The
+    /// NEAREST deciding ancestor wins: a click-to-focus pane nested in
+    /// a focusable container claims its own interior.
+    pub fn click_to_focus(mut self) -> Element {
+        self.click_to_focus = true;
         self
     }
 

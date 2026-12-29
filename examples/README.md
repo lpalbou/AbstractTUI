@@ -38,7 +38,7 @@ the previous one:
 | 4 · interaction | `prompt_line.rs` | a `❯` prompt line: the default `TextArea` (no frame, caret right after the leader) above one with `strokes(true)` |
 | 4 · interaction | `modal_backdrop.rs` | a `Modal` over a busy page: the solid panel, the dimmed backdrop (toggle it), stacked modals, `ChoicePrompt` on the same backdrop |
 | 4 · interaction | `toasts.rs` | typed toasts (`info`/`ok`/`warn`/`error`: tone bar, glyph, per-tone durations), the neutral chip, word-wrap, and the top-right stack closing rank |
-| 4 · interaction | `pane_focus.rs` | the selected panel, highlighted by the engine: `focus_within_signal` rings (color + weight) with zero app bookkeeping, Alt+arrow spatial pane jumps |
+| 4 · interaction | `pane_focus.rs` | the selected panel, highlighted by the engine: `focus_within_signal` rings (color + weight) with zero app bookkeeping, click-anywhere pane selection, Alt+arrow spatial pane jumps |
 | 4 · interaction | `hovercard.rs` | `Tooltip` and rich hover cards on citation chips — reachable by hover AND by Tab, dismissed by Escape, with the `… N more` marker on a card the viewport cannot fit |
 | 5 · content + live data | `feed.rs` | background threads → bounded ingestion → `Feed` with follow-tail |
 | 5 · content + live data | `transcript.rs` | streaming markdown chat: tables render live, composer with completion |
@@ -308,11 +308,13 @@ keyboard through `Block::focus_within_signal`, the tree's
 `:focus-within`. No per-pane `dyn_view`, no remount, no focus
 bookkeeping; the settings pane holds three focusables under one steady
 ring (the case the inner-widget `focus_signal` recipe cannot express).
-Alt+arrows jump panes by geometry; the footer names the selected pane
-from the same signals.
+Every pane is click-to-focus (`Block::click_to_focus`): a press
+anywhere in a pane — dead space included — selects it, landing on the
+widget you last used there (`focus_memory`). Alt+arrows jump panes by
+geometry; the footer names the selected pane from the same signals.
 
-- Keys: Tab/Shift-Tab cycle · Alt+←→↑↓ jump panes · `t` theme ·
-  `q` quit.
+- Keys: click a pane · Tab/Shift-Tab cycle · Alt+←→↑↓ jump panes ·
+  `t` theme · `q` quit.
 - Needs: any tty.
 - Looks like: exactly one pane at a time wearing a heavy, accent-inked
   frame, switching instantly as focus moves — even between widgets
