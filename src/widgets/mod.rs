@@ -60,6 +60,7 @@ pub mod table;
 pub mod tabs;
 pub mod textarea;
 pub mod thinking_fold;
+pub mod tree;
 pub mod viewport3d;
 
 /// Re-exported beside [`Image`] (RT8-4): the pixel type
@@ -130,6 +131,9 @@ pub use input::PasteAction;
 pub use thinking_fold::{ThinkingFold, ThinkingFoldState};
 // Appended (app-kits 1260, the chrome wave): the named-slot status bar.
 pub use status_bar::{BarFit, BarItem, Slot, StatusBar};
+// Appended (app-kits 0570): the virtualized hierarchy with keyed nodes
+// + lazy children.
+pub use tree::{Tree, TreeNode, TreeState};
 
 /// Shared callback-slot shape for interactive widgets: the builder's
 /// `Option<Box<dyn FnMut(..)>>` moved behind `Rc<RefCell<..>>` so
@@ -209,7 +213,7 @@ mod lint_tests {
     /// below enforces against the module declarations above; private
     /// SHIPPED siblings — `feed_typeset.rs`, split for file-size
     /// discipline — join the list by hand, they are widget source too.)
-    const SOURCES: [(&str, &str); 60] = [
+    const SOURCES: [(&str, &str); 62] = [
         ("session_card.rs", include_str!("session_card.rs")),
         ("mod.rs", include_str!("mod.rs")),
         ("status_bar.rs", include_str!("status_bar.rs")),
@@ -287,6 +291,10 @@ mod lint_tests {
         // TextArea's mention-chip sibling (the @entity wave), by hand.
         ("textarea_chips.rs", include_str!("textarea_chips.rs")),
         ("thinking_fold.rs", include_str!("thinking_fold.rs")),
+        ("tree.rs", include_str!("tree.rs")),
+        // Tree's model sibling (app-kits 0570): widget source too,
+        // listed by hand like feed_typeset.rs.
+        ("tree_model.rs", include_str!("tree_model.rs")),
         ("viewport3d.rs", include_str!("viewport3d.rs")),
     ];
 
