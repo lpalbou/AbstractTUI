@@ -28,8 +28,8 @@
 //! I wrote up that uniformity as if it were a finding.
 //!
 //! It was an artefact of the list. Measuring **every pair** of the five
-//! opaque grounds instead — 10 pairs per theme, 260 in all — finds 15
-//! collapses across SIX different pairs, in 15 of the 26 themes. The
+//! opaque grounds instead — 10 pairs per theme, 310 in all — finds 15
+//! collapses across SIX different pairs, in 15 of the 31 themes. The
 //! hand-picked set missed `shadow_ground` entirely (4 collapses, and its
 //! only job is elevation), missed `surface_raised vs selection_bg` (2),
 //! and missed `bg vs surface_raised` (1). Nearly half the affected themes
@@ -85,7 +85,8 @@ fn ground_pairs(t: &TokenSet) -> Vec<(String, Rgba, Rgba)> {
 }
 
 /// Every theme+pair that currently collapses at 256 colours, measured
-/// exhaustively. Fifteen of the twenty-six themes have one.
+/// exhaustively. Fifteen of the thirty-one themes have one; none of the
+/// five professional themes (0.13) collapses a pair.
 ///
 /// Two of them are the house themes, and `abstract-dark` is the engine
 /// default — so out of the box, on a 256-colour terminal, this library
@@ -250,7 +251,7 @@ fn selection_survives_against_bg_but_not_against_every_ground() {
 }
 
 /// Ansi16 is measured for the record and deliberately NOT asserted
-/// against a floor: 98 of 260 ground pairs collapse there, and the
+/// against a floor: 121 of 310 ground pairs collapse there, and the
 /// number is not actionable, because the 16 system registers are
 /// user-themable. A terminal's `color4` is whatever the user set it to,
 /// so no build-time check can know the rendered colour. `color.rs` says
@@ -270,7 +271,7 @@ fn ansi16_ground_collapse_is_measured_and_unknowable() {
             }
         }
     }
-    assert_eq!(total, 260, "26 themes x 10 ground pairs");
+    assert_eq!(total, 310, "31 themes x 10 ground pairs");
     assert!(
         collapsed > 0 && collapsed < total,
         "expected SOME 16-colour collapse and not total collapse, got \
@@ -1232,7 +1233,7 @@ fn ground_inversions() -> Vec<(String, String, String, f32, f32)> {
 }
 
 #[test]
-fn the_separator_invents_edges_in_exactly_seven_known_pairs() {
+fn the_separator_invents_edges_in_exactly_eight_known_pairs() {
     let found = ground_inversions();
     let names: Vec<String> = found
         .iter()
@@ -1240,7 +1241,7 @@ fn the_separator_invents_edges_in_exactly_seven_known_pairs() {
         .collect();
     assert_eq!(
         found.len(),
-        7,
+        8,
         "the invented-edge set CHANGED. Fewer means the fix landed — update \
          this to `assert!(found.is_empty())` and close the row. More means a \
          new theme or a separator change widened a KNOWN defect. Found: {names:?}"
@@ -1361,8 +1362,8 @@ fn the_registry_ground_overlap_report_is_the_measured_size() {
         all.iter().map(|o| o.theme.as_str()).collect();
     assert_eq!(
         (all.len(), themes_hit.len()),
-        (44, 22),
-        "the authored ground-overlap set changed: {} pairs across {} of 26 themes",
+        (54, 27),
+        "the authored ground-overlap set changed: {} pairs across {} of 31 themes",
         all.len(),
         themes_hit.len()
     );
@@ -1457,6 +1458,14 @@ const SHIPPED_GROUND_INDICES: &[(&str, [u8; 5])] = &[
     ("abstract-ember", [233, 234, 235, 238, 232]),
     ("abstract-midnight", [235, 233, 234, 238, 232]),
     ("abstract-dawn", [255, 231, 254, 152, 251]),
+    // The professional set (0.13), appended at introduction with the
+    // plain assignment each shipped with. The baseline grows with the
+    // registry; the pre-existing rows never move.
+    ("abstract-graphite", [233, 234, 235, 237, 232]),
+    ("abstract-oxford", [233, 234, 235, 238, 232]),
+    ("abstract-pine", [233, 234, 235, 238, 232]),
+    ("abstract-porcelain", [255, 231, 254, 152, 251]),
+    ("abstract-sage", [255, 231, 254, 151, 251]),
 ];
 
 /// **(B), the undeclared default.** Every built-in theme is silent, so
@@ -1539,16 +1548,17 @@ fn opting_in_without_naming_a_pair_changes_nothing_in_any_theme() {
 /// A theme that declares all ten of its ground pairs `Same` — the
 /// maximal opt-in, and the upper bound on what any declaration can do —
 /// lets its colliding grounds share an entry. That closes **three** of
-/// the seven invented edges. It cannot close the other four, and
+/// the eight invented edges. It cannot close the other five, and
 /// measuring WHY corrects this file's own account of the defect:
 ///
-/// `gruvbox surface_raised/selection_bg`, `rose-pine-dawn` and
-/// `abstract-paper selection_bg/shadow_ground`, and `abstract-dawn
-/// selection_bg/shadow_ground` have DIFFERENT NATURAL ENTRIES. Nothing
+/// `gruvbox surface_raised/selection_bg` and the
+/// `selection_bg/shadow_ground` pairs of `rose-pine-dawn`,
+/// `abstract-paper`, `abstract-dawn` and `abstract-porcelain` have
+/// DIFFERENT NATURAL ENTRIES. Nothing
 /// displaced them: `nearest_xterm256` alone lands them on entries further
 /// apart than the colours are, and the set assignment leaves both where
 /// they fell — under either intent. So `quantize_set_256` invented three
-/// of these seven edges; the palette lookup invented the other four, and
+/// of these eight edges; the palette lookup invented the other five, and
 /// would still invent them with the whole set policy deleted.
 ///
 /// A declaration cannot reach them because merging only ever happens on a
@@ -1556,10 +1566,10 @@ fn opting_in_without_naming_a_pair_changes_nothing_in_any_theme() {
 /// collision to resolve is a stronger verb than the one ruled, and it was
 /// PUT to DESIGN and REFUSED (`commons#259`): intent releases a merge and
 /// never creates one, because forcing a collapse invents the mirror of
-/// the defect this mechanism exists to end. The four are re-attributed to
+/// the defect this mechanism exists to end. The five are re-attributed to
 /// the palette lookup and left open, not absorbed here.
 #[test]
-fn a_declaration_closes_three_of_the_seven_invented_edges_and_the_palette_owns_the_rest() {
+fn a_declaration_closes_three_of_the_eight_invented_edges_and_the_palette_owns_the_rest() {
     use abstracttui::theme::contrast::contrast_ratio;
     let inverted = |intent: GroundIntent| -> Vec<String> {
         let mut out = vec![];
@@ -1583,7 +1593,7 @@ fn a_declaration_closes_three_of_the_seven_invented_edges_and_the_palette_owns_t
     let declared = inverted(GroundIntent::new(&all_same));
     assert_eq!(
         silent.len(),
-        7,
+        8,
         "premise, and it agrees with the row: {silent:?}"
     );
     assert_eq!(
@@ -1593,11 +1603,12 @@ fn a_declaration_closes_three_of_the_seven_invented_edges_and_the_palette_owns_t
             "rose-pine-dawn selection_bg/shadow_ground",
             "abstract-paper selection_bg/shadow_ground",
             "abstract-dawn selection_bg/shadow_ground",
+            "abstract-porcelain selection_bg/shadow_ground",
         ],
         "a declaration closes the three collision-borne edges and only those"
     );
 
-    // And the four survivors are the palette lookup's, not the policy's:
+    // And the five survivors are the palette lookup's, not the policy's:
     // distinct natural entries, untouched by either intent.
     for name in &declared {
         let (id, pair) = name.split_once(' ').expect("id and pair");
@@ -2119,17 +2130,17 @@ fn three_ground_pairs_are_an_inversion_and_a_rescue_at_once() {
 }
 
 // ---------------------------------------------------------------------
-// The FOUR edges no declaration can reach.
+// The FIVE edges no declaration can reach.
 // claim:tui-nearest-inverts-across-the-cube-ramp-boundary
 //
-// `GroundIntent` closed three of the seven invented edges. The other
-// four are not the set policy's: those grounds have different natural
+// `GroundIntent` closed three of the eight invented edges. The other
+// five are not the set policy's: those grounds have different natural
 // entries, nothing displaced them, and they survive with the whole set
 // policy deleted. Intent cannot reach them because a merge only ever
 // happens at a collision and there is none.
 //
 // The two tests below characterize what they ARE, so the follow-on row
-// starts from a mechanism rather than from four theme names.
+// starts from a mechanism rather than from five theme names.
 // ---------------------------------------------------------------------
 
 /// Ground pairs an author drew as one surface that PLAIN
@@ -2160,16 +2171,16 @@ fn plain_nearest_inversions() -> Vec<(String, f32, f32, u8, u8)> {
     out
 }
 
-/// The four, measured from the LOOKUP ALONE.
+/// The five, measured from the LOOKUP ALONE.
 ///
-/// The existing `a_declaration_closes_three_of_the_seven...` derives this
+/// The existing `a_declaration_closes_three_of_the_eight...` derives this
 /// set as "what survives the maximal opt-in", which is true but states it
 /// in terms of the mechanism that cannot fix it. This computes it with
 /// `nearest_xterm256` and nothing else, so the claim "these are the
 /// palette lookup's, not the separator's" is asserted directly rather
 /// than inferred from a survival.
 #[test]
-fn four_ground_pairs_are_inverted_by_the_palette_lookup_alone() {
+fn five_ground_pairs_are_inverted_by_the_palette_lookup_alone() {
     let found = plain_nearest_inversions();
     let names: Vec<&str> = found.iter().map(|f| f.0.as_str()).collect();
     assert_eq!(
@@ -2179,6 +2190,7 @@ fn four_ground_pairs_are_inverted_by_the_palette_lookup_alone() {
             "rose-pine-dawn selection_bg/shadow_ground",
             "abstract-paper selection_bg/shadow_ground",
             "abstract-dawn selection_bg/shadow_ground",
+            "abstract-porcelain selection_bg/shadow_ground",
         ],
         "the set of pairs plain nearest inverts changed. These are the ones \
          no ground declaration can reach — see \
@@ -2200,7 +2212,7 @@ fn four_ground_pairs_are_inverted_by_the_palette_lookup_alone() {
 /// closer by squared distance, and for a near-neutral colour that
 /// decision is a coin toss between two grids with different spacing.
 ///
-/// Every one of the four inversions is a pair of near-identical grounds
+/// Every one of the five inversions is a pair of near-identical grounds
 /// where one landed on the cube and the other on the ramp. Not one
 /// same-side pair inverts, anywhere in the registry. So the defect is
 /// not the coarseness of either lattice — it is the BOUNDARY between
@@ -2210,14 +2222,15 @@ fn four_ground_pairs_are_inverted_by_the_palette_lookup_alone() {
 /// That matters because it says what a fix would have to be, and what it
 /// would NOT have to be. A general pair-aware nearest lookup is not
 /// required; keeping two near-identical colours on the SAME lattice
-/// would reach all four. Whether that trade is worth it (it moves one of
+/// would reach all five. Whether that trade is worth it (it moves one of
 /// the two off its own nearest entry) is the open question on the row.
 ///
-/// The one split pair that does NOT invert is kept in the count on
+/// The two split pairs that do NOT invert are kept in the count on
 /// purpose: `one-light selection_bg/shadow_ground` splits cube/ramp and
-/// comes out slightly CLOSER (1.035 -> 1.027). Splitting is necessary
-/// for the defect, not sufficient — a fix that treats every split as a
-/// bug would move a pair that is fine.
+/// comes out slightly CLOSER (1.035 -> 1.027), and `abstract-sage
+/// selection_bg/shadow_ground` widens within tolerance (1.023 -> 1.071).
+/// Splitting is necessary for the defect, not sufficient — a fix that
+/// treats every split as a defect would move pairs that are fine.
 #[test]
 fn every_plain_nearest_inversion_straddles_the_cube_ramp_boundary() {
     use abstracttui::theme::contrast::contrast_ratio;
@@ -2272,11 +2285,12 @@ fn every_plain_nearest_inversion_straddles_the_cube_ramp_boundary() {
          the whole story and the row needs re-measuring."
     );
     assert_eq!(
-        splits, 5,
-        "five near-identical ground pairs straddle the boundary and four of \
-         them invert. Straddling is NECESSARY but not SUFFICIENT — the fifth \
-         (one-light selection_bg/shadow_ground) comes out closer, so a fix \
-         that treats every split as a defect would move a pair that is fine."
+        splits, 7,
+        "seven near-identical ground pairs straddle the boundary and five of \
+         them invert. Straddling is NECESSARY but not SUFFICIENT — the \
+         one-light and abstract-sage selection_bg/shadow_ground splits stay \
+         fine, so a fix that treats every split as a defect would move pairs \
+         that are fine."
     );
 }
 
@@ -2293,7 +2307,7 @@ fn every_plain_nearest_inversion_straddles_the_cube_ramp_boundary() {
 //
 // It was built, measured, and REMOVED. The tests below are what is left,
 // and they are the useful part: every candidate snap for every one of the
-// four pairs, with the reason each one fails. Nothing in `src/` changed.
+// five pairs, with the reason each one fails. Nothing in `src/` changed.
 //
 // ## Why it fails, and the reason generalises past this palette
 //
@@ -2441,11 +2455,11 @@ fn lattice_snap_candidates() -> Vec<(String, &'static str, u8, u8, SnapVerdict)>
 
 /// **The ruled fix does not exist, and here is every candidate.**
 ///
-/// Eight candidate snaps — both directions of all four inverted pairs —
+/// Ten candidate snaps — both directions of all five inverted pairs —
 /// and not one is viable. Two are barred by the ruling's own rule (the
 /// palette has a single entry for both colours on the shared lattice, so
-/// the "snap" is the forced merge `commons#259` refused). Three do not
-/// cure the pair they were built for. Two flip the authored light/dark
+/// the "snap" is the forced merge `commons#259` refused). Six do not
+/// cure the pair they were built for. One flips the authored light/dark
 /// ordering. One — `gruvbox` — cures its pair and makes three other
 /// relations in the same theme worse.
 ///
@@ -2474,6 +2488,10 @@ fn no_same_lattice_snap_repairs_a_cube_ramp_inversion() {
         "abstract-paper selection_bg/shadow_ground: shadow_ground 251->187 DoesNotCure",
         "abstract-dawn selection_bg/shadow_ground: selection_bg 152->252 DoesNotCure",
         "abstract-dawn selection_bg/shadow_ground: shadow_ground 251->188 FlipsOrdering",
+        // abstract-porcelain (0.13) lands on the same entries as
+        // abstract-dawn, and neither direction cures it either.
+        "abstract-porcelain selection_bg/shadow_ground: selection_bg 152->252 DoesNotCure",
+        "abstract-porcelain selection_bg/shadow_ground: shadow_ground 251->188 DoesNotCure",
     ];
     assert_eq!(
         rendered, expected,
