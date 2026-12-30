@@ -64,6 +64,10 @@ pub(super) struct Inst {
     /// [`Element::drag_zone`](super::Element::drag_zone)). Consulted by
     /// `UiTree::press_probe_at` at mouse-down only.
     pub(super) drag_zone: Option<Box<super::view::DragOwner>>,
+    /// Declared pointer shape (see [`Element::pointer`](super::Element::pointer)
+    /// / [`Element::pointer_region`](super::Element::pointer_region)).
+    /// Consulted by `UiTree::pointer_shape_at` on motion only.
+    pub(super) pointer: Option<Box<super::pointer::PointerHint>>,
     pub(super) access: super::access::AccessProps,
     pub(super) payload: InstPayload,
 }

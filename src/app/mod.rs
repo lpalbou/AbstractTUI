@@ -45,6 +45,7 @@ mod drawer_view;
 mod driver;
 mod driver_images;
 mod driver_motion;
+mod driver_pointer;
 mod driver_screenshot;
 mod driver_suspend;
 mod events;

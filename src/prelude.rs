@@ -21,7 +21,8 @@ pub use crate::layout::{
 };
 
 pub use crate::ui::{
-    dyn_view, dyn_view_scoped, text, Callback, Element, Key, KeyChord, Mods, Role, View,
+    dyn_view, dyn_view_scoped, text, Callback, Element, Key, KeyChord, Mods, PointerShape, Role,
+    View,
 };
 
 pub use crate::render::Surface;

@@ -119,6 +119,12 @@ pub struct Capabilities {
     pub in_tmux: bool,
     /// `name version` from XTVERSION, when the terminal reported one.
     pub term_version: Option<String>,
+    /// OSC 22 mouse-pointer shapes with the CSS cursor vocabulary (the
+    /// protocol kitty defined; WezTerm, Ghostty and foot speak it).
+    /// Terminals that ignore OSC 22 keep their platform arrow — the
+    /// degradation is invisible, but the flag still gates emission so
+    /// non-speakers never receive the bytes.
+    pub pointer_shapes: bool,
 }
 
 impl Default for Capabilities {
@@ -152,6 +158,7 @@ impl Default for Capabilities {
             dumb: false,
             in_tmux: false,
             term_version: None,
+            pointer_shapes: false,
         }
     }
 }

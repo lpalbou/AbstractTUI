@@ -108,6 +108,11 @@ impl Capabilities {
         // until a consumer asks.
         c.osc9_notify = iterm2 || wezterm || ghostty;
         c.osc99_notify = kitty;
+        // OSC 22 pointer shapes (CSS cursor names): the kitty-defined
+        // protocol and the lineage that adopted it. xterm's OSC 22
+        // predates it but wants X cursor FONT names — a different
+        // vocabulary, so no claim without its own emitter.
+        c.pointer_shapes = kitty || wezterm || ghostty || foot;
 
         // Near-universal in the modern era; the exceptions are terminals
         // that predate the modern era entirely.
@@ -134,6 +139,9 @@ impl Capabilities {
             c.kitty_graphics = false;
             c.iterm2_images = false;
             c.sixel = false;
+            // tmux neither handles OSC 22 nor forwards it unwrapped;
+            // the bytes would just die in the multiplexer.
+            c.pointer_shapes = false;
             c.needs_tmux_passthrough = true;
             if term_program == "tmux" {
                 let v = get("TERM_PROGRAM_VERSION");

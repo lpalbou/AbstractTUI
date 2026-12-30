@@ -156,7 +156,8 @@ pub(super) fn mount_view(
                     click_to_focus: el.click_to_focus,
                     probe_when_culled: el.probe_when_culled,
                     drag_zone: el.drag_zone.take(),
-                    access: el.access.clone(),
+                    pointer: el.pointer.take(),
+                    access: el.access.take().map(|b| *b).unwrap_or_default(),
                     payload: InstPayload::Element {
                         draw: el.draw.map(|d| Rc::new(RefCell::new(d))),
                         action_host: el.handlers.iter().find_map(|h| h.host.clone()),
@@ -266,6 +267,7 @@ pub(super) fn mount_view(
                 click_to_focus: false,
                 probe_when_culled: false,
                 drag_zone: None,
+                pointer: None,
                 access: Default::default(),
                 payload: InstPayload::Text { content },
             }));
@@ -287,6 +289,7 @@ pub(super) fn mount_view(
                     click_to_focus: false,
                     probe_when_culled: false,
                     drag_zone: None,
+                    pointer: None,
                     access: Default::default(),
                     payload: InstPayload::Dyn,
                 }));

@@ -1363,6 +1363,56 @@ input paths outside tree dispatch can embed their own `ui::ClickChain`
 `window`/`tolerance`) and read `ui::event_time()` for the engine's
 clock.
 
+### Pointer shapes — the terminal cursor adapts
+
+On terminals that speak the OSC 22 pointer-shape protocol (kitty,
+WezTerm, Ghostty, foot — `Capabilities::pointer_shapes`), the mouse
+pointer changes with what is under it: the hand over anything
+clickable, the I-beam over editable text, the open hand over a window
+header (closed while dragging), resize arrows over frame grips and
+`SplitPane` dividers. Terminals without the protocol receive no bytes
+and keep the platform arrow.
+
+Apps normally write **nothing** for this: resolution is semantic-first,
+reading what the tree already records, deepest node first —
+
+1. an explicit `Element::pointer` / `Element::pointer_region`
+   declaration on the node,
+2. a drawn [action span](#ui--action-spans-semantic-hit-targets-in-draw-closures)
+   under the pointer (the hand),
+3. a drawn [hyperlink](#hyperlinks--osc-8-on-the-wire-activation-in-the-app)
+   cell under the pointer (the hand),
+4. the node's access role — clickable roles (`Button`, `Checkbox`,
+   `RadioGroup`, `Tabs`/`Tab`, `List`/`ListItem`, `Menu`/`MenuItem`)
+   read as the hand, editable roles (`Input`, `TextArea`) as the
+   I-beam.
+
+Built-in widgets and anything using `mark_action`/`print_action`,
+`print_link` or `.role(..)` are covered by 2–4. The explicit tier is
+for custom chrome with no semantic to read:
+
+```rust,ignore
+use abstracttui::ui::PointerShape;
+
+Element::new()
+    .pointer(PointerShape::Grab)              // a drag handle
+    // or position-dependent (a frame whose arrow depends on the edge):
+    .pointer_region(|p, rect| (p.x == rect.x).then_some(PointerShape::EwResize))
+```
+
+`pointer_region` returns `None` where nothing special is under the
+pointer (resolution falls through to semantics); it has the same
+purity contract as `drag_zone` — pure over geometry, reads untracked.
+Two driver rules keep the feedback honest: the shape resolved at a
+press is **locked until release** (a resize arrow never flickers while
+the drag outruns the frame; `Grab` closes into `Grabbing`), and the
+shape is re-resolved at end of turn, so content changing under a
+stationary pointer — a panel folding, a window dragged away — updates
+with the frame that changes it. Overlays resolve topmost-first with
+the same opacity rules as clicks: a modal owns every cell while
+visible, and a covered widget never shows through a panel. Suspend and
+teardown put the platform arrow back.
+
 ## layout — flex and grid
 
 The layout solver is a flexbox subset over integer cells: `Direction`
@@ -3626,6 +3676,10 @@ The mouse drives everything the way a desktop does:
   holds no focus while minimized), maximize `□` fills the viewport
   (`❐` restores), close `✕` removes the window. On narrow frames the
   buttons drop off right-to-left rather than overlap the title.
+- **Pointer feedback** — on OSC 22 terminals the pointer reads the
+  chrome ([pointer shapes](#pointer-shapes--the-terminal-cursor-adapts)):
+  the open hand over the header (closed while dragging), the click hand
+  over its buttons, the matching resize arrow over each grip.
 
 `WindowHandle` is the programmatic face: `raise()`, `minimize()`,
 `maximize()`, `restore()`, `close()`, `set_bounds(rect)`, plus

@@ -446,6 +446,12 @@ impl SplitPane {
         let hover_ink = hovered.clone();
         let divider = Element::new()
             .style(divider_style)
+            // The strip resizes the panes it separates: the resize
+            // arrow across its axis.
+            .pointer(match axis {
+                Axis::Vertical => crate::ui::PointerShape::EwResize,
+                Axis::Horizontal => crate::ui::PointerShape::NsResize,
+            })
             .focusable()
             // The engine keeps this truthful AND damages the strip on
             // focus edges — the draw below may peek it untracked.

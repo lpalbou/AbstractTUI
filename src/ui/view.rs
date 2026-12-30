@@ -162,6 +162,10 @@ pub struct Element {
     pub(crate) measure: Option<crate::layout::MeasureFn>,
     /// Sub-rect that owns pointer drags — see [`Element::drag_zone`].
     pub(crate) drag_zone: Option<Box<DragOwner>>,
+    /// Mouse-pointer shape over this element — see [`Element::pointer`]
+    /// and [`Element::pointer_region`]. BOXED for the same variant-size
+    /// reason as `rect_sig`: only chrome elements carry one.
+    pub(crate) pointer: Option<Box<super::pointer::PointerHint>>,
     pub(crate) draw: Option<DrawFn>,
     pub(crate) handlers: Vec<Handler>,
     pub(crate) shortcuts: Vec<Shortcut>,
@@ -198,8 +202,11 @@ pub struct Element {
     pub(crate) padding_floor: Option<crate::layout::Edges>,
     /// Semantic annotation (role/label/value) — the accessibility model.
     /// `pub(crate)` field of a `pub(super)` type: fine for the crate,
-    /// but keep the FIELD crate-private too.
-    pub(super) access: super::access::AccessProps,
+    /// but keep the FIELD crate-private too. BOXED for the variant-size
+    /// reason `rect_sig` documents: three inline `Option`s (~48 bytes)
+    /// that only annotated nodes carry, on the enum arm every blueprint
+    /// node pays for by value.
+    pub(super) access: Option<Box<super::access::AccessProps>>,
     pub(crate) children: Vec<View>,
 }
 
@@ -210,6 +217,7 @@ impl Element {
             style_fn: None,
             measure: None,
             drag_zone: None,
+            pointer: None,
             draw: None,
             handlers: Vec::new(),
             shortcuts: Vec::new(),
@@ -222,7 +230,7 @@ impl Element {
             probe_when_culled: false,
             rect_sig: None,
             padding_floor: None,
-            access: super::access::AccessProps::default(),
+            access: None,
             children: Vec::new(),
         }
     }
@@ -356,6 +364,35 @@ impl Element {
     /// engine's normal screen-selection fallback can own that gesture.
     pub fn drag_hit_test(mut self, f: impl Fn(Rect, Point) -> bool + 'static) -> Element {
         self.drag_zone = Some(Box::new(DragOwner::Hit(Rc::new(f))));
+        self
+    }
+
+    /// The mouse-pointer shape over this element (OSC 22, on terminals
+    /// that speak it — see [`PointerShape`](super::PointerShape)).
+    ///
+    /// Most elements never need this: the engine already derives the
+    /// hand from clickable semantics (roles, action spans, links) and
+    /// the I-beam from editable roles. Declare a shape only where there
+    /// is no semantic to read — a drag handle, custom chrome. The
+    /// DEEPEST declaration on the hit path wins; descendants' semantics
+    /// still win over an ancestor's declaration.
+    pub fn pointer(mut self, shape: super::PointerShape) -> Element {
+        self.pointer = Some(Box::new(super::pointer::PointerHint::Fixed(shape)));
+        self
+    }
+
+    /// Position-dependent pointer shape: `f(point, rect)` is called
+    /// with the layer-local pointer position and this element's solved
+    /// rect; return `None` where nothing special is under the pointer
+    /// (resolution falls through to semantics). Same purity contract as
+    /// [`Element::drag_zone`]: pure over geometry, reads untracked.
+    /// This is the window-frame hook — the arrow depends on WHICH edge
+    /// of the rect the pointer is on.
+    pub fn pointer_region(
+        mut self,
+        f: impl Fn(Point, Rect) -> Option<super::PointerShape> + 'static,
+    ) -> Element {
+        self.pointer = Some(Box::new(super::pointer::PointerHint::Region(Rc::new(f))));
         self
     }
 
@@ -528,14 +565,14 @@ impl Element {
     /// Semantic role (accessibility model). Annotated nodes appear in
     /// `UiTree::accessibility_tree()`.
     pub fn role(mut self, role: super::access::Role) -> Element {
-        self.access.role = Some(role);
+        self.access.get_or_insert_with(Default::default).role = Some(role);
         self
     }
 
     /// Accessible label ("what is this control"): a button's text, an
     /// input's field name. Also admits the node into the snapshot.
     pub fn access_label(mut self, label: impl Into<String>) -> Element {
-        self.access.label = Some(label.into());
+        self.access.get_or_insert_with(Default::default).label = Some(label.into());
         self
     }
 
@@ -543,7 +580,7 @@ impl Element {
     /// untracked at snapshot time — read your signals with
     /// `get_untracked` inside.
     pub fn access_value(mut self, value: impl Fn() -> String + 'static) -> Element {
-        self.access.value = Some(std::rc::Rc::new(value));
+        self.access.get_or_insert_with(Default::default).value = Some(std::rc::Rc::new(value));
         self
     }
 

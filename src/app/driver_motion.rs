@@ -52,7 +52,13 @@ impl Driver {
         if self.motion.unavailable || self.motion.suspended {
             return;
         }
-        let wanted = self.overlays.popup_wants_motion();
+        // Two consumers of buttonless motion: popup hover highlights,
+        // and pointer-shape feedback (the shape must change as the
+        // pointer crosses a button — which IS a motion report with no
+        // button held). On OSC 22 terminals the pointer lane keeps 1003
+        // armed for the session; every report it costs has a consumer,
+        // and an idle app still pays nothing while the pointer is still.
+        let wanted = self.overlays.popup_wants_motion() || self.pointer.wants_motion();
         let target = match (wanted, self.motion.replaced) {
             (true, None) => MouseMode::AnyMotion,
             (false, Some(mode)) => mode,

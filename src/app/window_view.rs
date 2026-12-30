@@ -180,6 +180,15 @@ pub(super) fn chrome(
                     .height(Dimension::Cells(1))
                     .shrink(0.0),
             )
+            // The header is a drag surface (the open hand), except over
+            // its button slots (the hand that clicks). Every mode: a
+            // minimized bar drags too.
+            .pointer_region(|p, rect| {
+                Some(match slot_at(rect.w, p.x - rect.x) {
+                    Some(_) => crate::ui::PointerShape::Pointer,
+                    None => crate::ui::PointerShape::Grab,
+                })
+            })
             .on(Phase::Bubble, handler)
             .child(dyn_view(
                 LayoutStyle::default()
@@ -276,6 +285,23 @@ pub(super) fn chrome(
                 .padding(Edges::all(1))
                 .clip(),
         )
+        // Resize arrows over the frame's grips, matching `grip_at`
+        // exactly: a cell that shows an arrow resizes, a cell that
+        // resizes shows an arrow. Interior cells answer `None` so the
+        // content's own semantics resolve.
+        .pointer_region(move |p, rect| {
+            use crate::ui::PointerShape;
+            if mode.get_untracked() != WindowMode::Normal {
+                return None;
+            }
+            let grip = grip_at(rect, p)?;
+            Some(match (grip.west, grip.east, grip.south) {
+                (_, true, true) => PointerShape::NwseResize,
+                (true, _, true) => PointerShape::NeswResize,
+                (_, _, true) => PointerShape::NsResize,
+                _ => PointerShape::EwResize,
+            })
+        })
         .on(Phase::Bubble, resize)
         .draw(move |canvas, rect| {
             if rect.is_empty() {

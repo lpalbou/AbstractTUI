@@ -53,7 +53,7 @@ pub(super) struct DrawnLinks {
 
 impl DrawnLinks {
     /// The spans translated to where the drawer sits NOW.
-    fn at(&self, now: Rect) -> impl Iterator<Item = (Rect, &Rc<str>)> + '_ {
+    pub(super) fn at(&self, now: Rect) -> impl Iterator<Item = (Rect, &Rc<str>)> + '_ {
         let (dx, dy) = (now.x - self.origin.x, now.y - self.origin.y);
         self.spans
             .iter()

@@ -37,6 +37,7 @@ mod focus;
 mod link;
 pub(crate) use link::record_link;
 mod mount;
+mod pointer;
 mod tree;
 mod view;
 
@@ -50,6 +51,7 @@ pub use compose::Callback;
 pub use event::{
     EventCtx, Key, KeyChord, KeyEvent, Mods, MouseButton, MouseEvent, MouseKind, Phase, UiEvent,
 };
+pub use pointer::{PointerRegionFn, PointerShape};
 pub(crate) use tree::publish_layer_origin;
 pub use tree::{layer_origin, PressProbe, UiTree, ViewId};
 pub use view::{

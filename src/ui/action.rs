@@ -125,7 +125,7 @@ pub(super) struct DrawnActions {
 
 impl DrawnActions {
     /// The spans translated to where the drawer sits NOW.
-    fn at(&self, now: Rect) -> impl Iterator<Item = (Rect, &ActionId)> + '_ {
+    pub(super) fn at(&self, now: Rect) -> impl Iterator<Item = (Rect, &ActionId)> + '_ {
         let (dx, dy) = (now.x - self.origin.x, now.y - self.origin.y);
         self.spans
             .iter()

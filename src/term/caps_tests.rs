@@ -26,6 +26,29 @@ fn kitty_env_detected() {
     assert!(c.kitty_keyboard && c.kitty_graphics && c.undercurl);
     assert!(c.sync_output_2026 && c.hyperlinks && c.unicode_ok);
     assert!(!c.iterm2_images && !c.in_tmux && !c.dumb);
+    assert!(c.pointer_shapes, "kitty defined OSC 22");
+}
+
+#[test]
+fn pointer_shapes_follow_the_osc22_lineage() {
+    for (k, v) in [
+        ("TERM", "xterm-kitty"),
+        ("TERM_PROGRAM", "WezTerm"),
+        ("TERM_PROGRAM", "ghostty"),
+        ("TERM", "foot"),
+    ] {
+        let c = env(&[(k, v)]);
+        assert!(c.pointer_shapes, "{k}={v} speaks OSC 22");
+    }
+    // Everyone else keeps the platform arrow: no claim, no bytes.
+    for (k, v) in [
+        ("TERM_PROGRAM", "iTerm.app"),
+        ("TERM_PROGRAM", "Apple_Terminal"),
+        ("TERM", "xterm-256color"),
+    ] {
+        let c = env(&[(k, v)]);
+        assert!(!c.pointer_shapes, "{k}={v} has no OSC 22 evidence");
+    }
 }
 
 #[test]
@@ -51,6 +74,8 @@ fn tmux_masks_graphics_and_records_passthrough_need() {
     ]);
     assert!(c.in_tmux && c.needs_tmux_passthrough);
     assert!(!c.kitty_graphics && !c.iterm2_images && !c.sixel);
+    // tmux neither handles OSC 22 nor forwards it unwrapped.
+    assert!(!c.pointer_shapes, "leaked kitty env must not claim OSC 22");
     assert!(c.colors_256);
     assert_eq!(c.tmux_version, None); // pre-3.4 tmux: no version signal
                                       // OSC 52 survives tmux (tmux itself translates via set-clipboard).

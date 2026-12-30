@@ -45,6 +45,46 @@ impl Overlays {
         false
     }
 
+    /// The pointer shape at screen cell `p`, resolved the way `dispatch`
+    /// routes a Move: overlay trees topmost-z first. `Some` = an overlay
+    /// owns the cell (a MODAL owns every cell while visible — outside
+    /// its bounds is the dismiss zone, which reads as the platform
+    /// arrow; a non-modal panel is OPAQUE, so a miss inside its bounds
+    /// is the arrow too, never a read-through to covered content).
+    /// `None` = the root tree's to answer.
+    pub(crate) fn pointer_shape_at(&self, p: Point) -> Option<crate::ui::PointerShape> {
+        let mut targets: Vec<(UiTree, bool, Rect, i32)> = {
+            let store = self.store.borrow();
+            store
+                .meta
+                .iter()
+                .zip(&store.layers)
+                .filter(|(_, l)| l.visible())
+                .filter_map(|(m, l)| match &m.content {
+                    OverlayContent::Tree { tree, modal, .. } => {
+                        Some((tree.handle(), *modal, l.bounds(), l.z()))
+                    }
+                    _ => None,
+                })
+                .collect()
+        };
+        targets.sort_by_key(|(_, _, _, z)| *z);
+        targets.reverse();
+        for (tree, modal, bounds, _) in targets {
+            if modal || bounds.contains(p) {
+                if !bounds.contains(p) {
+                    return Some(crate::ui::PointerShape::Default);
+                }
+                let local = Point::new(p.x - bounds.x, p.y - bounds.y);
+                return Some(
+                    tree.pointer_shape_at(local)
+                        .unwrap_or(crate::ui::PointerShape::Default),
+                );
+            }
+        }
+        None
+    }
+
     /// Route an input event through overlay trees, topmost-z first.
     /// Returns Some(consumed) when an overlay owned the event (a MODAL
     /// overlay owns EVERYTHING while visible); None = fall through to

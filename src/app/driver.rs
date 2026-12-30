@@ -281,6 +281,8 @@ pub struct Driver {
     mouse_capture: MouseCapture,
     /// Mode-1003 escalation while an owned popup is open (driver_motion.rs).
     pub(super) motion: super::driver_motion::PointerMotion,
+    /// OSC 22 pointer-shape feedback (driver_pointer.rs).
+    pub(super) pointer: super::driver_pointer::PointerFeedback,
     /// OSC 52 payloads awaiting presenter-custody emission (§6): cell
     /// runs first, then protocol payloads, one flush.
     pending_clipboard: Vec<Vec<u8>>,
@@ -399,6 +401,7 @@ impl Driver {
         // the app's select-mode choice survives.
         let selection = super::selection::selection();
         selection.reset_session();
+        let pointer_shapes = caps.pointer_shapes;
         Ok(Driver {
             reader: EventReader::new(),
             present_caps: present_caps_from(&caps),
@@ -428,6 +431,7 @@ impl Driver {
             selection,
             mouse_capture: super::selection::mouse_capture(),
             motion: super::driver_motion::PointerMotion::entered(enter.mouse),
+            pointer: super::driver_pointer::PointerFeedback::entered(pointer_shapes),
             pending_clipboard: Vec::new(),
             platform_clipboard: cfg.platform_clipboard,
             osc52_noticed: false,
@@ -625,6 +629,10 @@ impl Driver {
                 Compositor::any_dirty(&store.layers)
             };
         if !wants_frame {
+            // No frame, but the pointer may have crossed something: the
+            // shape reads already-solved geometry (nothing pending), so
+            // this is the hover-over-a-static-screen path.
+            self.sync_pointer_shape(app, term);
             return Ok(Turn {
                 events,
                 idle: events == 0,
@@ -632,6 +640,10 @@ impl Driver {
             });
         }
         let emitted = self.render_frame(app, term)?;
+        // AFTER the frame: the shape is a function of what is on screen,
+        // and this turn's layout/render just changed it (content folded,
+        // a window moved from under a stationary pointer).
+        self.sync_pointer_shape(app, term);
         Ok(Turn {
             events,
             rendered: true,
@@ -856,6 +868,8 @@ impl Driver {
                 term.flush()?;
             }
         }
+        // The shell must not inherit a hand or a resize arrow.
+        self.reset_pointer_shape(term);
         term.leave()
     }
 
@@ -993,6 +1007,14 @@ impl Driver {
                     }
                 }
                 if let Some(ui_event) = convert_event(&other) {
+                    // Pointer-shape bookkeeping BEFORE dispatch: a press
+                    // locks the shape the user is looking at right now
+                    // (pre-dispatch geometry IS the rendered frame); the
+                    // emission itself waits for end of turn
+                    // (driver_pointer.rs).
+                    if let crate::ui::UiEvent::Mouse(m) = &ui_event {
+                        self.pointer_on_mouse(app, m);
+                    }
                     // Overlay trees route first, topmost-z down; a MODAL
                     // overlay owns everything while visible. Unclaimed
                     // events fall to the root tree. ONE exception: a
@@ -1133,6 +1155,9 @@ impl Driver {
             &self.caps,
             self.kitty_flags,
         ));
+        // Pointer shapes follow the refreshed evidence (env detection
+        // today; a future probe fold lands here for free).
+        self.pointer.enabled = self.caps.pointer_shapes;
         let fresh = present_caps_from(&self.caps);
         if fresh != self.present_caps {
             self.present_caps = fresh;

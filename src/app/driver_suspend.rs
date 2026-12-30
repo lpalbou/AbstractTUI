@@ -60,6 +60,8 @@ impl Driver {
     pub fn suspend(&mut self, app: &mut App, term: &mut dyn Terminal) -> Result<()> {
         super::keys::on_suspend();
         crate::reactive::flush_effects();
+        // The shell must not inherit a hand or a resize arrow.
+        self.reset_pointer_shape(term);
         term.suspend()?;
         // Re-entry re-arms the mouse mode, even one the app had suspended.
         self.motion.suspended = false;

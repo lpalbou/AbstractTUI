@@ -83,6 +83,89 @@ impl UiTree {
         }
     }
 
+    /// The mouse-pointer shape at `p` — `None` when nothing actionable
+    /// is under it (the driver shows the platform arrow). One
+    /// clip-aware descent (the [`Self::hit_test`] walk, keeping the
+    /// path), then deepest-first resolution per node: an explicit
+    /// [`Element::pointer`](super::super::Element::pointer) /
+    /// [`Element::pointer_region`](super::super::Element::pointer_region)
+    /// declaration, a drawn action span under `p`, a drawn link under
+    /// `p`, then the node's access role (clickable roles → the hand,
+    /// editable roles → the I-beam). Everything but the declaration is
+    /// semantics the tree already records, so apps get truthful
+    /// feedback without annotating anything. Read-only; layer-local
+    /// coordinates; solved geometry (callers after a mutation must
+    /// [`UiTree::layout`] first, as with every probe).
+    pub fn pointer_shape_at(&self, p: Point) -> Option<super::super::PointerShape> {
+        use super::super::PointerShape;
+        let core = self.core.borrow();
+        let root = core.root?;
+        if !core
+            .insts
+            .get(root.0)
+            .map(|r| core.layout.rect(r.layout).contains(p))
+            .unwrap_or(false)
+        {
+            return None;
+        }
+        // The hit_test descent, path kept.
+        let mut path = vec![root];
+        'descend: loop {
+            let current = *path.last().expect("path starts at root");
+            let Some(inst) = core.insts.get(current.0) else {
+                break;
+            };
+            if let Some(style) = core.layout.style(inst.layout) {
+                if style.clips_children() {
+                    let rect = core.layout.rect(inst.layout);
+                    let content = Rect::new(
+                        rect.x + style.padding.left,
+                        rect.y + style.padding.top,
+                        (rect.w - style.padding.horizontal()).max(0),
+                        (rect.h - style.padding.vertical()).max(0),
+                    );
+                    if !content.contains(p) {
+                        break; // padding gutter or clipped edge
+                    }
+                }
+            }
+            for &child in inst.children.iter().rev() {
+                if let Some(cinst) = core.insts.get(child.0) {
+                    if core.layout.rect(cinst.layout).contains(p) {
+                        path.push(child);
+                        continue 'descend;
+                    }
+                }
+            }
+            break;
+        }
+        for &id in path.iter().rev() {
+            let Some(inst) = core.insts.get(id.0) else {
+                continue;
+            };
+            let rect = core.layout.rect(inst.layout);
+            if let Some(hint) = &inst.pointer {
+                if let Some(shape) = hint.resolve(p, rect) {
+                    return Some(shape);
+                }
+            }
+            if let Some(rec) = core.action_spans.get(&id) {
+                if rec.at(rect).any(|(r, _)| r.contains(p)) {
+                    return Some(PointerShape::Pointer);
+                }
+            }
+            if let Some(rec) = core.link_spans.get(&id) {
+                if rec.at(rect).any(|(r, _)| r.contains(p)) {
+                    return Some(PointerShape::Pointer);
+                }
+            }
+            if let Some(shape) = inst.access.role.and_then(PointerShape::for_role) {
+                return Some(shape);
+            }
+        }
+        None
+    }
+
     /// The PANE rect at `p` for screen-space selection (backlog 0270):
     /// the content box of the deepest clipping-or-padded ancestor on the
     /// hit path whose content box contains `p` — a `Scroll` viewport, a
