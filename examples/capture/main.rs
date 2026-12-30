@@ -214,7 +214,14 @@ fn main() {
             eprintln!("capture: cannot create {}: {e}", review_out.display());
             std::process::exit(1);
         }
-        produced.extend(pty_shots(&review_out, &review_shots::review_shots()));
+        // Optional second arg: run only review shots whose NAME contains
+        // the substring (`capture -- review windows--`) — iteration aid.
+        let shots = review_shots::review_shots();
+        let shots: Vec<_> = match std::env::args().nth(2) {
+            Some(f) => shots.into_iter().filter(|s| s.name.contains(&f)).collect(),
+            None => shots,
+        };
+        produced.extend(pty_shots(&review_out, &shots));
     }
     if produced.is_empty() {
         eprintln!(

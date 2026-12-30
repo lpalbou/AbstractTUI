@@ -11,6 +11,40 @@ use crate::ui::UiTree;
 use super::{OverlayContent, Overlays};
 
 impl Overlays {
+    /// Would the Drag/Up capture walk claim this gesture? True when a
+    /// visible modal (owns everything) or a captured overlay tree sits
+    /// in the stack. The driver asks before routing a ROOT-tree-held
+    /// gesture: the root layer is not an overlay tree, so without this
+    /// a page drag (scrollbar thumb, split divider) crossing a window
+    /// would die on the opaque-panel rule.
+    pub(crate) fn claims_capture(&self) -> bool {
+        let store = self.store.borrow();
+        let mut stack: Vec<(bool, Option<UiTree>, i32)> = store
+            .meta
+            .iter()
+            .zip(&store.layers)
+            .filter(|(_, l)| l.visible())
+            .filter_map(|(m, l)| match &m.content {
+                OverlayContent::Tree { tree, modal, .. } => {
+                    Some((*modal, Some(tree.handle()), l.z()))
+                }
+                _ => None,
+            })
+            .collect();
+        stack.sort_by_key(|(_, _, z)| *z);
+        for (modal, tree, _) in stack.into_iter().rev() {
+            if modal {
+                return true;
+            }
+            if let Some(t) = tree {
+                if t.handle().pointer_capture().is_some() {
+                    return true;
+                }
+            }
+        }
+        false
+    }
+
     /// Route an input event through overlay trees, topmost-z first.
     /// Returns Some(consumed) when an overlay owned the event (a MODAL
     /// overlay owns EVERYTHING while visible); None = fall through to
@@ -39,6 +73,35 @@ impl Overlays {
         // comes first here (stable ascending sort, then reversed).
         targets.sort_by_key(|(_, _, _, z, _)| *z);
         targets.reverse();
+        // CAPTURE ROUTING: a tree that captured a press owns the WHOLE
+        // gesture — Drag and Up route to it even outside its bounds
+        // (bounds-gated routing dropped a window-header drag the moment
+        // the pointer outran the layer; the Up-time stale drop in the
+        // driver existed because of this gap). The scope is deliberately
+        // narrow: Down always hit-routes by bounds, Move and wheel always
+        // route by position, and a MODAL above the captured tree still
+        // owns everything — the drag dies there and the stale capture is
+        // cleaned at the next Up. Two live captures resolve topmost-first
+        // (the loop order); the loser is cleaned at the same Up.
+        if let UiEvent::Mouse(m) = event {
+            if matches!(
+                m.kind,
+                crate::ui::MouseKind::Drag(_) | crate::ui::MouseKind::Up(_)
+            ) {
+                for (tree, modal, bounds, _, _) in targets.iter() {
+                    if *modal {
+                        break;
+                    }
+                    let mut tree = tree.handle();
+                    if tree.pointer_capture().is_some() {
+                        let mut local = *m;
+                        local.pos = Point::new(m.pos.x - bounds.x, m.pos.y - bounds.y);
+                        tree.dispatch(&UiEvent::Mouse(local));
+                        return Some(true);
+                    }
+                }
+            }
+        }
         let mut fell_through_press = false;
         for (tree, modal, bounds, _, id) in targets.iter() {
             let mut tree = tree.handle();

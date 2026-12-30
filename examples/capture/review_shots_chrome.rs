@@ -356,4 +356,88 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         args: &["--theme", "abstract-sage"],
         env: &[],
     },
+    // --------------------------------------------------- 12 · windows
+    Shot {
+        name: "windows--three",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // At rest: feed, notes and health windows over the page, the
+        // last-opened (health) active with the lit header.
+        steps: &[(1800, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--drag",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Press the FEED window's header (row 3, col 20) and drag it
+        // down-right in three motion steps; capture MID-DRAG (no
+        // release): the feed is raised above notes and follows the
+        // pointer — the capture-routing proof, visually.
+        steps: &[
+            (1800, "\x1b[<0;20;3M"),
+            (120, "\x1b[<32;40;8M"),
+            (120, "\x1b[<32;60;14M"),
+            (120, "\x1b[<32;72;20M"),
+            (400, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--minimized",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Click `─` on the HEALTH window (header row 5; minimize slot
+        // starts at local x=35 → col 102): it collapses to its header
+        // bar; the page shows through where its body was.
+        steps: &[(1800, "\x1b[<0;113;5M\x1b[<0;113;5m"), (500, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--maximized",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Click `□` on the NOTES window (header row 10; maximize slot
+        // at local x=39 → col 70): it fills the viewport over everything.
+        steps: &[(1800, "\x1b[<0;70;10M\x1b[<0;70;10m"), (500, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--resized",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Press the NOTES window's south-east corner (col 74, row 23)
+        // and drag to (96, 28): the frame grows on both axes, raised
+        // above its siblings, form intact at the new size.
+        steps: &[
+            (1800, "\x1b[<0;74;23M"),
+            (120, "\x1b[<32;85;24M"),
+            (120, "\x1b[<32;96;28M"),
+            (120, "\x1b[<0;96;28m"),
+            (400, "\x03"),
+        ],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--fold-motion",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Click the health window's "details" disclosure header and
+        // capture ~90ms into its 160ms flight: the body is mid-grow —
+        // the animated fold, caught between 0 and its settled height.
+        steps: &[(1800, "\x1b[<0;85;12M\x1b[<0;85;12m"), (90, "\x03")],
+        args: &[],
+        env: &[],
+    },
 ];

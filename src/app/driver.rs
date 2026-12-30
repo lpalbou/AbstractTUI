@@ -995,10 +995,28 @@ impl Driver {
                 if let Some(ui_event) = convert_event(&other) {
                     // Overlay trees route first, topmost-z down; a MODAL
                     // overlay owns everything while visible. Unclaimed
-                    // events fall to the root tree.
-                    let mut consumed = match self.overlays.dispatch(&ui_event) {
-                        Some(consumed) => consumed,
-                        None => app.tree().dispatch(&ui_event),
+                    // events fall to the root tree. ONE exception: a
+                    // gesture the ROOT tree captured (a page scrollbar
+                    // thumb, a split divider) keeps its Drag/Up even
+                    // when the pointer crosses an opaque overlay —
+                    // unless a modal or a captured overlay tree
+                    // outranks it (then the overlay walk owns it and
+                    // the root capture is dropped as stale at Up).
+                    let root_holds_gesture = matches!(
+                        &ui_event,
+                        crate::ui::UiEvent::Mouse(m) if matches!(
+                            m.kind,
+                            crate::ui::MouseKind::Drag(_) | crate::ui::MouseKind::Up(_)
+                        )
+                    ) && app.tree().pointer_capture().is_some()
+                        && !self.overlays.claims_capture();
+                    let mut consumed = if root_holds_gesture {
+                        app.tree().dispatch(&ui_event)
+                    } else {
+                        match self.overlays.dispatch(&ui_event) {
+                            Some(consumed) => consumed,
+                            None => app.tree().dispatch(&ui_event),
+                        }
                     };
                     // A release ends EVERY tree's press, not only the one
                     // it was routed to: a press that opened a modal (or a

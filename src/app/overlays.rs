@@ -76,6 +76,11 @@ pub(crate) struct OverlayMeta {
     /// keeps motion reports flowing while this layer lives. The hook ends
     /// the popup from outside (app shutdown).
     pub popup_end: Option<std::rc::Rc<dyn Fn()>>,
+    /// A non-popup layer whose chrome follows the pointer (a window's
+    /// header buttons). Buys the same motion escalation as a popup and
+    /// NOTHING else — no `popup_end` shutdown semantics, no dismiss
+    /// vocabulary (windows are not popups).
+    pub wants_motion: bool,
 }
 
 pub(crate) struct ImageEntry {
@@ -161,6 +166,7 @@ impl Overlays {
             content,
             owner: None,
             popup_end: None,
+            wants_motion: false,
         });
         drop(store);
         request_frame();
@@ -391,6 +397,7 @@ impl Overlays {
                         content: OverlayContent::Root,
                         owner: None,
                         popup_end: None,
+                        wants_motion: false,
                     },
                 );
             }

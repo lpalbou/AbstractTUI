@@ -64,6 +64,8 @@ pub mod selection;
 mod theme;
 pub mod theme_switcher;
 mod viewport;
+pub mod window;
+mod window_view;
 
 #[cfg(test)]
 mod acceptance;
@@ -79,6 +81,7 @@ pub use select::{Combobox, MultiSelect, Select, SelectOption};
 pub use theme::{current_theme, set_theme, set_theme_by_id, toggle_mode, use_theme};
 pub use theme_switcher::ThemeSwitcher;
 pub use viewport::{current_viewport, use_viewport};
+pub use window::{Window, WindowHandle, WindowMode, Windows};
 // Appended (wave 3, games/0700 + media-av/0610): key state + push-to-talk.
 pub use keys::{hold_gesture_label, key_state, use_key_state, KeyFidelity, KeyState};
 pub use push_to_talk::{CaptureState, PttMode, PushToTalk, StopReason};

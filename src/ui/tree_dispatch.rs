@@ -363,7 +363,15 @@ impl UiTree {
                 }
             }
             let child_clip = match core.layout.style(inst.layout) {
-                Some(style) if style.clips_children() => clip.intersect(rect),
+                // The CONTENT box, like draw and hit_test: a scroll
+                // surface clipped away under a padded frame must not
+                // stay wheelable through it.
+                Some(style) if style.clips_children() => clip.intersect(Rect::new(
+                    rect.x + style.padding.left,
+                    rect.y + style.padding.top,
+                    (rect.w - style.padding.horizontal()).max(0),
+                    (rect.h - style.padding.vertical()).max(0),
+                )),
                 _ => clip,
             };
             // Reverse push keeps document order under the pop.

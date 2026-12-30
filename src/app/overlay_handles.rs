@@ -11,7 +11,7 @@ use std::rc::Weak;
 use crate::base::{Point, Rect};
 use crate::gfx::Bitmap;
 use crate::reactive::request_frame;
-use crate::render::{Blend, CellShader, ColorTransform, Layer, Surface};
+use crate::render::{Blend, Cell, CellShader, ColorTransform, Layer, Surface};
 use crate::ui::UiTree;
 
 use super::{ImageEntry, OverlayContent, OverlayStore};
@@ -60,6 +60,63 @@ impl LayerHandle {
         if let Some(mut tree) = self.tree() {
             tree.set_layer_origin(offset);
         }
+    }
+
+    /// Move AND resize in one step. The vacated region repaints from
+    /// below (the `remove()` damage rule — a shrunk or moved layer can no
+    /// longer speak for cells it used to cover); a changed size rebuilds
+    /// the surface CLEARED (stale cells never survive a resize) and
+    /// resizes a mounted tree's viewport. A same-bounds call is free.
+    pub fn set_bounds(&self, bounds: Rect) {
+        let Some(store) = self.store.upgrade() else {
+            return;
+        };
+        let mut store = match store.try_borrow_mut() {
+            Ok(s) => s,
+            Err(_) => {
+                if cfg!(debug_assertions) {
+                    panic!(
+                        "abstracttui overlays: LayerHandle mutation while the overlay store \
+                         is busy — layer ops are forbidden inside draw closures (draw is pure; \
+                         mutate from effects/handlers instead)"
+                    );
+                }
+                return;
+            }
+        };
+        let Some(i) = store.index_of(self.id) else {
+            return;
+        };
+        let old = store.layers[i].bounds();
+        if old == bounds {
+            return;
+        }
+        store.damage_root_under(old);
+        let resized = old.size() != bounds.size();
+        let layer = &mut store.layers[i];
+        layer.set_origin(bounds.origin());
+        if resized {
+            layer.surface_mut().resize(bounds.size(), Cell::EMPTY);
+            layer.surface_mut().damage_all();
+        }
+        drop(store);
+        if let Some(mut tree) = self.tree() {
+            tree.set_layer_origin(bounds.origin());
+            if resized {
+                tree.set_viewport(bounds.size());
+            }
+        }
+        request_frame();
+    }
+
+    /// Restack the layer. The surface is re-damaged so the compositor
+    /// recomposes the region under the new order — z alone changes which
+    /// cells win without changing any cell's own content.
+    pub fn set_z(&self, z: i32) {
+        self.with_layer(|l| {
+            l.set_z(z);
+            l.surface_mut().damage_all();
+        });
     }
 
     pub fn set_opacity(&self, opacity: f32) {
@@ -113,6 +170,14 @@ impl LayerHandle {
         }
         drop(store);
         request_frame();
+    }
+
+    /// The layer's current z (None after removal).
+    pub fn z(&self) -> Option<i32> {
+        let store = self.store.upgrade()?;
+        let store = store.try_borrow().ok()?;
+        let i = store.index_of(self.id)?;
+        Some(store.layers[i].z())
     }
 
     pub fn bounds(&self) -> Option<Rect> {
@@ -194,14 +259,26 @@ impl super::Overlays {
         }
     }
 
-    /// Is any owned popup open right now? The driver's read point for
-    /// the per-popup motion escalation (driver_motion.rs).
+    /// Mark a NON-popup layer as needing pointer-motion reports while it
+    /// lives (a window's hover-lit header buttons). Grants exactly the
+    /// escalation and none of the popup semantics (no `popup_end`, no
+    /// shutdown dismissal) — see `OverlayMeta::wants_motion`.
+    pub(crate) fn set_wants_motion(&self, layer: &LayerHandle, wanted: bool) {
+        let mut store = self.store.borrow_mut();
+        if let Some(i) = store.index_of(layer.id) {
+            store.meta[i].wants_motion = wanted;
+        }
+    }
+
+    /// Is any owned popup (or motion-wanting layer) open right now? The
+    /// driver's read point for the per-popup motion escalation
+    /// (driver_motion.rs).
     pub(crate) fn popup_wants_motion(&self) -> bool {
         self.store
             .borrow()
             .meta
             .iter()
-            .any(|m| m.popup_end.is_some())
+            .any(|m| m.popup_end.is_some() || m.wants_motion)
     }
 
     /// End every open owned popup, topmost first. App shutdown calls it
