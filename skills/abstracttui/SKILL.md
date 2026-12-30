@@ -14,7 +14,7 @@ Chat widgets do not make network calls or load models.
 
 ## Workflow
 
-1. Add `abstracttui = "0.12"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
+1. Add `abstracttui = "0.13"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
 2. Create `App::new(Size::new(width, height))`, then `app.mount(move |cx| { ... })?`.
 3. Allocate persistent state with `cx.signal(value)` outside reactive child rebuilds.
    Read signals inside `Element::dyn_child` to rebuild only their dependent region.
@@ -40,7 +40,20 @@ Chat widgets do not make network calls or load models.
   `.position(Signal<Option<i32>>)` to own and persist the boundary (None = half).
 - `Block`: the pane primitive — `.focus_within_signal(sig)` + `.focused_border(kind)`
   give the engine-maintained selected-pane ring, `.click_to_focus()` makes a press
-  anywhere in the pane select it.
+  anywhere in the pane select it. `.title_action(label, id)` / `.footer_action(label, id)`
+  put clickable runs on the border strokes themselves (delivered to `.on_action`;
+  add `.focusable()` for keyboard reach); `.shadow(t.shadow_ground)` lifts a card.
+- `StatusBar`: one-row header or footer with left/center/right slots;
+  `BarItem::action(id)` items are clickable and keyboard-reachable.
+- `app::ContextMenu`: right-click menu — `ContextMenu::new(items).open(cx, screen_pos)`;
+  bordered box on raised chrome, highlight follows the pointer on real terminals.
+- `app::CommandPalette`: `CommandPalette::new(&actions).open(cx)` — fuzzy-filtered,
+  keyboard-first palette over the `Actions` registry, chords right-aligned.
+- `app::Toast`: fire-and-forget notices (`Toast::info/ok/warn/error`), stacked
+  top-right, semantic inks, long messages wrap.
+- Theming: 31 audited built-in themes; expose a `--theme <id>` flag and call
+  `set_theme_by_id(&id)` (never an environment variable), or mount the drop-in
+  `ThemeSwitcher`. Gradient headlines: `BigTextStyle::ink_gradient(&GradientSpec)`.
 - `MarkdownView`: document reader. Constrain its layout when it is an introduction
   above another growing region. `.on_link(|uri| ...)` fires on a clicked link on
   every terminal (OSC-8 native hyperlinks are emitted where supported); the same
