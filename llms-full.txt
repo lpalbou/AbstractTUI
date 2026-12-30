@@ -211,26 +211,22 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.14 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.14 — mermaid subset renderer
-cargo add abstracttui-iso        # 0.1 — isometric tile scenes (2D games)
+cargo add abstracttui-graph      # 0.15 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.15 — mermaid subset renderer
+cargo add abstracttui-iso        # 0.2 — isometric tile scenes (2D games)
 ```
 
-**What's new in 0.15.0:** the pointer adapts to what is under it —
-the hand over anything clickable, the I-beam over editable text, the
-open hand over a window header, resize arrows over frame grips and
-`SplitPane` dividers. On terminals that speak the kitty-defined OSC 22
-protocol the real pointer image changes (on by default); everywhere
-else apps can opt in to a software pointer drawn into the cells
-(`app::set_software_pointer(true)`, default off —
-`cargo run --example windows -- --software-pointer`). And a new
-extension crate, **`abstracttui-iso`** (0.1.0): isometric tile scenes —
-elevation maps, sprite atlas, deterministic painter's-order rendering
-with honesty counters, exact picking, a fixed-timestep `Ticker`, and
-the `IsoView` widget with supersampled (antialiased) mosaic
-presentation. `cargo run --example iso` is a Populous-style island
-sandbox, all art painted in code. See the
-[changelog](CHANGELOG.md#0150---2026-12-30).
+**What's new in 0.16.0:** the tab bar's active-tab marker is
+configurable — `Tabs::style(TabStyle)` picks `Underline` (the
+default cell strip), `Pill` (the selection pair filled across the
+pad) or `Minimal` (bold ink alone), every preset drawn from theme
+tokens. And PNG captures are antialiased by default: scale 2 draws
+text from an embedded antialiased 16x32 DejaVu Sans Mono table
+blended by the rasterizer's own coverage, so a capture reads like a
+terminal (`scale: 1` keeps the compact one-bit artifact; both stay
+byte-deterministic). The capture glyph set grew the agent-console
+vocabulary too: ✳ ✶ ❮ ❯, plus ⎾ ⎿ ⏺ drawn geometrically. See the
+[changelog](CHANGELOG.md#0160---2026-12-31).
 
 ## Run the examples
 

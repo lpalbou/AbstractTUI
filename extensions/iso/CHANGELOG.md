@@ -5,6 +5,13 @@ own their changelogs; core's CHANGELOG covers the engine). The format
 follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and
 SemVer.
 
+## [0.2.0] - 2026-12-31
+
+### Changed
+
+- Requires `abstracttui` **0.16** (an engine minor: configurable tab
+  styles and antialiased PNG captures). No API change in this crate.
+
 ## [0.1.0] - 2026-12-30
 
 ### Added

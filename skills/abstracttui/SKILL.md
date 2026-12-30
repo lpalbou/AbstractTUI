@@ -3,7 +3,7 @@ name: abstracttui
 description: Build terminal interfaces with the abstracttui Rust library. Use for reactive widgets, application shells, Markdown and chat panels, keyboard and mouse controls, or terminal rendering.
 license: MIT
 metadata:
-  package-version: "0.15.0"
+  package-version: "0.16.0"
 ---
 
 # Use AbstractTUI
@@ -14,7 +14,7 @@ Chat widgets do not make network calls or load models.
 
 ## Workflow
 
-1. Add `abstracttui = "0.15"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
+1. Add `abstracttui = "0.16"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
 2. Create `App::new(Size::new(width, height))`, then `app.mount(move |cx| { ... })?`.
 3. Allocate persistent state with `cx.signal(value)` outside reactive child rebuilds.
    Read signals inside `Element::dyn_child` to rebuild only their dependent region.
