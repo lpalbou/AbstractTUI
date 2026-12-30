@@ -77,10 +77,12 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
   nothing at boot, `.autofocus()` or `focus_first` claims the caret, and modal
   overlays establish their own initial focus — plus double-click synthesis:
   `click_count()`, the ambient event-time rule, and
-  the single-click-selects / double-click-activates convention, and OSC 22
-  pointer shapes: the terminal cursor adapts to what is under it — hand,
+  the single-click-selects / double-click-activates convention, and
+  pointer feedback: the pointer adapts to what is under it — hand,
   I-beam, grab, resize arrows — resolved from roles/actions/links with
-  `Element::pointer`/`pointer_region` for custom chrome), layout (with the
+  `Element::pointer`/`pointer_region` for custom chrome; OSC 22 changes
+  the real pointer where spoken, every other terminal gets the cell
+  under the pointer patched instead), layout (with the
   small-terminals & content-pressure guarantees and recipes),
   the widget catalog (the shared scrollbar — grab the thumb, drag it row for row,
   teleport from bare track, `Scroll::scrollbar_width` for the gutter;

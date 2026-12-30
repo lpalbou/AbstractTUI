@@ -9,23 +9,31 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **Pointer-shape feedback (OSC 22)** — on terminals that speak the
-  kitty-defined pointer-shape protocol (kitty, WezTerm, Ghostty, foot),
-  the mouse pointer now adapts to what is under it: the hand over
-  anything clickable (buttons, links, action spans, list rows, tabs,
-  menu items, fold headers), the I-beam over editable text, the open
-  hand over a window header (closing while dragging), and the matching
-  resize arrows over window frame grips and `SplitPane` dividers.
-  Resolution is semantic-first — access roles, drawn action spans and
-  link cells the engine already records answer for built-in widgets and
-  for apps using `mark_action`/`print_action` with **zero annotation**.
-  For custom chrome with no semantic to read, `Element::pointer(shape)`
-  declares a fixed `ui::PointerShape` and `Element::pointer_region(f)` a
+- **Pointer feedback** — the mouse pointer now adapts to what is under
+  it: the hand over anything clickable (buttons, links, action spans,
+  list rows, tabs, menu items, fold headers), the I-beam over editable
+  text, the open hand over a window header (closing while dragging),
+  and the matching resize arrows over window frame grips and
+  `SplitPane` dividers. Two delivery lanes, chosen by terminal
+  evidence: on terminals that speak the kitty-defined OSC 22 protocol
+  (kitty, WezTerm, Ghostty, foot — `Capabilities::pointer_shapes`) the
+  REAL pointer image changes; on every other terminal with a mouse
+  (Apple Terminal, iTerm2, VS Code, Windows Terminal, xterm…) the
+  engine draws the feedback itself — the cell under the pointer shows
+  the resize arrow (`↔ ↕ ↘ ↙`) on grips, a move cross (`+`) on drag
+  surfaces, and reverse video on clickable/editable spots, while
+  nothing is drawn over plain content. Resolution is semantic-first —
+  access roles, drawn action spans and link cells the engine already
+  records answer for built-in widgets and for apps using
+  `mark_action`/`print_action` with **zero annotation**. For custom
+  chrome with no semantic to read, `Element::pointer(shape)` declares a
+  fixed `ui::PointerShape` and `Element::pointer_region(f)` a
   position-dependent one. The shape resolved at a press stays locked
-  until release, so a resize arrow never flickers while the drag outruns
-  the frame. Terminals without the protocol (`Capabilities::
-  pointer_shapes`) receive no bytes and keep the platform arrow; tmux
-  sessions stay off; suspend and teardown put the arrow back.
+  until release, so a resize arrow never flickers while the drag
+  outruns the frame; suspend and teardown put the platform arrow back.
+  Default ON wherever a mouse is; `app::set_pointer_feedback(false)`
+  switches the lane off (arrow back, patch gone, mouse mode back to
+  the popups-only escalation).
 
 ## [0.14.0] - 2026-12-30
 

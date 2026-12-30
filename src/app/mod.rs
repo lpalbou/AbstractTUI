@@ -89,6 +89,9 @@ pub use push_to_talk::{CaptureState, PttMode, PushToTalk, StopReason};
 // Appended (first-app/0299): the public full-redraw verb + the
 // focus-regain repaint opt-in.
 pub use redraw::{redraw_on_focus_gained, request_full_redraw, set_redraw_on_focus_gained};
+// The pointer-feedback policy switch (default ON): real pointer via
+// OSC 22 where spoken, the cell patch everywhere else.
+pub use driver_pointer::set_pointer_feedback;
 // Appended (control-plane/0370): the public screenshot verb — capture
 // the last presented frame as a `render::Screenshot`.
 pub use screenshot::request_screenshot;

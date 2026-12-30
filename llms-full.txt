@@ -1365,13 +1365,32 @@ clock.
 
 ### Pointer shapes — the terminal cursor adapts
 
-On terminals that speak the OSC 22 pointer-shape protocol (kitty,
-WezTerm, Ghostty, foot — `Capabilities::pointer_shapes`), the mouse
-pointer changes with what is under it: the hand over anything
-clickable, the I-beam over editable text, the open hand over a window
-header (closed while dragging), resize arrows over frame grips and
-`SplitPane` dividers. Terminals without the protocol receive no bytes
-and keep the platform arrow.
+The mouse pointer changes with what is under it: the hand over
+anything clickable, the I-beam over editable text, the open hand over
+a window header (closed while dragging), resize arrows over frame
+grips and `SplitPane` dividers. Two delivery lanes, chosen by
+terminal evidence:
+
+- **OSC 22** (kitty, WezTerm, Ghostty, foot —
+  `Capabilities::pointer_shapes`): the terminal's real pointer image
+  changes. Emitted on change only; suspend and teardown restore the
+  platform arrow.
+- **Software** (every other terminal with mouse reporting — Apple
+  Terminal, iTerm2, VS Code, Windows Terminal, xterm…): no escape can
+  change the pointer image there, so the engine draws the feedback
+  into the cells — the cell under the pointer shows the matching
+  resize arrow (`↔ ↕ ↘ ↙`) over grips, a move cross (`+`) over drag
+  surfaces, and reverse video over clickable/editable spots. Nothing
+  is drawn where nothing is actionable, so a clean screen stays
+  clean. Non-UTF-8 sessions degrade the glyphs to `- | \ / +`.
+
+Hover resolution rides mouse mode 1003 (any-motion reports), which
+the feedback lane keeps armed; a still pointer costs nothing, and
+motion coalesces to one resolution per turn. Apps that prefer the
+popups-only mouse posture switch the whole lane off with
+`app::set_pointer_feedback(false)` (expose it as a `--flag` or a
+settings entry) — the platform arrow returns, the cell patch stops,
+and the mode falls back to escalating only while a popup is open.
 
 Apps normally write **nothing** for this: resolution is semantic-first,
 reading what the tree already records, deepest node first —

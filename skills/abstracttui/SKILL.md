@@ -58,13 +58,16 @@ Chat widgets do not make network calls or load models.
   clicks raise and keys follow the raise; drive it
   programmatically through `WindowHandle`. Content taller than the window
   clips at the frame — put a `Scroll` in the body when it should scroll.
-- Pointer shapes: on OSC 22 terminals (kitty, WezTerm, Ghostty, foot) the
-  mouse pointer adapts automatically — hand over clickables (roles, action
-  spans, links), I-beam over `Input`/`TextArea`, grab/resize arrows on window
-  chrome and `SplitPane` dividers. Zero annotation for widgets with semantics;
-  custom chrome declares `Element::pointer(PointerShape::…)` or
-  `.pointer_region(|p, rect| …)` (return `None` to fall through). The shape
-  held at a press stays locked until release.
+- Pointer feedback: the mouse pointer adapts automatically — hand over
+  clickables (roles, action spans, links), I-beam over `Input`/`TextArea`,
+  grab/resize arrows on window chrome and `SplitPane` dividers. On OSC 22
+  terminals (kitty, WezTerm, Ghostty, foot) the real pointer image changes;
+  everywhere else the engine patches the cell under the pointer instead
+  (reversed `↔ ↕ ↘ ↙` arrows on grips, `+` on drag surfaces, reverse video
+  on clickables; nothing over plain content). Zero annotation for widgets
+  with semantics; custom chrome declares `Element::pointer(PointerShape::…)`
+  or `.pointer_region(|p, rect| …)` (return `None` to fall through). The
+  shape held at a press stays locked until release.
 - `Disclosure`: the fold/unfold card; `.motion(Duration)` eases the body open
   and shut (intent stays instant; `Duration::ZERO` = the snap path).
 - Theming: 31 audited built-in themes; expose a `--theme <id>` flag and call

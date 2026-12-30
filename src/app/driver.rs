@@ -402,6 +402,7 @@ impl Driver {
         let selection = super::selection::selection();
         selection.reset_session();
         let pointer_shapes = caps.pointer_shapes;
+        let unicode_ok = caps.unicode_ok;
         Ok(Driver {
             reader: EventReader::new(),
             present_caps: present_caps_from(&caps),
@@ -431,7 +432,11 @@ impl Driver {
             selection,
             mouse_capture: super::selection::mouse_capture(),
             motion: super::driver_motion::PointerMotion::entered(enter.mouse),
-            pointer: super::driver_pointer::PointerFeedback::entered(pointer_shapes),
+            pointer: super::driver_pointer::PointerFeedback::entered(
+                pointer_shapes,
+                enter.mouse,
+                unicode_ok,
+            ),
             pending_clipboard: Vec::new(),
             platform_clipboard: cfg.platform_clipboard,
             osc52_noticed: false,
@@ -585,6 +590,10 @@ impl Driver {
             }
         }
         self.sync_pointer_motion(app, term);
+        // Software pointer feedback (no OSC 22 on this terminal):
+        // resolve what the cell patch should show and damage the cells
+        // it enters/leaves, so this turn's frame decision sees the work.
+        self.sync_soft_pointer(app);
         // Public full-redraw verb (first-app/0299,
         // `app::request_full_redraw`): the terminal's content can no
         // longer be trusted (external clear — Cmd+K, `\033c`), so
@@ -642,8 +651,10 @@ impl Driver {
         let emitted = self.render_frame(app, term)?;
         // AFTER the frame: the shape is a function of what is on screen,
         // and this turn's layout/render just changed it (content folded,
-        // a window moved from under a stationary pointer).
+        // a window moved from under a stationary pointer). The software
+        // lane damages and requests the correcting frame for next turn.
         self.sync_pointer_shape(app, term);
+        self.sync_soft_pointer(app);
         Ok(Turn {
             events,
             rendered: true,
@@ -745,6 +756,11 @@ impl Driver {
             theme.tokens.get(TokenId::SelectionFg),
             theme.tokens.get(TokenId::SelectionBg),
         );
+        // ---- software pointer patch (same post-flatten custody) ---------
+        // The cell under the pointer shows the affordance on terminals
+        // without OSC 22; its enter/leave cells were damaged in phase U,
+        // so the flatten above rebuilt them from truth first.
+        self.paint_soft_pointer();
 
         // ---- phase P: diff -> present -> image payloads -> ONE flush ----
         // Scroll-aware diff (RENDER cycle 5): when the damage reads as
@@ -885,7 +901,10 @@ impl Driver {
         // modal, the selection layer, or the routing drop consumes.
         match &event {
             Event::Key(k) => super::keys::on_key_event(k),
-            Event::FocusLost => super::keys::on_focus_lost(),
+            Event::FocusLost => {
+                super::keys::on_focus_lost();
+                self.pointer_focus_lost();
+            }
             _ => {}
         }
         match event {
@@ -1156,8 +1175,9 @@ impl Driver {
             self.kitty_flags,
         ));
         // Pointer shapes follow the refreshed evidence (env detection
-        // today; a future probe fold lands here for free).
-        self.pointer.enabled = self.caps.pointer_shapes;
+        // today; a future probe fold lands here for free). An OSC 22
+        // proof stands the software cell-patch lane down.
+        self.pointer.set_osc(self.caps.pointer_shapes);
         let fresh = present_caps_from(&self.caps);
         if fresh != self.present_caps {
             self.present_caps = fresh;

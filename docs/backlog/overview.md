@@ -33,10 +33,15 @@ zero idle cost — codified with the milestone bands and validation vehicles in
 | State | Count |
 | --- | --- |
 | Planned | 5 |
-| Proposed | 87 |
+| Proposed | 88 |
 | Completed | 80 |
 | Deprecated | 0 |
 | Recurrent | 0 |
+
+(2026-12-30, pointer-feedback wave: +1 proposed — control-plane/0395,
+the two bounded terminal gaps left after the two-lane pointer feedback
+shipped: xterm's X11-name OSC 22 dialect, and labeling the degradation
+on terminals that never arm mouse mode 1003.)
 
 (2026-12-29, 0.13.0 palette wave: +1 proposed — app-widgets/0189,
 `Popup::on_dismiss` panics when `AnchorGone` fires after the opener's

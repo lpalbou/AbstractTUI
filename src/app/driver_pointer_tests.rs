@@ -130,6 +130,20 @@ impl Rig {
     fn release(&mut self, x: i32, y: i32) {
         self.report(0, x, y, true);
     }
+    fn cell_char(&self, x: i32, y: i32) -> String {
+        self.term
+            .screen()
+            .cell(x, y)
+            .map(|c| c.display().to_string())
+            .unwrap_or_default()
+    }
+    fn cell_reversed(&self, x: i32, y: i32) -> bool {
+        self.term
+            .screen()
+            .cell(x, y)
+            .map(|c| c.paint.attrs.contains(crate::testing::grid::Attrs::REVERSE))
+            .unwrap_or(false)
+    }
     /// Every OSC 22 shape name emitted since the last call, in order.
     fn shapes(&mut self) -> Vec<String> {
         let bytes = self.term.take_bytes();
@@ -221,6 +235,24 @@ fn a_press_locks_the_shape_until_release() {
 }
 
 #[test]
+fn the_policy_switch_stands_the_lane_down_and_back_up() {
+    let mut r = rig(Size::new(60, 20), false);
+    r.turns(3, 2);
+    // The software lane is a 1003 consumer: hover feedback armed the
+    // any-motion mode at session start.
+    let entered = String::from_utf8_lossy(&r.term.take_bytes()).into_owned();
+    assert!(entered.contains("\x1b[?1003h"), "soft lane arms motion");
+    r.motion(2, 0);
+    assert!(r.cell_reversed(2, 0), "feedback on by default");
+    crate::app::set_pointer_feedback(false);
+    r.turns(2, 2);
+    assert!(!r.cell_reversed(2, 0), "patch removed when policy goes off");
+    crate::app::set_pointer_feedback(true);
+    r.motion(2, 0);
+    assert!(r.cell_reversed(2, 0), "and back");
+}
+
+#[test]
 fn terminals_without_the_protocol_get_no_bytes() {
     let mut r = rig(Size::new(60, 20), false);
     r.turns(3, 2);
@@ -233,6 +265,70 @@ fn terminals_without_the_protocol_get_no_bytes() {
         Vec::<String>::new(),
         "no OSC 22 claim, no OSC 22 bytes"
     );
+}
+
+#[test]
+fn conventional_terminals_draw_the_feedback_into_the_cells() {
+    // No OSC 22 (Apple Terminal, iTerm2, VS Code, xterm…): the engine
+    // patches the cell under the pointer instead — arrows on grips, a
+    // move cross on the header, reverse video on clickables, NOTHING
+    // over plain content.
+    let mut r = rig(Size::new(60, 20), false);
+    r.turns(2, 2);
+    let overlays = r.app.overlays();
+    let windows = Windows::new(r.cx, &overlays);
+    Window::new("inspector")
+        .at(Rect::new(10, 3, 30, 10))
+        .content(|_| text("hello world"))
+        .open(&windows, r.cx);
+    r.turns(3, 2);
+    // South frame row shows the vertical-resize arrow at the pointer.
+    r.motion(20, 12);
+    assert_eq!(r.cell_char(20, 12), "↕", "south grip wears the arrow");
+    // Moving on restores the stroke and patches the corner.
+    r.motion(39, 12);
+    assert_eq!(r.cell_char(20, 12), "─", "left cell healed");
+    assert_eq!(r.cell_char(39, 12), "↘", "south-east corner arrow");
+    // Header = the move cross (slot columns stay the click hand).
+    r.motion(15, 3);
+    assert_eq!(r.cell_char(39, 12), "╯", "corner healed");
+    assert_eq!(r.cell_char(15, 3), "+", "header wears the move cross");
+    assert!(r.cell_reversed(15, 3), "patch is reverse-video");
+    // Clickable (Button role): glyph kept, cell reversed.
+    r.motion(2, 0);
+    assert_eq!(r.cell_char(15, 3), "p", "title glyph healed");
+    assert!(r.cell_reversed(2, 0), "clickable cell reverses");
+    // Plain empty page: no patch at all.
+    r.motion(45, 17);
+    assert!(
+        !r.cell_reversed(45, 17),
+        "nothing actionable, nothing drawn"
+    );
+    assert_eq!(r.cell_char(45, 17), " ");
+    // And no OSC 22 bytes anywhere in the session.
+    assert_eq!(r.shapes(), Vec::<String>::new(), "cell lane emits no OSC");
+}
+
+#[test]
+fn the_cell_patch_follows_a_held_drag() {
+    let mut r = rig(Size::new(60, 20), false);
+    r.turns(2, 2);
+    let overlays = r.app.overlays();
+    let windows = Windows::new(r.cx, &overlays);
+    Window::new("notes")
+        .at(Rect::new(10, 3, 30, 10))
+        .content(|_| text("body"))
+        .open(&windows, r.cx);
+    r.turns(3, 2);
+    r.motion(15, 3);
+    assert_eq!(r.cell_char(15, 3), "+", "hover the header");
+    r.press(15, 3);
+    r.drag(25, 8);
+    // The locked grab shape rides the pointer onto the dragged header.
+    assert_eq!(r.cell_char(25, 8), "+", "patch travels with the drag");
+    assert_eq!(r.cell_char(15, 3), " ", "old cell healed behind it");
+    r.release(25, 8);
+    assert_eq!(r.cell_char(25, 8), "+", "still the header after release");
 }
 
 #[test]

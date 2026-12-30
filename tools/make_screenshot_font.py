@@ -36,7 +36,7 @@ SYMBOLS = (
     " §°±·×÷"          # nbsp § ° ± · × ÷
     "‐–—‘’“”"          # dashes, curly quotes
     "†•…‰‹›«»"    # † • … ‰ ‹ › « »
-    "←↑→↓↔↵⇒"          # ← ↑ → ↓ ↔ ↵ ⇒
+    "←↑→↓↔↕↖↗↘↙↵⇒"  # arrows (↕↖↗↘↙: the software pointer's grip glyphs)
     "−≈≠≤≥∞"                # − ≈ ≠ ≤ ≥ ∞
     "─│"                                        # ─ │ (see note below)
     "■□▪▫▲▶▸▾"    # ■ □ ▪ ▫ ▲ ▶ ▸ ▾

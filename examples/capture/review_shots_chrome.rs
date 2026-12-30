@@ -429,6 +429,29 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         env: &[],
     },
     Shot {
+        name: "windows--pointer-grip",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Hover (no press) the NOTES window's south-east corner: on a
+        // terminal without OSC 22 the software pointer patches the cell
+        // — the corner glyph becomes a reversed `↘` resize arrow.
+        steps: &[(1800, "\x1b[<35;74;23M"), (400, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "windows--pointer-header",
+        example: "windows",
+        cols: 120,
+        rows: 36,
+        // Hover the NOTES window's header drag surface: the cell under
+        // the pointer shows the reversed `+` move cross.
+        steps: &[(1800, "\x1b[<35;40;10M"), (400, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
         name: "windows--fold-motion",
         example: "windows",
         cols: 120,

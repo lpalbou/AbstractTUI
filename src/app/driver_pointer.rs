@@ -1,70 +1,144 @@
-//! OSC 22 pointer-shape feedback — split from `driver.rs` (file
-//! budget, the `driver_motion.rs` sibling pattern).
+//! Pointer-shape feedback — split from `driver.rs` (file budget, the
+//! `driver_motion.rs` sibling pattern).
 //!
-//! The terminal's mouse pointer adapts to what is under it: the hand
-//! over anything clickable, the I-beam over editable text, the open
-//! hand over a window header, resize arrows over frame grips. The
+//! The mouse pointer adapts to what is under it: the hand over
+//! anything clickable, the I-beam over editable text, the open hand
+//! over a window header, resize arrows over frame grips. The
 //! resolution is semantic-first ([`UiTree::pointer_shape_at`]): roles,
 //! action spans and link cells the tree already records answer for
 //! almost everything, so apps get truthful feedback without annotating
 //! anything.
 //!
-//! Three rules shape the lane:
+//! TWO LANES deliver the feedback, chosen by terminal evidence:
+//!
+//! - OSC 22 (`Capabilities::pointer_shapes`): the terminal's real
+//!   pointer image changes (kitty, WezTerm, Ghostty, foot). Emitted on
+//!   change only; suspend and teardown put the platform arrow back.
+//! - SOFTWARE (every other terminal with mouse reporting): the
+//!   terminal's pointer image cannot be changed by any escape, so the
+//!   engine renders the feedback itself — the cell under the pointer
+//!   is patched post-flatten (the selection-layer pattern): resize
+//!   grips show the matching arrow glyph, drag surfaces a move cross,
+//!   clickable/editable spots reverse-video the cell (SGR 7, so default
+//!   colors invert correctly). NOTHING is drawn where nothing is
+//!   actionable — a clean screen stays clean.
+//!
+//! Shared rules:
 //!
 //! - RESOLVED AT END OF TURN, never per event: the shape is a function
-//!   of what is ON SCREEN, so it is read after this turn's layout and
-//!   render (or, on a renderless turn, over the already-solved frame).
-//!   A stationary pointer over content that changes beneath it — a
-//!   panel folding, a window dragged away — updates with the frame
-//!   that changes it.
+//!   of what is ON SCREEN. A stationary pointer over content that
+//!   changes beneath it — a panel folding, a window dragged away —
+//!   updates with the frame that changes it.
 //! - STICKY WHILE PRESSED: the shape resolved when the press landed is
 //!   locked (its [`held_form`](PointerShape::held_form): `Grab` turns
 //!   into `Grabbing`) until the release, so a resize arrow outruns the
 //!   frame edge mid-drag instead of flickering through whatever the
 //!   pointer crosses.
-//! - EMITTED ON CHANGE ONLY, and only on terminals whose capability
-//!   evidence says they speak OSC 22 (`Capabilities::pointer_shapes`).
-//!   Suspending mouse reporting (native selection) and session
-//!   teardown both put the platform arrow back.
 //!
 //! OWNER: KERNEL (driver lane) / REACT owns the resolution.
 
-use crate::base::Point;
-use crate::term::Terminal;
+use crate::base::{Point, Rect};
+use crate::render::{Attrs, Cell, Glyph, GlyphPool};
+use crate::term::{MouseMode, Terminal};
 use crate::ui::{MouseEvent, MouseKind, PointerShape};
 
 use super::driver::Driver;
 use super::App;
 
-/// The driver's record of the terminal's pointer shape.
+thread_local! {
+    /// App policy: pointer feedback on (the default). The one ambient
+    /// switch (the `set_redraw_on_focus_gained` shape) — expose it to
+    /// users as a `--flag` or a settings entry, never an environment
+    /// variable.
+    static FEEDBACK_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+}
+
+/// Turn pointer feedback off (or back on). Default ON: the pointer —
+/// real (OSC 22) or cell-drawn — adapts to what is under it. Off
+/// restores the platform arrow, stops the cell patch, and lets the
+/// mouse mode fall back to the popups-only escalation. Takes effect at
+/// the driver's next turn.
+pub fn set_pointer_feedback(on: bool) {
+    FEEDBACK_ON.with(|f| f.set(on));
+    crate::reactive::request_frame();
+}
+
+/// The current policy (drained by the driver each turn).
+pub(super) fn pointer_feedback_on() -> bool {
+    FEEDBACK_ON.with(|f| f.get())
+}
+
+/// The driver's record of the pointer feedback state.
 pub(super) struct PointerFeedback {
     /// Terminal speaks OSC 22 (`Capabilities::pointer_shapes`);
     /// refreshed on capability upgrade.
     pub(super) enabled: bool,
-    /// The wire name last emitted. A fresh session shows the platform
-    /// arrow, which is exactly what "default" names.
+    /// The software lane: no OSC 22, but the session has a mouse — the
+    /// engine draws the feedback into the cells.
+    soft: bool,
+    /// Arrow/cross glyph substitutions allowed (UTF-8 session); an
+    /// ASCII session degrades to `- | \ / +`.
+    unicode: bool,
+    /// The wire name last emitted (OSC lane). A fresh session shows
+    /// the platform arrow, which is exactly what "default" names.
     current: &'static str,
     /// The shape a held press locked, until its release.
     held: Option<PointerShape>,
     /// Where the pointer last was (screen cells) — the cell the
     /// end-of-turn resolution reads.
     last_pos: Option<Point>,
+    /// Software lane: the cell+shape the patch should show this frame
+    /// (computed in phase U, painted post-flatten).
+    wanted: Option<(Point, PointerShape)>,
+    /// Software lane: what the patch painted on the LAST rendered
+    /// frame — the cell to damage when the pointer moves on.
+    painted: Option<(Point, PointerShape)>,
 }
 
 impl PointerFeedback {
-    pub(super) fn entered(enabled: bool) -> PointerFeedback {
+    pub(super) fn entered(osc: bool, mouse: MouseMode, unicode: bool) -> PointerFeedback {
         PointerFeedback {
-            enabled,
+            enabled: osc,
+            soft: !osc && mouse != MouseMode::Off,
+            unicode,
             current: PointerShape::Default.wire_name(),
             held: None,
             last_pos: None,
+            wanted: None,
+            painted: None,
         }
     }
 
     /// Hover feedback needs motion reports with no button held —
-    /// consulted by `sync_pointer_motion` alongside the popups.
+    /// consulted by `sync_pointer_motion` alongside the popups. An app
+    /// that switched feedback off pays nothing: the mode falls back to
+    /// the popups-only escalation.
     pub(super) fn wants_motion(&self) -> bool {
-        self.enabled
+        (self.enabled || self.soft) && pointer_feedback_on()
+    }
+
+    /// The OSC lane proved itself mid-session (capability upgrade):
+    /// the real pointer takes over, the cell patch stands down.
+    pub(super) fn set_osc(&mut self, osc: bool) {
+        self.enabled = osc;
+        if osc {
+            self.soft = false;
+        }
+    }
+}
+
+/// The glyph a shape paints in the software lane; `None` = reverse the
+/// cell without replacing its glyph (clickable/editable spots keep
+/// their content readable). Arrows for grips, a cross for drag
+/// surfaces — ASCII twins for non-UTF-8 sessions.
+fn soft_glyph(shape: PointerShape, unicode: bool) -> Option<&'static str> {
+    match shape {
+        PointerShape::EwResize => Some(if unicode { "↔" } else { "-" }),
+        PointerShape::NsResize => Some(if unicode { "↕" } else { "|" }),
+        PointerShape::NwseResize => Some(if unicode { "↘" } else { "\\" }),
+        PointerShape::NeswResize => Some(if unicode { "↙" } else { "/" }),
+        PointerShape::Grab | PointerShape::Grabbing | PointerShape::Move => Some("+"),
+        _ => None,
     }
 }
 
@@ -74,7 +148,7 @@ impl Driver {
     /// (pre-dispatch geometry IS the rendered frame). Cheap: the one
     /// resolution happens only on Down.
     pub(super) fn pointer_on_mouse(&mut self, app: &mut App, m: &MouseEvent) {
-        if !self.pointer.enabled {
+        if (!self.pointer.enabled && !self.pointer.soft) || !pointer_feedback_on() {
             return;
         }
         self.pointer.last_pos = Some(m.pos);
@@ -88,6 +162,87 @@ impl Driver {
         }
     }
 
+    /// Software lane, resolution half: decide what the cell patch
+    /// should show, and damage the cells it enters/leaves so the
+    /// compositor rebuilds them from truth. Called at the end of phase
+    /// U (a motion with no other consequence still gets its frame) and
+    /// again after a render (content may have changed under a
+    /// stationary pointer — the next frame corrects). Writes only on
+    /// transitions; a still pointer over unchanged content costs one
+    /// resolution and nothing else.
+    pub(super) fn sync_soft_pointer(&mut self, app: &mut App) {
+        let active = self.pointer.soft && !self.motion.suspended && pointer_feedback_on();
+        let want = if active {
+            self.pointer.last_pos.and_then(|pos| {
+                let shape = match self.pointer.held {
+                    Some(locked) => locked,
+                    None => self.resolve_pointer_shape(app, pos),
+                };
+                // Nothing actionable = nothing drawn: the patch marks
+                // affordances, it is not a cursor that chases the mouse.
+                (shape != PointerShape::Default).then_some((pos, shape))
+            })
+        } else {
+            None
+        };
+        if want != self.pointer.painted {
+            for p in [want.map(|(p, _)| p), self.pointer.painted.map(|(p, _)| p)]
+                .into_iter()
+                .flatten()
+            {
+                // ±1 wide: patching a wide glyph's cell blanks its pair
+                // via repair_wide_pairs, so the neighbor recomposes too.
+                self.overlays
+                    .damage_root_under_rect(Rect::new(p.x - 1, p.y, 3, 1));
+            }
+            crate::reactive::request_frame();
+        }
+        self.pointer.wanted = want;
+    }
+
+    /// Software lane, paint half (post-flatten, the selection-layer
+    /// pattern): patch the composed frame at the pointer cell. Runs
+    /// every rendered frame while a patch is wanted; cells the
+    /// compositor left alone get byte-identical rewrites, which the
+    /// diff never emits.
+    pub(super) fn paint_soft_pointer(&mut self) {
+        let Some((p, shape)) = self.pointer.wanted else {
+            self.pointer.painted = None;
+            return;
+        };
+        let Some(&cell) = self.frame.get(p.x, p.y) else {
+            self.pointer.painted = None;
+            return;
+        };
+        // Reverse via SGR 7 (toggle: a cell that was already reversed
+        // un-reverses, staying visible), glyph swapped where the shape
+        // has one. A continuation cell patches as itself; the pair
+        // repair blanks the orphaned leader.
+        let attrs = Attrs::from_bits_truncate(cell.attrs.bits() ^ Attrs::REVERSE.bits());
+        let glyph = soft_glyph(shape, self.pointer.unicode)
+            .and_then(|s| {
+                let mut pool = GlyphPool::default();
+                Glyph::new(s, &mut pool)
+            })
+            .filter(|g| g.width() == 1)
+            .unwrap_or(if cell.glyph.is_continuation() {
+                Glyph::SPACE
+            } else {
+                cell.glyph
+            });
+        self.frame.put_composed(
+            p.x,
+            p.y,
+            Cell {
+                glyph,
+                attrs,
+                ..cell
+            },
+        );
+        self.frame.repair_wide_pairs(p.y, p.x, p.x + 1);
+        self.pointer.painted = self.pointer.wanted;
+    }
+
     /// Match the terminal's pointer shape to what is under the pointer
     /// at the end of a turn. Costs one tree descent per turn with a
     /// known pointer position; writes only on a transition.
@@ -96,9 +251,9 @@ impl Driver {
             return;
         }
         // Mouse reporting handed back to the terminal (native
-        // selection): the terminal owns the pointer again — put the
-        // platform arrow back and stand down until resume.
-        if self.motion.suspended {
+        // selection) or feedback switched off by policy: the platform
+        // arrow comes back and the lane stands down.
+        if self.motion.suspended || !pointer_feedback_on() {
             self.emit_pointer_shape(term, PointerShape::Default);
             return;
         }
@@ -149,10 +304,22 @@ impl Driver {
     }
 
     /// Put the platform arrow back (teardown / suspend-to-shell): the
-    /// shell must never inherit a grabbing hand.
+    /// shell must never inherit a grabbing hand. The software patch
+    /// just forgets itself — teardown leaves the screen, and a resume
+    /// resyncs every cell anyway.
     pub(super) fn reset_pointer_shape(&mut self, term: &mut dyn Terminal) {
         self.pointer.held = None;
+        self.pointer.wanted = None;
+        self.pointer.painted = None;
         self.emit_pointer_shape(term, PointerShape::Default);
+    }
+
+    /// The terminal window lost focus: the pointer is elsewhere now
+    /// (terminals report no motion once it leaves), so a software
+    /// patch must not linger at its last position.
+    pub(super) fn pointer_focus_lost(&mut self) {
+        self.pointer.last_pos = None;
+        self.pointer.held = None;
     }
 }
 
