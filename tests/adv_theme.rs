@@ -352,7 +352,7 @@ fn plain_text_on_a_declared_ground_is_unreadable_in_much_of_the_registry() {
     let (dark_fails, bright_fails) = (count(DECLARED_PANEL), count(DECLARED_BRIGHT));
     assert_eq!(
         (dark_fails, bright_fails),
-        (8, 19),
+        (10, 22),
         "the declared-ground readability gap CHANGED. This is the reason \
          `ink_on` exists; it is not a contract that it stay broken."
     );
@@ -398,7 +398,7 @@ fn ink_on_clears_the_text_floor_wherever_an_authored_ink_can() {
         }
     }
     assert_eq!(
-        total, 52,
+        total, 62,
         "registry size changed; re-measure the counts below"
     );
     assert_eq!(
@@ -474,7 +474,7 @@ fn border_clears_its_floor_on_bg_in_every_theme() {
 /// widget's own module docs — draws a border that misses the floor in
 /// well over half the registry.
 #[test]
-fn border_on_surface_misses_the_floor_in_15_of_26_themes() {
+fn border_on_surface_misses_the_floor_in_18_of_31_themes() {
     use abstracttui::theme::contrast::floors;
     let mut below: Vec<(String, f32)> = themes()
         .iter()
@@ -490,13 +490,13 @@ fn border_on_surface_misses_the_floor_in_15_of_26_themes() {
 
     assert_eq!(
         themes().len(),
-        26,
-        "the pinned counts below are against a 26-theme registry"
+        31,
+        "the pinned counts below are against a 31-theme registry"
     );
     assert_eq!(
         below.len(),
-        15,
-        "border/surface below {}: expected the pinned 15, got {} — {below:?}. \
+        18,
+        "border/surface below {}: expected the pinned 18, got {} — {below:?}. \
          If a fix landed, invert this test into a guarantee.",
         floors::BORDER,
         below.len()
@@ -511,7 +511,7 @@ fn border_on_surface_misses_the_floor_in_15_of_26_themes() {
 
 /// Worse, and not in the row that opened this: on `surface_raised` — the
 /// ground `Code`, `Badge`, `Progress` and the drawer panels sit on — the
-/// border clears the floor in ZERO of 26. Any fix that guarantees
+/// border clears the floor in ZERO of 31. Any fix that guarantees
 /// {bg, surface} and stops there leaves this whole set unaddressed.
 #[test]
 fn border_on_surface_raised_misses_the_floor_in_every_theme() {
