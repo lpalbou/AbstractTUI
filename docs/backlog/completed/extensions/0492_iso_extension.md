@@ -9,8 +9,8 @@
 - Status: Completed
 - Track: extensions
 - Completed: 2026-12-30 — workspace member `extensions/iso`
-  (`abstracttui-iso` 0.1.0, unreleased; publishes with the next
-  release wave, core first, family after)
+  (`abstracttui-iso` 0.1.0, published with the 0.15.0 release wave,
+  core first, family after)
 - Depends on: core 0.14 public API only (ADR-0004): `gfx::Bitmap`,
   the mosaic ladder (`MosaicMode`/`MosaicRenderer`/`cell_patches`),
   `Rgba::over`, `Element` draw/on_event/drag_zone/pointer,

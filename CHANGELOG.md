@@ -5,7 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.15.0] - 2026-12-30
+
+Pointer feedback — the terminal cursor adapts to what is under it —
+and a new extension crate: `abstracttui-iso`, isometric tile scenes
+(the 2D game lane). The existing extension crates move to 0.14.0 for
+the new engine floor, with no API change.
 
 ### Added
 
@@ -3952,7 +3957,10 @@ First public release.
 - **Examples** — 12 runnable examples, from `hello` to a full dashboard,
   theme browser, and 3D viewer.
 
-[Unreleased]: https://github.com/lpalbou/abstracttui/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/lpalbou/abstracttui/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/lpalbou/abstracttui/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/lpalbou/abstracttui/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/lpalbou/abstracttui/compare/v0.10.0...v0.13.0
 [0.10.0]: https://github.com/lpalbou/abstracttui/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/lpalbou/abstracttui/compare/v0.8.1...v0.9.0
 [0.8.1]: https://github.com/lpalbou/abstracttui/compare/v0.8.0...v0.8.1

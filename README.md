@@ -147,9 +147,9 @@ through ordinary reactivity.*
   fills) in core, and diagram-class capability as opt-in sibling
   crates: `abstracttui-graph` (auto-layout + graph widget),
   `abstracttui-mermaid` (honest-subset mermaid) and `abstracttui-iso`
-  (isometric tile scenes — the 2D game lane; see
-  [extensions/iso](extensions/iso/README.md)). See
-  [docs/graphs-and-diagrams.md](docs/graphs-and-diagrams.md).
+  (isometric tile scenes — the 2D game lane). See
+  [docs/graphs-and-diagrams.md](docs/graphs-and-diagrams.md) and
+  [extensions/iso](extensions/iso/README.md).
 
 ## Your first app
 
@@ -205,23 +205,26 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.13 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.13 — mermaid subset renderer
+cargo add abstracttui-graph      # 0.14 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.14 — mermaid subset renderer
+cargo add abstracttui-iso        # 0.1 — isometric tile scenes (2D games)
 ```
 
-**What's new in 0.14.0:** windows — movable, resizable panels inside
-the terminal. `app::Windows` puts framed windows with a header bar
-(minimize `─`, maximize `□`, close `✕`) over the page: drag the header
-to move, drag a side, the bottom or a corner to resize (usual window
-strategy — the edge you grab is the axis you size), click anywhere to
-raise; keys follow the raise, a minimized window collapses to its
-header bar, and `WindowHandle` drives all of it programmatically
-(`cargo run --example windows`). `Disclosure::motion(Duration)` gives
-the fold/unfold card an eased flight — the body grows and shrinks
-instead of snapping, and `Duration::ZERO` is the instant path, byte
-for byte. Plus two small disposal-safety conveniences: `Scope::after`
-(a timer that silently doesn't fire if its scope died) and
-`Toast::WRAP_CAP`. See the [changelog](CHANGELOG.md#0140---2026-12-30).
+**What's new in 0.15.0:** the pointer adapts to what is under it —
+the hand over anything clickable, the I-beam over editable text, the
+open hand over a window header, resize arrows over frame grips and
+`SplitPane` dividers. On terminals that speak the kitty-defined OSC 22
+protocol the real pointer image changes (on by default); everywhere
+else apps can opt in to a software pointer drawn into the cells
+(`app::set_software_pointer(true)`, default off —
+`cargo run --example windows -- --software-pointer`). And a new
+extension crate, **`abstracttui-iso`** (0.1.0): isometric tile scenes —
+elevation maps, sprite atlas, deterministic painter's-order rendering
+with honesty counters, exact picking, a fixed-timestep `Ticker`, and
+the `IsoView` widget with supersampled (antialiased) mosaic
+presentation. `cargo run --example iso` is a Populous-style island
+sandbox, all art painted in code. See the
+[changelog](CHANGELOG.md#0150---2026-12-30).
 
 ## Run the examples
 
@@ -291,7 +294,7 @@ aspirations, with the honest split stated.
 - [Live data](docs/live-data.md) — background threads into the UI, bounded and honest.
 - [FAQ](docs/faq.md) and [Troubleshooting](docs/troubleshooting.md).
 - [Examples catalog](examples/README.md) — what each demo proves and the keys it answers to.
-- API reference on [docs.rs](https://docs.rs/abstracttui) (family crates: [abstracttui-graph](https://docs.rs/abstracttui-graph), [abstracttui-mermaid](https://docs.rs/abstracttui-mermaid)).
+- API reference on [docs.rs](https://docs.rs/abstracttui) (family crates: [abstracttui-graph](https://docs.rs/abstracttui-graph), [abstracttui-mermaid](https://docs.rs/abstracttui-mermaid), [abstracttui-iso](https://docs.rs/abstracttui-iso)).
 
 ## License
 

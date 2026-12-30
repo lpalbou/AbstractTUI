@@ -10,7 +10,7 @@ checksum = "aaa5925d278d4b58aa9e9bde068eea3de548cb0fec75c5e20ef23a10b39c1868"
 
 [[package]]
 name = "abstracttui"
-version = "0.14.0"
+version = "0.15.0"
 dependencies = [
  "abstractavatar",
  "abstracttui-graph",
@@ -25,7 +25,7 @@ dependencies = [
 
 [[package]]
 name = "abstracttui-graph"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "abstracttui",
 ]
@@ -39,7 +39,7 @@ dependencies = [
 
 [[package]]
 name = "abstracttui-mermaid"
-version = "0.13.0"
+version = "0.14.0"
 dependencies = [
  "abstracttui",
  "abstracttui-graph",
