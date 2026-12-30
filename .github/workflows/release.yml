@@ -14,10 +14,11 @@
 #   - `publish` (core) is byte-for-byte the pre-family job — it neither
 #     knows nor waits for the family.
 #   - `publish-family` runs after it and publishes abstracttui-graph,
-#     then abstracttui-mermaid (mermaid DEPENDS on graph, so the order
-#     is load-bearing; `cargo publish` blocks until the just-published
-#     crate is visible in the index, and a belt retry covers slow
-#     index propagation).
+#     then abstracttui-mermaid, then abstracttui-iso (mermaid DEPENDS
+#     on graph, so that order is load-bearing; iso depends on core
+#     only; `cargo publish` blocks until the just-published crate is
+#     visible in the index, and a belt retry covers slow index
+#     propagation).
 #   - Every family publish is SKIPPED when that exact version is
 #     already on the index, so a core-only release (family versions
 #     unchanged) re-runs green instead of failing on "already
@@ -224,6 +225,7 @@ jobs:
           }
           publish_if_absent abstracttui-graph
           publish_if_absent abstracttui-mermaid
+          publish_if_absent abstracttui-iso
         env:
           # One exchange covers every family crate whose crates.io
           # publisher entry matches this workflow identity.
@@ -234,7 +236,7 @@ jobs:
         # be served by the index for this job to succeed.
         run: |
           set -euo pipefail
-          for crate in abstracttui-graph abstracttui-mermaid; do
+          for crate in abstracttui-graph abstracttui-mermaid abstracttui-iso; do
             version="$(cargo metadata --no-deps --format-version 1 \
               | jq -r ".packages[] | select(.name == \"$crate\") | .version")"
             prefix="$(printf '%s' "$crate" | cut -c1-2)/$(printf '%s' "$crate" | cut -c3-4)"
