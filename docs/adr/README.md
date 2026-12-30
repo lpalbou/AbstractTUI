@@ -29,3 +29,4 @@ supersession discipline). Conventions:
 | [0005](0005-content-rendering-responsibilities.md) | Content rendering responsibilities: markdown/code/data text is core | Accepted |
 | [0006](0006-shared-avatar-rendering.md) | Shared native/web avatar geometry and bounded adapters | Accepted |
 | [0007](0007-logical-content-selection.md) | Logical content selection preserves source provenance and host-owned actions | Accepted |
+| [0008](0008-standalone-library.md) | abstracttui is a standalone library — framework membership never constrains it | Accepted |
