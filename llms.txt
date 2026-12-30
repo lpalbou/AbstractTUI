@@ -81,8 +81,9 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
   pointer feedback: the pointer adapts to what is under it — hand,
   I-beam, grab, resize arrows — resolved from roles/actions/links with
   `Element::pointer`/`pointer_region` for custom chrome; OSC 22 changes
-  the real pointer where spoken, every other terminal gets the cell
-  under the pointer patched instead), layout (with the
+  the real pointer where spoken, and `app::set_software_pointer(true)`
+  — opt-in, default off — patches the cell under the pointer on
+  terminals without it), layout (with the
   small-terminals & content-pressure guarantees and recipes),
   the widget catalog (the shared scrollbar — grab the thumb, drag it row for row,
   teleport from bare track, `Scroll::scrollbar_width` for the gutter;

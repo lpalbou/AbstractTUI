@@ -437,7 +437,7 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         // terminal without OSC 22 the software pointer patches the cell
         // — the corner glyph becomes a reversed `↘` resize arrow.
         steps: &[(1800, "\x1b[<35;74;23M"), (400, "\x03")],
-        args: &[],
+        args: &["--software-pointer"],
         env: &[],
     },
     Shot {
@@ -448,7 +448,7 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         // Hover the NOTES window's header drag surface: the cell under
         // the pointer shows the reversed `+` move cross.
         steps: &[(1800, "\x1b[<35;40;10M"), (400, "\x03")],
-        args: &[],
+        args: &["--software-pointer"],
         env: &[],
     },
     Shot {

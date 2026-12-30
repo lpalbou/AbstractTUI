@@ -235,21 +235,29 @@ fn a_press_locks_the_shape_until_release() {
 }
 
 #[test]
-fn the_policy_switch_stands_the_lane_down_and_back_up() {
+fn the_software_pointer_is_an_opt_in_and_defaults_off() {
     let mut r = rig(Size::new(60, 20), false);
     r.turns(3, 2);
-    // The software lane is a 1003 consumer: hover feedback armed the
-    // any-motion mode at session start.
+    // Default: no cell patch, and no 1003 posture for it either — a
+    // conventional-terminal session pays nothing it did not ask for.
     let entered = String::from_utf8_lossy(&r.term.take_bytes()).into_owned();
-    assert!(entered.contains("\x1b[?1003h"), "soft lane arms motion");
+    assert!(
+        !entered.contains("\x1b[?1003h"),
+        "no opt-in, no any-motion arming"
+    );
     r.motion(2, 0);
-    assert!(r.cell_reversed(2, 0), "feedback on by default");
-    crate::app::set_pointer_feedback(false);
+    assert!(!r.cell_reversed(2, 0), "no opt-in, no patch");
+    // Opt in: the lane arms motion and patches.
+    crate::app::set_software_pointer(true);
     r.turns(2, 2);
-    assert!(!r.cell_reversed(2, 0), "patch removed when policy goes off");
-    crate::app::set_pointer_feedback(true);
+    let armed = String::from_utf8_lossy(&r.term.take_bytes()).into_owned();
+    assert!(armed.contains("\x1b[?1003h"), "opt-in arms the motion mode");
     r.motion(2, 0);
-    assert!(r.cell_reversed(2, 0), "and back");
+    assert!(r.cell_reversed(2, 0), "opt-in patches");
+    // And back off: patch removed, platform pointer untouched again.
+    crate::app::set_software_pointer(false);
+    r.turns(2, 2);
+    assert!(!r.cell_reversed(2, 0), "patch removed when opted back out");
 }
 
 #[test]
@@ -269,10 +277,11 @@ fn terminals_without_the_protocol_get_no_bytes() {
 
 #[test]
 fn conventional_terminals_draw_the_feedback_into_the_cells() {
-    // No OSC 22 (Apple Terminal, iTerm2, VS Code, xterm…): the engine
-    // patches the cell under the pointer instead — arrows on grips, a
-    // move cross on the header, reverse video on clickables, NOTHING
-    // over plain content.
+    // No OSC 22 (Apple Terminal, iTerm2, VS Code, xterm…): with the
+    // software pointer OPTED IN, the engine patches the cell under the
+    // pointer instead — arrows on grips, a move cross on the header,
+    // reverse video on clickables, NOTHING over plain content.
+    crate::app::set_software_pointer(true);
     let mut r = rig(Size::new(60, 20), false);
     r.turns(2, 2);
     let overlays = r.app.overlays();
@@ -311,6 +320,7 @@ fn conventional_terminals_draw_the_feedback_into_the_cells() {
 
 #[test]
 fn the_cell_patch_follows_a_held_drag() {
+    crate::app::set_software_pointer(true);
     let mut r = rig(Size::new(60, 20), false);
     r.turns(2, 2);
     let overlays = r.app.overlays();

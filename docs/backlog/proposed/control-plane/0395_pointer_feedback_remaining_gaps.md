@@ -15,11 +15,13 @@
 The pointer-feedback lane (shipped unreleased after 0.14.0,
 `src/app/driver_pointer.rs`) adapts the pointer to what is under it in
 two lanes: OSC 22 changes the REAL pointer image on kitty / WezTerm /
-Ghostty / foot (`Capabilities::pointer_shapes`), and every other
-terminal with a mouse gets the SOFTWARE lane — the cell under the
-pointer is patched post-flatten (resize arrows on grips, a move cross
-on drag surfaces, reverse video on clickables, nothing over plain
-content). Resolution is semantic-first (`UiTree::pointer_shape_at`:
+Ghostty / foot (`Capabilities::pointer_shapes`, on by default), and
+terminals without the protocol can OPT IN to the SOFTWARE lane
+(`app::set_software_pointer(true)`, default off — operator ruling
+2026-12-30: a cell-drawn cursor is a choice, not imposed) — the cell
+under the pointer is patched post-flatten (resize arrows on grips, a
+move cross on drag surfaces, reverse video on clickables, nothing
+over plain content). Resolution is semantic-first (`UiTree::pointer_shape_at`:
 explicit hint → action span → link → role) and the shape locks to its
 held form during a press.
 

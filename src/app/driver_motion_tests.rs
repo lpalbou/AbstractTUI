@@ -32,12 +32,6 @@ fn open_menu(ov: &Overlays, cx: Scope, at: Point) {
 
 /// An app whose right press opens a menu at the pointer.
 fn rig(cfg: RunConfig) -> Rig {
-    // These tests pin the POPUP escalation in isolation. Pointer
-    // feedback is its own 1003 consumer (driver_pointer.rs) and would
-    // hold the mode for the whole session; its policy switch exists for
-    // exactly this kind of app choice. Thread-local: each test thread
-    // starts back at the default (on).
-    crate::app::set_pointer_feedback(false);
     let mut app = App::new(VP);
     let ov = app.overlays();
     app.mount(move |cx| {

@@ -294,24 +294,27 @@ terminal evidence:
 
 - **OSC 22** (kitty, WezTerm, Ghostty, foot —
   `Capabilities::pointer_shapes`): the terminal's real pointer image
-  changes. Emitted on change only; suspend and teardown restore the
-  platform arrow.
-- **Software** (every other terminal with mouse reporting — Apple
-  Terminal, iTerm2, VS Code, Windows Terminal, xterm…): no escape can
-  change the pointer image there, so the engine draws the feedback
-  into the cells — the cell under the pointer shows the matching
-  resize arrow (`↔ ↕ ↘ ↙`) over grips, a move cross (`+`) over drag
+  changes. On by default — it draws nothing and costs nothing where
+  the protocol is not spoken. Emitted on change only; suspend and
+  teardown restore the platform arrow.
+- **Software pointer** (OPT-IN, default off): terminals without
+  OSC 22 (Apple Terminal, iTerm2, VS Code, Windows Terminal, xterm…)
+  cannot change the pointer image by any escape. An app may call
+  `app::set_software_pointer(true)` (expose it to users as a
+  `--software-pointer` flag or a settings entry, never an environment
+  variable) to have the engine draw the feedback into the cells
+  instead — the cell under the pointer shows the matching resize
+  arrow (`↔ ↕ ↘ ↙`) over grips, a move cross (`+`) over drag
   surfaces, and reverse video over clickable/editable spots. Nothing
-  is drawn where nothing is actionable, so a clean screen stays
-  clean. Non-UTF-8 sessions degrade the glyphs to `- | \ / +`.
+  is drawn where nothing is actionable. Non-UTF-8 sessions degrade
+  the glyphs to `- | \ / +`. `cargo run --example windows --
+  --software-pointer` demonstrates it.
 
-Hover resolution rides mouse mode 1003 (any-motion reports), which
-the feedback lane keeps armed; a still pointer costs nothing, and
-motion coalesces to one resolution per turn. Apps that prefer the
-popups-only mouse posture switch the whole lane off with
-`app::set_pointer_feedback(false)` (expose it as a `--flag` or a
-settings entry) — the platform arrow returns, the cell patch stops,
-and the mode falls back to escalating only while a popup is open.
+Hover resolution rides mouse mode 1003 (any-motion reports), held
+only while a lane is ACTIVE — OSC 22 where spoken, the software
+pointer where opted in; everyone else keeps the popups-only
+escalation. A still pointer costs nothing, and motion coalesces to
+one resolution per turn.
 
 Apps normally write **nothing** for this: resolution is semantic-first,
 reading what the tree already records, deepest node first —

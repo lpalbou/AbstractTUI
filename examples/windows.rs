@@ -27,12 +27,16 @@ fn main() -> abstracttui::base::Result<()> {
         return Ok(());
     }
     // --theme <id> picks the starting theme (docs/theming.md lists them).
+    // --software-pointer opts into cell-drawn pointer feedback on
+    // terminals without OSC 22 (default off).
     let mut args = std::env::args().skip(1);
     while let Some(arg) = args.next() {
         if arg == "--theme" {
             if let Some(id) = args.next() {
                 set_theme_by_id(&id);
             }
+        } else if arg == "--software-pointer" {
+            abstracttui::app::set_software_pointer(true);
         }
     }
 

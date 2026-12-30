@@ -14,14 +14,16 @@
 //! - OSC 22 (`Capabilities::pointer_shapes`): the terminal's real
 //!   pointer image changes (kitty, WezTerm, Ghostty, foot). Emitted on
 //!   change only; suspend and teardown put the platform arrow back.
-//! - SOFTWARE (every other terminal with mouse reporting): the
-//!   terminal's pointer image cannot be changed by any escape, so the
-//!   engine renders the feedback itself — the cell under the pointer
-//!   is patched post-flatten (the selection-layer pattern): resize
-//!   grips show the matching arrow glyph, drag surfaces a move cross,
+//! - SOFTWARE (OPT-IN, default off — [`set_software_pointer`]): on
+//!   terminals without OSC 22 the pointer image cannot be changed by
+//!   any escape, so an app may opt into the engine rendering the
+//!   feedback itself — the cell under the pointer is patched
+//!   post-flatten (the selection-layer pattern): resize grips show the
+//!   matching arrow glyph, drag surfaces a move cross,
 //!   clickable/editable spots reverse-video the cell (SGR 7, so default
 //!   colors invert correctly). NOTHING is drawn where nothing is
-//!   actionable — a clean screen stays clean.
+//!   actionable — and nothing at all without the opt-in: a cell-drawn
+//!   cursor is a choice, not something the engine imposes.
 //!
 //! Shared rules:
 //!
@@ -46,26 +48,30 @@ use super::driver::Driver;
 use super::App;
 
 thread_local! {
-    /// App policy: pointer feedback on (the default). The one ambient
-    /// switch (the `set_redraw_on_focus_gained` shape) — expose it to
-    /// users as a `--flag` or a settings entry, never an environment
-    /// variable.
-    static FEEDBACK_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(true) };
+    /// App policy for the SOFTWARE lane: default OFF — a cell-drawn
+    /// cursor is an opt-in, not something the engine imposes (operator
+    /// ruling, 2026-12-30). The ambient-switch shape of
+    /// `set_redraw_on_focus_gained`; expose it to users as a `--flag`
+    /// or a settings entry, never an environment variable.
+    static SOFTWARE_ON: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
 }
 
-/// Turn pointer feedback off (or back on). Default ON: the pointer —
-/// real (OSC 22) or cell-drawn — adapts to what is under it. Off
-/// restores the platform arrow, stops the cell patch, and lets the
-/// mouse mode fall back to the popups-only escalation. Takes effect at
-/// the driver's next turn.
-pub fn set_pointer_feedback(on: bool) {
-    FEEDBACK_ON.with(|f| f.set(on));
+/// Opt into the software pointer: on terminals without OSC 22 the
+/// engine draws the feedback into the cells (resize arrows on grips, a
+/// move cross on drag surfaces, reverse video on clickables). Default
+/// OFF — without it those terminals simply keep their platform
+/// pointer. The OSC 22 lane (the REAL pointer adapting, on terminals
+/// that speak it) is not affected by this switch: it draws nothing and
+/// costs nothing where unsupported. Takes effect at the driver's next
+/// turn.
+pub fn set_software_pointer(on: bool) {
+    SOFTWARE_ON.with(|f| f.set(on));
     crate::reactive::request_frame();
 }
 
-/// The current policy (drained by the driver each turn).
-pub(super) fn pointer_feedback_on() -> bool {
-    FEEDBACK_ON.with(|f| f.get())
+/// The current software-lane policy (drained by the driver each turn).
+pub(super) fn software_pointer_on() -> bool {
+    SOFTWARE_ON.with(|f| f.get())
 }
 
 /// The driver's record of the pointer feedback state.
@@ -110,11 +116,12 @@ impl PointerFeedback {
     }
 
     /// Hover feedback needs motion reports with no button held —
-    /// consulted by `sync_pointer_motion` alongside the popups. An app
-    /// that switched feedback off pays nothing: the mode falls back to
-    /// the popups-only escalation.
+    /// consulted by `sync_pointer_motion` alongside the popups. Only
+    /// an ACTIVE lane holds the mode: OSC 22 where spoken, the
+    /// software lane where opted in; everyone else keeps the
+    /// popups-only escalation.
     pub(super) fn wants_motion(&self) -> bool {
-        (self.enabled || self.soft) && pointer_feedback_on()
+        self.enabled || (self.soft && software_pointer_on())
     }
 
     /// The OSC lane proved itself mid-session (capability upgrade):
@@ -148,7 +155,7 @@ impl Driver {
     /// (pre-dispatch geometry IS the rendered frame). Cheap: the one
     /// resolution happens only on Down.
     pub(super) fn pointer_on_mouse(&mut self, app: &mut App, m: &MouseEvent) {
-        if (!self.pointer.enabled && !self.pointer.soft) || !pointer_feedback_on() {
+        if !self.pointer.enabled && !(self.pointer.soft && software_pointer_on()) {
             return;
         }
         self.pointer.last_pos = Some(m.pos);
@@ -171,7 +178,7 @@ impl Driver {
     /// transitions; a still pointer over unchanged content costs one
     /// resolution and nothing else.
     pub(super) fn sync_soft_pointer(&mut self, app: &mut App) {
-        let active = self.pointer.soft && !self.motion.suspended && pointer_feedback_on();
+        let active = self.pointer.soft && software_pointer_on() && !self.motion.suspended;
         let want = if active {
             self.pointer.last_pos.and_then(|pos| {
                 let shape = match self.pointer.held {
@@ -251,9 +258,9 @@ impl Driver {
             return;
         }
         // Mouse reporting handed back to the terminal (native
-        // selection) or feedback switched off by policy: the platform
-        // arrow comes back and the lane stands down.
-        if self.motion.suspended || !pointer_feedback_on() {
+        // selection): the terminal owns the pointer again — put the
+        // platform arrow back and stand down until resume.
+        if self.motion.suspended {
             self.emit_pointer_shape(term, PointerShape::Default);
             return;
         }
