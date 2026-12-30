@@ -96,6 +96,20 @@ pub(super) fn chrome(
                 MouseKind::Down(MouseButton::Left) => {
                     if let Some(b) = slot_at(w, local_x) {
                         pressed.set(Some(b));
+                    } else if ctx.click_count() >= 2 {
+                        // Double-click on the title: the desktop
+                        // toggle. A minimized bar springs back to
+                        // where it came from; otherwise maximize and
+                        // restore trade places. The second press never
+                        // becomes a drag.
+                        *grab.borrow_mut() = None;
+                        if let Some(inner) = reg.upgrade() {
+                            if mode.get_untracked() == WindowMode::Minimized {
+                                window::minimize_impl(&inner, id);
+                            } else {
+                                window::maximize_impl(&inner, id);
+                            }
+                        }
                     } else {
                         // The grab is window-relative, so it holds for
                         // the whole flight (capture is automatic on

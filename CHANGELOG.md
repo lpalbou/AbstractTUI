@@ -25,7 +25,9 @@ engine floor, with no API change.
   holds the drag outside the frame; dragging a maximized window restores it
   under the cursor). Frames resize from the side strokes (one axis), the
   bottom row (height) and the corners (both axes), pinning at a 12×2
-  minimum with the usual moving-edge strategy. Clicking anywhere raises;
+  minimum with the usual moving-edge strategy. Double-clicking the title
+  toggles maximize/restore, and springs a minimized bar back to where it
+  came from. Clicking anywhere raises;
   keys follow the raise; a minimized window collapses to its header bar
   and holds no focus. `WindowHandle` drives everything programmatically
   (`raise`/`minimize`/`maximize`/`restore`/`close`/`set_bounds`/`bounds`/

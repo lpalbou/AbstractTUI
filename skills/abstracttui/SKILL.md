@@ -54,7 +54,8 @@ Chat widgets do not make network calls or load models.
 - `app::Windows`: movable windows over the page — `Windows::new(cx, &overlays)`
   once, then `Window::new("title").at(rect).content(|cx| view).open(&windows, cx)`.
   Headers drag, frames resize from edges/corners (12×2 floor), buttons
-  minimize/maximize/close, clicks raise and keys follow the raise; drive it
+  minimize/maximize/close, a title double-click toggles maximize/restore,
+  clicks raise and keys follow the raise; drive it
   programmatically through `WindowHandle`. Content taller than the window
   clips at the frame — put a `Scroll` in the body when it should scroll.
 - `Disclosure`: the fold/unfold card; `.motion(Duration)` eases the body open

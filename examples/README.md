@@ -632,8 +632,8 @@ the bar, maximize `□` fills the viewport (`❐` restores — or drag the
 header to restore under the cursor), close `✕` fires `on_close` once.
 Content taller than its window clips at the frame, never crushes.
 
-- Keys: drag headers/edges · click to raise · `n` reopen notes ·
-  `t` theme · `q` quit.
+- Keys: drag headers/edges · double-click a title to maximize/restore ·
+  click to raise · `n` reopen notes · `t` theme · `q` quit.
 - Needs: any tty; a mouse for dragging and the header buttons.
 
 ## dashboard

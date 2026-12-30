@@ -2539,6 +2539,10 @@ The mouse drives everything the way a desktop does:
   reachable.
 - **Raise** — press anywhere in a window; keys follow the raise (the
   focused tree of the topmost window owns the keyboard).
+- **Double-click the title** — the desktop toggle: maximize a normal
+  window, restore a maximized one, spring a minimized bar back to
+  where it came from. A double-click on a button slot stays a button
+  press.
 - **Buttons** — minimize `─` collapses to the header bar (the window
   holds no focus while minimized), maximize `□` fills the viewport
   (`❐` restores), close `✕` removes the window. On narrow frames the

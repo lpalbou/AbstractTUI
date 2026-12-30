@@ -765,3 +765,63 @@ fn dragging_a_minimized_bar_moves_it_and_restore_keeps_the_normal_size() {
         "restored where the bar went"
     );
 }
+
+#[test]
+fn a_header_double_click_toggles_maximize_and_springs_a_minimized_bar_back() {
+    let size = Size::new(80, 24);
+    let mut r = rig(size);
+    r.turns(2, 2);
+    let overlays = r.overlays();
+    let windows = Windows::new(r.cx, &overlays);
+    let w = Window::new("dc")
+        .at(Rect::new(10, 3, 30, 10))
+        .content(|_| text("body"))
+        .open(&windows, r.cx);
+    r.turns(2, 2);
+
+    let dc = |r: &mut Rig, x: i32, y: i32, base: Instant| {
+        crate::ui::set_event_time(Some(base));
+        r.click(x, y);
+        crate::ui::set_event_time(Some(base + Duration::from_millis(120)));
+        r.click(x, y);
+        crate::ui::set_event_time(None);
+    };
+    let t0 = Instant::now();
+
+    // Double-click the title: maximize.
+    dc(&mut r, 20, 3, t0);
+    r.turns(2, 2);
+    assert_eq!(w.mode(), Some(WindowMode::Maximized), "title 2x maximizes");
+    assert_eq!(w.bounds(), Some(Rect::new(0, 0, 80, 24)));
+
+    // Double-click again (header now at the top edge): restore.
+    dc(&mut r, 20, 0, t0 + Duration::from_secs(5));
+    r.turns(2, 2);
+    assert_eq!(w.mode(), Some(WindowMode::Normal), "title 2x restores");
+    assert_eq!(w.bounds(), Some(Rect::new(10, 3, 30, 10)));
+
+    // A minimized bar springs back to where it came from.
+    w.minimize();
+    r.turns(2, 2);
+    assert_eq!(w.bounds().map(|b| b.h), Some(1));
+    dc(&mut r, 20, 3, t0 + Duration::from_secs(10));
+    r.turns(2, 2);
+    assert_eq!(w.mode(), Some(WindowMode::Normal), "bar 2x restores");
+    assert_eq!(w.bounds(), Some(Rect::new(10, 3, 30, 10)));
+
+    // On a BUTTON slot the button wins both presses — the minimize
+    // round trip, never a maximize. (Minimize slot: local w-7 = 23.)
+    crate::ui::set_event_time(Some(t0 + Duration::from_secs(15)));
+    r.click(33, 3);
+    assert_eq!(w.mode(), Some(WindowMode::Minimized), "first press: button");
+    crate::ui::set_event_time(Some(
+        t0 + Duration::from_secs(15) + Duration::from_millis(120),
+    ));
+    r.click(33, 3);
+    crate::ui::set_event_time(None);
+    assert_eq!(
+        w.mode(),
+        Some(WindowMode::Normal),
+        "second press: button again, never the maximize toggle"
+    );
+}

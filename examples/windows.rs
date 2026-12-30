@@ -159,7 +159,7 @@ fn main() -> abstracttui::base::Result<()> {
                     Element::new()
                         .style(LayoutStyle::default().width(Dimension::Percent(1.0)))
                         .child(text(format!(
-                            "windows: {n} open · active #{active} · drag headers · ─ □ ✕ · click to raise · q quit · t theme · n notes"
+                            "windows: {n} open · active #{active} · drag headers · 2×click = max · ─ □ ✕ · q quit · t theme · n notes"
                         )))
                         .build()
                 },
