@@ -145,8 +145,10 @@ through ordinary reactivity.*
 - **Vector strokes + an extension family** — a public sub-cell canvas
   (braille/quadrant dot grids, lines, beziers, arcs, eighth-block
   fills) in core, and diagram-class capability as opt-in sibling
-  crates: `abstracttui-graph` (auto-layout + graph widget) and
-  `abstracttui-mermaid` (honest-subset mermaid). See
+  crates: `abstracttui-graph` (auto-layout + graph widget),
+  `abstracttui-mermaid` (honest-subset mermaid) and `abstracttui-iso`
+  (isometric tile scenes — the 2D game lane; see
+  [extensions/iso](extensions/iso/README.md)). See
   [docs/graphs-and-diagrams.md](docs/graphs-and-diagrams.md).
 
 ## Your first app

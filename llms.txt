@@ -47,8 +47,10 @@
 > replayable-ANSI and GitHub-renderable-SVG exporters. A public sub-cell vector canvas
 > (braille/quadrant dot grids,
 > lines, beziers, arcs, eighth-block fills) underlies the charts and an opt-in sibling
-> extension family: `abstracttui-graph` (graph auto-layout + a GraphView widget) and
-> `abstracttui-mermaid` (honest-subset mermaid rendering with atomic fallback). One core
+> extension family: `abstracttui-graph` (graph auto-layout + a GraphView widget),
+> `abstracttui-mermaid` (honest-subset mermaid rendering with atomic fallback) and
+> `abstracttui-iso` (isometric tile scenes — maps with elevation, sprite atlas,
+> painter's-order rendering, exact picking, the IsoView widget). One core
 > crate, five small dependencies (unicode-width, unicode-segmentation, miniz_oxide, plus
 > libc on unix / windows-sys on Windows). MIT licensed.
 
@@ -176,9 +178,10 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
 ## Project
 
 - [Changelog](CHANGELOG.md): Release history (Keep a Changelog, SemVer); 0.1.0
-  (2026-07-21) is the first public release, **0.10.0** (2026-11-17) the current one.
-  The extension family is at `abstracttui-graph` 0.9.0 and
-  `abstracttui-mermaid` 0.9.0, each with its own changelog under `extensions/`.
+  (2026-07-21) is the first public release, **0.14.0** (2026-12-30) the current one.
+  The extension family is at `abstracttui-graph` 0.13.0 and
+  `abstracttui-mermaid` 0.13.0 (`abstracttui-iso` 0.1.0 is new in the repo, first
+  release pending), each with its own changelog under `extensions/`.
 - [Contributing](CONTRIBUTING.md): Building, the test suite (~2,500 core tests; ~2,730
   with the extension family via `--workspace`, the CI gate) and the explicitly-run suites
   (live pty, two release-mode perf-budget suites with byte-emission ratchets, plus the
@@ -220,12 +223,14 @@ feature adds the procedural `Avatar` widget backed by the AbstractAvatar crate.
   code, scrolled feed, doc-vocabulary reader table), plus `themes-table.md` — every token
   hex value of all 31 themes; regenerable with `cargo run --example capture`.
 - [extensions/](extensions/README.md): The sibling-crate family workspace —
-  `extensions/graph/` (`abstracttui-graph`: layout passes + `GraphView`) and
+  `extensions/graph/` (`abstracttui-graph`: layout passes + `GraphView`),
   `extensions/mermaid/` (`abstracttui-mermaid`: subset parser, compiler, sequence
   renderer with control-flow blocks, the `MermaidFence` markdown claimant, a
-  35-fixture corpus); each crate carries its own README and CHANGELOG. Their
-  examples (`workflow`, `network`, `mermaid`, `mermaid_doc`) live in the root
-  crate's `examples/`, so `cargo run --example <name>` finds them.
+  35-fixture corpus) and `extensions/iso/` (`abstracttui-iso`: isometric maps,
+  atlas, camera, deterministic scene renderer with honesty counters, `Ticker`,
+  `IsoView`); each crate carries its own README and CHANGELOG. Their
+  examples (`workflow`, `network`, `mermaid`, `mermaid_doc`, `iso`) live in the
+  root crate's `examples/`, so `cargo run --example <name>` finds them.
 
 ## Agent guide and chat
 

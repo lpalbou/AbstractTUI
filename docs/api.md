@@ -3913,6 +3913,13 @@ selection advice and worked examples is
   onto `abstracttui-graph`, solverless sequence diagrams, atomic
   fallback to the verbatim code fence with a named reason and a
   mermaid.live escape link.
+- [`abstracttui-iso`](../extensions/iso/README.md) — isometric tile
+  scenes, the 2D game lane: diamond-grid maps with per-tile elevation,
+  an anchored sprite atlas, the 2:1 projection with exact ground-level
+  picking, deterministic painter's-order rendering with honesty
+  counters (`RenderStats.missing`), a fixed-timestep `Ticker`, and
+  `IsoView` — the scene as a pure-over-props widget presenting through
+  the mosaic ladder (`cargo run --example iso` is the worked sandbox).
 
 ## Session cards
 

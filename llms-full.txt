@@ -151,8 +151,10 @@ through ordinary reactivity.*
 - **Vector strokes + an extension family** — a public sub-cell canvas
   (braille/quadrant dot grids, lines, beziers, arcs, eighth-block
   fills) in core, and diagram-class capability as opt-in sibling
-  crates: `abstracttui-graph` (auto-layout + graph widget) and
-  `abstracttui-mermaid` (honest-subset mermaid). See
+  crates: `abstracttui-graph` (auto-layout + graph widget),
+  `abstracttui-mermaid` (honest-subset mermaid) and `abstracttui-iso`
+  (isometric tile scenes — the 2D game lane; see
+  [extensions/iso](extensions/iso/README.md)). See
   [docs/graphs-and-diagrams.md](docs/graphs-and-diagrams.md).
 
 ## Your first app
@@ -4992,6 +4994,13 @@ selection advice and worked examples is
   onto `abstracttui-graph`, solverless sequence diagrams, atomic
   fallback to the verbatim code fence with a named reason and a
   mermaid.live escape link.
+- [`abstracttui-iso`](../extensions/iso/README.md) — isometric tile
+  scenes, the 2D game lane: diamond-grid maps with per-tile elevation,
+  an anchored sprite atlas, the 2:1 projection with exact ground-level
+  picking, deterministic painter's-order rendering with honesty
+  counters (`RenderStats.missing`), a fixed-timestep `Ticker`, and
+  `IsoView` — the scene as a pure-over-props widget presenting through
+  the mosaic ladder (`cargo run --example iso` is the worked sandbox).
 
 ## Session cards
 

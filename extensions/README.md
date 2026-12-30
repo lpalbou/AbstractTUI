@@ -1,7 +1,8 @@
 # AbstractTUI extensions — the sibling-crate family
 
 Genuinely new domains ship as `abstracttui-<domain>` sibling crates in
-this directory (residents: `abstracttui-graph`, `abstracttui-mermaid`),
+this directory (residents: `abstracttui-graph`, `abstracttui-mermaid`,
+`abstracttui-iso`),
 governed by
 [ADR-0004](../docs/adr/0004-extension-packaging.md): public API only —
 a needed-but-missing capability is a core feature request, never a private

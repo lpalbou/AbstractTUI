@@ -14,6 +14,11 @@
   BattleTech-class tactics game that motivated it.
 - Promotion trigger: the first grid-mapped surface in any dogfood app
   or game example.
+- Note (2026-12-30, extensions/0492): the isometric-diamond case
+  shipped as `abstracttui-iso` (`IsoCamera` project/unproject/pick),
+  settling the placement question this item deferred to 0400: grid
+  math of game scale lands in an extension. Square/hex coordinates,
+  range and line remain open here.
 
 ## ADR status
 - Governing ADRs: ADR-0001 (additive wherever it lands; no existing

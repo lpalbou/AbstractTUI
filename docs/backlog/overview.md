@@ -34,14 +34,18 @@ zero idle cost — codified with the milestone bands and validation vehicles in
 | --- | --- |
 | Planned | 5 |
 | Proposed | 88 |
-| Completed | 80 |
+| Completed | 81 |
 | Deprecated | 0 |
 | Recurrent | 0 |
 
 (2026-12-30, pointer-feedback wave: +1 proposed — control-plane/0395,
 the two bounded terminal gaps left after the two-lane pointer feedback
 shipped: xterm's X11-name OSC 22 dialect, and labeling the degradation
-on terminals that never arm mouse mode 1003.)
+on terminals that never arm mouse mode 1003. Same day, iso wave: +1
+completed — extensions/0492, the `abstracttui-iso` sibling crate
+(isometric maps/atlas/camera/renderer/`Ticker`/`IsoView` + the
+Populous-style `iso` example); games/0710, 0720 and 0730 carry dated
+notes delimiting what stays open.)
 
 (2026-12-29, 0.13.0 palette wave: +1 proposed — app-widgets/0189,
 `Popup::on_dismiss` panics when `AnchorGone` fires after the opener's
@@ -164,6 +168,7 @@ waves; 2026-07-25: the attachments + theme-switcher + panel-✕ waves).
 | 1335 | Select mode steals the drag from every widget that owns one — a press on a scrollbar thumb became a text selection (the selection layer's claim cancels the pressed widget's pointer capture); all five engine drag surfaces affected, including `Viewport3D`'s orbit. New declarative seam `Element::drag_zone` + `UiTree::press_probe_at`: a press inside a declared zone arms no anchor, so the gesture reaches the widget whole — completed 2026-08-21 | completed/first-app/ |
 | 0452 | Mermaid: the subset people actually write — edge chaining, infix labels, `&` cross products, the arrow vocabulary, ten node shapes, `subgraph` flattened with a named notice, and sequence control flow (`alt`/`else`/`opt`/`loop`/`par` frames + activation bars, depth-capped); plus ```mermaid fences rendered INSIDE markdown documents through the new core `widgets::FenceBlock` seam — completed 2026-08-21 | completed/extensions/ |
 | 0480 | Core seam `StyledCanvas::register_link` — a draw closure can mint the hyperlink id `Style::link` takes; defaults to `0`, so every existing canvas compiles unchanged — completed 2026-08-21 | completed/extensions/ |
+| 0492 | `abstracttui-iso`: isometric tile scenes (maps, atlas, camera, deterministic renderer, `Ticker`, `IsoView`) + the `iso` island sandbox | completed/extensions/ |
 | 0455 | mermaid fallback live-link: an OSC-8 hyperlink where the terminal has one, a wrapped (never mid-URL ellipsis) URL where it does not — completed 2026-08-21 | completed/extensions/ |
 | 0490 | PNG screenshots — `Screenshot::to_png`/`to_bitmap`/`write_png`: engine-drawn pixels from an embedded 8x16 bitmap font, with box/block/braille/sextant glyphs drawn geometrically so strokes tile exactly; the faithful capture beside the embeddable SVG — completed 2026-08-21 | completed/control-plane/ |
 | 0667 | Animation — in-tree animated GIF + APNG decoding (`gfx::decode_animation`) and the `AnimatedImage` playback lane (one timer per frame, nothing between); video containers are recognized and refused by name with a conversion command, never decoded — completed 2026-08-21 | completed/media-av/ |

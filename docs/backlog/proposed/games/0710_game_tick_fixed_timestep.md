@@ -14,6 +14,12 @@
 - Promotion trigger: the first real-time game example, or the second
   in-tree consumer caught hand-rolling an `after`-recursion clock
   (the effects example is the first).
+- Note (2026-12-30, extensions/0492): `abstracttui-iso` ships a
+  fixed-timestep `Ticker` (accumulator + catch-up cap) IN THE
+  EXTENSION, and its `iso` example is now a real-time game example
+  hand-rolling the `after`-recursion clock — the promotion trigger
+  has fired; the CORE per-frame-task surface this item proposes
+  remains unshipped.
 
 ## ADR status
 - Governing ADRs: ADR-0001 (additive: publishing an existing internal

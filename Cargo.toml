@@ -78,6 +78,7 @@ opt-level = 1
 [dev-dependencies]
 abstracttui-graph = { path = "extensions/graph" }
 abstracttui-mermaid = { path = "extensions/mermaid" }
+abstracttui-iso = { path = "extensions/iso" }
 
 # Sibling-crate family (ADR-0004 §3): extension crates live in-repo as
 # workspace members so CI builds them against core HEAD and coupling is

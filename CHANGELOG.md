@@ -35,6 +35,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   outruns the frame; suspend and teardown put the platform arrow back.
   `cargo run --example windows -- --software-pointer` shows the
   software lane.
+- **`abstracttui-iso` 0.1.0** — a new extension crate (ADR-0004 sibling,
+  public core API only): isometric tile scenes — the 2D game lane.
+  Diamond-grid maps with per-tile elevation (`IsoMap`), an anchored
+  sprite atlas with clipped alpha-over blitting (`TileSet`,
+  `blit_over`), the 2:1 projection with ground-level unprojection
+  and picking (`IsoCamera`), deterministic
+  painter's-order rendering with honesty counters (`render`,
+  `RenderStats.missing` names every in-view kind the atlas lacks), a
+  fixed-timestep `Ticker` with a catch-up cap, and `IsoView` — the
+  scene as a pure-over-props widget in the `Viewport3D` mold (mosaic
+  presentation, `on_tile` press/drag/release with pointer capture,
+  deduped `on_hover`, `on_wheel`, `stats_into`). The new `iso`
+  example is a Populous-style island sandbox: procedural terrain with
+  cliff-skirt art painted in code, mouse sculpting (raise/lower,
+  drag paints), wandering walkers, hover highlight.
+  `cargo run --example iso` (add `--software-pointer` for hover
+  highlights in conventional terminals).
 
 ## [0.14.0] - 2026-12-30
 

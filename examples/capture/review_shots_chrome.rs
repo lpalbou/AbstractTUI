@@ -463,4 +463,41 @@ pub(super) const CHROME_SHOTS: &[Shot] = &[
         args: &[],
         env: &[],
     },
+    Shot {
+        name: "iso",
+        example: "iso",
+        cols: 100,
+        rows: 30,
+        // The island sandbox at rest: terrain diamonds with elevation,
+        // trees, walkers mid-stroll, the stats line.
+        steps: &[(2200, "\x03")],
+        args: &[],
+        env: &[],
+    },
+    Shot {
+        name: "iso--sculpt",
+        example: "iso",
+        cols: 100,
+        rows: 30,
+        // Hover the island center (software pointer: the hover face
+        // lights up), raise the tile three clicks — a rock summit
+        // grows under the pointer — then DRAG-sculpt a ridge: press
+        // and sweep south, raising a line of tiles in one stroke
+        // (each raise rebuilds the view mid-gesture; the drag must
+        // survive it — the adversarial-review P1).
+        steps: &[
+            (1800, "\x1b[<35;50;14M"),
+            (250, "\x1b[<0;50;14M\x1b[<0;50;14m"),
+            (120, "\x1b[<0;50;14M\x1b[<0;50;14m"),
+            (120, "\x1b[<0;50;14M\x1b[<0;50;14m"),
+            (150, "\x1b[<0;40;20M"),
+            (80, "\x1b[<32;44;21M"),
+            (80, "\x1b[<32;48;22M"),
+            (80, "\x1b[<32;52;23M"),
+            (80, "\x1b[<0;52;23m"),
+            (400, "\x03"),
+        ],
+        args: &["--software-pointer"],
+        env: &[],
+    },
 ];

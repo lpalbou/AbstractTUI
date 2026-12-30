@@ -14,6 +14,11 @@
   0430's node-graph cards want masked blits for card chrome reuse.
 - Promotion trigger: the first game example reaching its render phase,
   or a second consumer hand-rolling cell-by-cell sprite copies.
+- Note (2026-12-30, extensions/0492): `abstracttui-iso` covers the
+  PIXEL-space sprite lane (atlas entries blitted into a `Bitmap`,
+  presented through the mosaic ladder); this item's CELL-space
+  vocabulary (masked `Surface` blits, cell-art sheets) is a
+  different draw vocabulary and stays open.
 
 ## ADR status
 - Governing ADRs: ADR-0001 (additive: new `Surface` method + a new

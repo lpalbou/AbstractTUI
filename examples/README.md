@@ -68,6 +68,7 @@ the previous one:
 | 8 · extensions | `workflow` / `network` | graph auto-layout (layered / force) + `GraphView` |
 | 8 · extensions | `mermaid` | the mermaid subset: flowcharts, chaining, `&` groups, flattened subgraphs, sequences, atomic fallback |
 | 8 · extensions | `mermaid_doc` | ```mermaid fences rendered INSIDE a markdown document (the `FenceBlock` seam) |
+| 8 · extensions | `iso.rs` | `abstracttui-iso`: a Populous-style island — procedural terrain with cliffs, mouse sculpting, walkers on a fixed-timestep `Ticker`, hover highlight, `RenderStats` honesty line |
 | 9 · testing + capture | `screenshot.rs` | text/ANSI/SVG stills from a key binding or a headless test |
 | 9 · testing + capture | `caps.rs` (tool) | the live terminal-capability report |
 | 9 · testing + capture | `capture/` (tool) | the deterministic screenshot pipeline into `docs/captures/` |
@@ -804,6 +805,24 @@ whole contract is visible on one screen. The integration is one call:
   `q` quit.
 - Needs: any tty.
 - Looks like: a README that draws its own diagrams.
+
+## iso
+
+The `abstracttui-iso` sandbox: `cargo run --example iso`.
+A procedurally generated island — water, beaches, grass terraces, a
+rock summit — rendered through the isometric extension with cliff
+skirts so elevation steps read as solid walls. All art is painted in
+code (no asset files). Walkers wander on a fixed-timestep `Ticker`,
+the hovered tile lights up (a plain highlight sprite), and the status
+bar carries the `RenderStats` honesty line (`missing 0` = every
+referenced kind had atlas art).
+
+- Keys: LMB raise · RMB lower (drag sculpts) · wheel/arrows scroll ·
+  `1`-`4` mosaic density · `r` new island · `q` quit.
+- Flags: `--software-pointer` (cell cursor + hover highlights on
+  conventional terminals), `--caps`.
+- Needs: any tty.
+- Looks like: Populous in your terminal.
 
 ## screenshot
 
