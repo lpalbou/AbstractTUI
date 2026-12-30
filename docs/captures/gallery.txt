@@ -1,5 +1,5 @@
 
-      AbstractTUI         Dark (Abstract) · dark           ● · · · · · · · · · · · · · · · · · · · · · · · · ·
+      AbstractTUI         Dark (Abstract) · dark ● · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·
  the terminal, composed
 
  ┌ tokens ───────────────────────┐  ┌ widgets ────────────────────────────┐  ┌ content ──────────────────────┐

@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- `TabStyle` (`widgets::{Tabs, TabStyle}`): the tab bar's active-tab
+  marker is now configurable — `Underline` (the existing default, a
+  `border_focus` cell strip on a two-row bar), `Pill` (the selection
+  pair filled across the active pad, one-row bar) or `Minimal` (bold
+  ink alone, one-row bar). Pick with `Tabs::style(..)`; every preset
+  draws from theme tokens, so themes restyle all of them.
+
+### Changed
+
+- PNG captures are antialiased by default: `PngOpts::default()` scale
+  moved from 1 to 2, and scale ≥ 2 now draws text from a new embedded
+  16x32 DejaVu Sans Mono table carrying the rasterizer's own coverage
+  as 4-bit alpha, blended per pixel — captures read like a terminal
+  instead of a one-bit bitmap. Pass `scale: 1` for the old compact
+  one-bit artifact; both stay byte-deterministic. The tiling ranges
+  (box drawing, blocks, braille, sextants) are geometric as before.
+- The capture glyph set grew the agent-console vocabulary: `✳ ✶ ❮ ❯`
+  joined both font tables, and `⎾ ⎿` (dentistry corners) and `⏺`
+  (record disc) draw geometrically — previously all seven fell to the
+  placeholder box.
+
 ## [0.15.0] - 2026-12-30
 
 Pointer feedback — the terminal cursor adapts to what is under it —

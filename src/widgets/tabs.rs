@@ -23,8 +23,27 @@ use crate::ui::{dyn_view, Element, EventCtx, Key, MouseButton, MouseKind, Phase,
 
 type PanelFn = Box<dyn FnMut() -> View>;
 
+/// How the tab bar marks the active tab. Every preset draws from the
+/// theme's tokens, so switching themes restyles all of them; pick the
+/// preset with [`Tabs::style`].
+#[derive(Copy, Clone, Debug, PartialEq, Eq, Default)]
+pub enum TabStyle {
+    /// A `border_focus` strip under the active title, drawn as cells
+    /// (§3.3 — survives 16-color terminals). The bar is two rows tall.
+    /// The default.
+    #[default]
+    Underline,
+    /// The active title wears the selection pair as a filled block —
+    /// the "selected thing" vocabulary, one row tall.
+    Pill,
+    /// Ink only: bold `text` for the active title, `text_muted` for
+    /// the rest, no marker. One row tall.
+    Minimal,
+}
+
 /// The in-content tab strip: labeled tabs over one mounted panel, with
-/// an underline marking the active tab.
+/// the active tab marked per [`TabStyle`] (underline strip by
+/// default).
 ///
 /// Bind [`active`](Tabs::active) to a `Signal<usize>`; only the active
 /// tab's content builder runs (switching disposes the outgoing panel's
@@ -38,6 +57,7 @@ pub struct Tabs {
     panels: Vec<PanelFn>,
     active: Option<Signal<usize>>,
     layout: Option<LayoutStyle>,
+    style: TabStyle,
     on_change: Option<Box<dyn FnMut(usize)>>,
 }
 
@@ -48,8 +68,16 @@ impl Tabs {
             panels: Vec::new(),
             active: None,
             layout: None,
+            style: TabStyle::default(),
             on_change: None,
         }
+    }
+
+    /// Pick how the active tab is marked (default:
+    /// [`TabStyle::Underline`]).
+    pub fn style(mut self, style: TabStyle) -> Tabs {
+        self.style = style;
+        self
     }
 
     pub fn tab(mut self, title: impl Into<String>, panel: impl FnMut() -> View + 'static) -> Tabs {
@@ -85,13 +113,23 @@ impl Tabs {
 
     pub fn element(self, cx: Scope, t: &TokenSet) -> Element {
         // Style guide §3.3: active tab ink = `text`, inactive =
-        // `text_muted`, and the active marker is a `border_focus`
-        // underline-strip drawn AS CELLS (SGR underline downlevels away;
-        // a cell strip survives every terminal).
+        // `text_muted`. Underline marks the active tab with a
+        // `border_focus` strip drawn AS CELLS (SGR underline
+        // downlevels away; a cell strip survives every terminal);
+        // Pill marks it with the selection pair; Minimal with bold
+        // ink alone.
         let active_fg = t.text;
         let idle_fg = t.text_muted;
         let strip_fg = t.border_focus;
         let ground = t.surface;
+        let pill_bg = t.selection_bg;
+        let pill_fg = t.selection_fg;
+        let style = self.style;
+        // Underline needs its second row for the strip.
+        let bar_rows = match style {
+            TabStyle::Underline => 2,
+            TabStyle::Pill | TabStyle::Minimal => 1,
+        };
 
         let titles = Rc::new(self.titles);
         let len = titles.len();
@@ -158,13 +196,14 @@ impl Tabs {
         let bar_titles = titles.clone();
         let bar_spans = spans;
         let access_titles = titles.clone();
-        // Two rows: titles, then the cell-drawn underline strip.
+        // Underline: titles row + the cell-drawn strip row. Pill and
+        // Minimal: one row.
         // shrink 0: the bar is the widget's control surface — a tight
         // box crushes the PANEL, never the tabs (0240 #2).
         let bar = Element::new()
             .style(
                 LayoutStyle::default()
-                    .height(Dimension::Cells(2))
+                    .height(Dimension::Cells(bar_rows))
                     .shrink(0.0),
             )
             .role(crate::ui::Role::Tabs)
@@ -179,7 +218,7 @@ impl Tabs {
             .child(dyn_view(
                 LayoutStyle::default()
                     .width(Dimension::Percent(1.0))
-                    .height(Dimension::Cells(2)),
+                    .height(Dimension::Cells(bar_rows)),
                 move || {
                     let current = active.get();
                     let titles = bar_titles.clone();
@@ -188,7 +227,7 @@ impl Tabs {
                         .style(
                             LayoutStyle::default()
                                 .width(Dimension::Percent(1.0))
-                                .height(Dimension::Cells(2)),
+                                .height(Dimension::Cells(bar_rows)),
                         )
                         .draw(move |canvas, rect| {
                             if rect.is_empty() {
@@ -197,17 +236,39 @@ impl Tabs {
                             canvas.fill_styled(rect, ' ', &Style::new().fg(idle_fg).bg(ground));
                             let mut x = rect.x;
                             for (i, title) in titles.iter().enumerate() {
-                                let style = if i == current {
-                                    Style::new().fg(active_fg).bg(ground).attrs(Attrs::BOLD)
-                                } else {
-                                    Style::new().fg(idle_fg).bg(ground)
+                                // Tabs past the bar's right edge stay
+                                // undrawn: a draw closure is not
+                                // clipped for us, and painting into a
+                                // sibling's cells is the bug, not an
+                                // overflow policy.
+                                if x >= rect.x + rect.w {
+                                    break;
+                                }
+                                let is_active = i == current;
+                                let title_style = match (style, is_active) {
+                                    (TabStyle::Pill, true) => {
+                                        // The pill paints the whole
+                                        // " title " pad, not just the
+                                        // glyphs — clamped to the bar.
+                                        canvas.fill_styled(
+                                            crate::base::Rect::new(x, rect.y, spans[i], 1)
+                                                .intersect(rect),
+                                            ' ',
+                                            &Style::new().fg(pill_fg).bg(pill_bg),
+                                        );
+                                        Style::new().fg(pill_fg).bg(pill_bg).attrs(Attrs::BOLD)
+                                    }
+                                    (_, true) => {
+                                        Style::new().fg(active_fg).bg(ground).attrs(Attrs::BOLD)
+                                    }
+                                    (_, false) => Style::new().fg(idle_fg).bg(ground),
                                 };
                                 canvas.print_styled(
                                     crate::base::Point::new(x + 1, rect.y),
                                     title,
-                                    &style,
+                                    &title_style,
                                 );
-                                if i == current && rect.h > 1 {
+                                if style == TabStyle::Underline && is_active && rect.h > 1 {
                                     // The strip spans the title's " t " pad.
                                     let strip = "▔".repeat(spans[i] as usize);
                                     canvas.print_styled(
@@ -313,6 +374,72 @@ mod tests {
         click(&mut tree, 7, 0); // "two" -> switch -> on_change -> dispose
         assert_eq!(tree.instance_count(), 0, "subtree unmounted by dispose");
         root.dispose();
+    }
+
+    #[test]
+    fn pill_style_wears_the_selection_pair_on_a_one_row_bar() {
+        let t = &default_theme().tokens;
+        let size = Size::new(20, 3);
+        let (_root, mut tree) = mount_widget(size, move |cx| {
+            Tabs::new()
+                .style(TabStyle::Pill)
+                .tab("one", || text("p1"))
+                .tab("two", || text("p2"))
+                .element(cx, &default_theme().tokens)
+                .build()
+        });
+        let canvas = render(&mut tree, size);
+        // One-row bar: the panel starts on row 1, not row 2.
+        assert!(canvas.row_text(1).contains("p1"));
+        // The active pad wears the selection pair, edge to edge.
+        assert_eq!(
+            canvas.cell(crate::base::Point::new(0, 0)).unwrap().2,
+            t.selection_bg,
+            "active pad cell carries selection_bg"
+        );
+        assert_eq!(
+            canvas.cell(crate::base::Point::new(1, 0)).unwrap().1,
+            t.selection_fg,
+            "active title ink is selection_fg"
+        );
+        // The inactive tab stays on the bar ground.
+        assert_eq!(
+            canvas.cell(crate::base::Point::new(7, 0)).unwrap().2,
+            t.surface,
+            "inactive pad stays on surface"
+        );
+        // Click still maps through the same spans.
+        click(&mut tree, 7, 0);
+        let canvas = render(&mut tree, size);
+        assert!(canvas.row_text(1).contains("p2"));
+        assert_eq!(
+            canvas.cell(crate::base::Point::new(6, 0)).unwrap().2,
+            t.selection_bg,
+            "the pill follows the active tab"
+        );
+    }
+
+    #[test]
+    fn minimal_style_marks_with_ink_alone() {
+        let t = &default_theme().tokens;
+        let size = Size::new(20, 3);
+        let (_root, mut tree) = mount_widget(size, move |cx| {
+            Tabs::new()
+                .style(TabStyle::Minimal)
+                .tab("one", || text("p1"))
+                .tab("two", || text("p2"))
+                .element(cx, &default_theme().tokens)
+                .build()
+        });
+        let canvas = render(&mut tree, size);
+        assert!(canvas.row_text(1).contains("p1"), "one-row bar");
+        assert!(!canvas.row_text(0).contains('▔'), "no strip");
+        assert!(!canvas.row_text(1).contains('▔'), "no strip row at all");
+        let active = canvas.cell(crate::base::Point::new(1, 0)).unwrap();
+        let idle = canvas.cell(crate::base::Point::new(7, 0)).unwrap();
+        assert_eq!(active.1, t.text, "active ink steps up to text");
+        assert_eq!(idle.1, t.text_muted, "inactive stays muted");
+        assert_eq!(active.2, t.surface, "no pill in minimal");
     }
 
     #[test]

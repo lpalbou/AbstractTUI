@@ -59,6 +59,7 @@ pub mod present;
 pub mod rich;
 pub mod screenshot;
 pub(crate) mod screenshot_font_data;
+pub(crate) mod screenshot_font_hires_data;
 mod screenshot_png;
 mod screenshot_svg;
 pub mod scroll;

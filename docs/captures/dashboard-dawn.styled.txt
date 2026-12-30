@@ -1,6 +1,6 @@
 size=120x35 cursor=0,34 modes=[7,25,1049]
   0| ▲ AbstractTUI  ops dashboard                                                   Dawn (Abstract)  ·  12:34:56 UTC      ☼ |
-  1| layout: child #0 and its siblings need 9 rows in a 8-row content box (parent content Rect { x: 85, y: 2, w: 31, h: 8 })|
+  1| ┌ nav ────────┐  ┌ traffic — rx/tx (MB/s) ──────────────────────────────────────┐  ┌ load ─────────────────────────┐   |
   2| │  overview   │▌ │ ── rx   ── tx                                                │▌ │ cpu                       76% │▌  |
   3| │  traffic    │▌ │100 │                                               ⢀⡀        │▌ │███████████████████████▌       │▌  |
   4| │  sessions   │▌ │    │⠉⠉⠖⠒⠒⣄⠔⠢⡀⡄                              ⡰⢢⣀⠖⠔⠒⠉⠁⠈⠱⠒⡄⢀⣀⣀  │▌ │⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒⠒│▌  |
@@ -42,7 +42,19 @@ styles:
   0:80..112 fg=#55617a bg=#fbfcfe
   0:112..117 fg=#2b3442 bg=#fbfcfe
   0:117..120 fg=#2b3442 bg=#e3e7ee
-  1:0..120 fg=#4a72c4 bg=#e3e7ee
+  1:0..1 fg=#2b3442 bg=#f2f4f7
+  1:1..2 fg=#c2c6cc bg=#fbfcfe
+  1:2..7 fg=#55617a bg=#fbfcfe
+  1:7..16 fg=#c2c6cc bg=#fbfcfe
+  1:16..18 fg=#2b3442 bg=#f2f4f7
+  1:18..19 fg=#c2c6cc bg=#fbfcfe
+  1:19..43 fg=#55617a bg=#fbfcfe
+  1:43..82 fg=#c2c6cc bg=#fbfcfe
+  1:82..84 fg=#2b3442 bg=#f2f4f7
+  1:84..85 fg=#c2c6cc bg=#fbfcfe
+  1:85..91 fg=#55617a bg=#fbfcfe
+  1:91..117 fg=#c2c6cc bg=#fbfcfe
+  1:117..120 fg=#2b3442 bg=#f2f4f7
   2:0..1 fg=#2b3442 bg=#f2f4f7
   2:1..2 fg=#c2c6cc bg=#fbfcfe
   2:2..15 fg=#2b3442 bg=#c0cde8

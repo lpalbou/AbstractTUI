@@ -99,7 +99,7 @@ pub use separator::Separator;
 pub use session_card::SessionCard;
 pub use spinner::{Spinner, SpinnerKind};
 pub use table::{ColWidth, Column, Table};
-pub use tabs::Tabs;
+pub use tabs::{TabStyle, Tabs};
 pub use textarea::{SubmitPolicy, TextArea, TextAreaState};
 pub use viewport3d::Viewport3D;
 // Appended (0140 diff slice): the diff twin of `code_token_color`.

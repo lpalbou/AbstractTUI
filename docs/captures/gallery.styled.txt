@@ -1,6 +1,6 @@
 size=112x38 cursor=0,37 modes=[7,25,1049]
   0|                                                                                                                |
-  1|      AbstractTUI         Dark (Abstract) · dark           ● · · · · · · · · · · · · · · · · · · · · · · · · ·  |
+  1|      AbstractTUI         Dark (Abstract) · dark ● · · · · · · · · · · · · · · · · · · · · · · · · · · · · · ·  |
   2| the terminal, composed                                                                                         |
   3|                                                                                                                |
   4| ┌ tokens ───────────────────────┐  ┌ widgets ────────────────────────────┐  ┌ content ──────────────────────┐  |
@@ -43,8 +43,17 @@ styles:
   1:14..17 fg=#e94560 bg=#1a1a2e
   1:17..25 fg=#eeeeee bg=#1a1a2e
   1:25..49 fg=#e94560 bg=#0f3460
-  1:49..59 fg=#eeeeee bg=#1a1a2e
-  1:59..60 fg=#e94560 bg=#1a1a2e
+  1:49..50 fg=#e94560 bg=#1a1a2e
+  1:50..51 fg=#eeeeee bg=#1a1a2e
+  1:51..52 fg=#666666 bg=#1a1a2e
+  1:52..53 fg=#eeeeee bg=#1a1a2e
+  1:53..54 fg=#666666 bg=#1a1a2e
+  1:54..55 fg=#eeeeee bg=#1a1a2e
+  1:55..56 fg=#666666 bg=#1a1a2e
+  1:56..57 fg=#eeeeee bg=#1a1a2e
+  1:57..58 fg=#666666 bg=#1a1a2e
+  1:58..59 fg=#eeeeee bg=#1a1a2e
+  1:59..60 fg=#666666 bg=#1a1a2e
   1:60..61 fg=#eeeeee bg=#1a1a2e
   1:61..62 fg=#666666 bg=#1a1a2e
   1:62..63 fg=#eeeeee bg=#1a1a2e

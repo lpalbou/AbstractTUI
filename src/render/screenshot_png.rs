@@ -6,11 +6,16 @@
 //! does not, every glyph is stretched to fit its column, box-drawing
 //! strokes stop meeting, and the picture lies about how the app looks.
 //! A PNG carries no such hope. Every pixel here is decided by this
-//! code: text is drawn from an embedded 8x16 bitmap
-//! ([`screenshot_font_data`](super::screenshot_font_data)), and the
-//! ranges that must TILE — box drawing, block elements, braille,
-//! sextants — are drawn GEOMETRICALLY, so their strokes meet exactly
-//! at every cell boundary on every machine that ever opens the file.
+//! code: text is drawn from embedded DejaVu Sans Mono bitmaps — the
+//! one-bit 8x16 table
+//! ([`screenshot_font_data`](super::screenshot_font_data)) at scale 1,
+//! the antialiased 16x32 table
+//! ([`screenshot_font_hires_data`](super::screenshot_font_hires_data))
+//! at scale 2 and above — and the ranges that must TILE — box drawing,
+//! block elements, braille, sextants, the dentistry corners and the
+//! record disc — are drawn GEOMETRICALLY, so their strokes meet
+//! exactly at every cell boundary on every machine that ever opens
+//! the file.
 //!
 //! Determinism is the contract: the same capture produces byte-
 //! identical PNG bytes on any platform (integer math, no map
@@ -27,13 +32,16 @@ use crate::gfx::{png_encode, Bitmap};
 use super::cell::Attrs;
 use super::screenshot::{Screenshot, ShotCell};
 use super::screenshot_font_data::{GLYPHS, GLYPH_H, GLYPH_W};
+use super::screenshot_font_hires_data::{HIRES_GLYPHS, HIRES_H, HIRES_W};
 
 /// Knobs for [`Screenshot::to_png_with`].
 #[derive(Copy, Clone, Debug, PartialEq, Eq)]
 pub struct PngOpts {
-    /// Integer pixel multiplier. `1` = one cell per 8x16 pixels (a
-    /// 90x30 capture lands at 720x480); `2` doubles it for a display
-    /// that wants the extra density. Clamped to 1..=8.
+    /// Integer pixel multiplier. `1` = one cell per 8x16 pixels from
+    /// the one-bit table (a 90x30 capture lands at 720x480); `2` — the
+    /// default — draws each cell at 16x32 from the ANTIALIASED table,
+    /// the capture that reads like a terminal; higher scales resample
+    /// that table. Clamped to 1..=8.
     pub scale: u32,
     /// Color for cells carrying "terminal default" foreground.
     pub default_fg: Rgba,
@@ -44,7 +52,7 @@ pub struct PngOpts {
 impl Default for PngOpts {
     fn default() -> Self {
         PngOpts {
-            scale: 1,
+            scale: 2,
             // The same classic light-on-dark defaults `to_svg` uses, so
             // the two artifacts of one capture agree.
             default_fg: Rgba::rgb(0xEE, 0xEE, 0xEE),
@@ -182,6 +190,9 @@ fn draw_glyph(
     if geometry::draw(img, g, ox, oy, cw, ch, scale, fg) {
         return;
     }
+    if scale >= 2 && draw_glyph_hires(img, g, ox, oy, cw, ch, fg, attrs) {
+        return;
+    }
     let Ok(idx) = GLYPHS.binary_search_by_key(&g, |(c, _)| *c) else {
         placeholder(img, ox, oy, cw, ch, scale, fg);
         return;
@@ -202,6 +213,61 @@ fn draw_glyph(
             }
         }
     }
+}
+
+/// Scale >= 2 text: nearest-sample the antialiased 16x32 table into
+/// the cell and BLEND each pixel by the glyph's own rasterizer
+/// coverage — that blend IS the capture's antialiasing. At scale 2
+/// the sampling is 1:1 (for the single-cell glyphs the table carries;
+/// a wide span would stretch). Returns false when the table lacks the glyph
+/// so the caller can fall through honestly.
+#[allow(clippy::too_many_arguments)]
+fn draw_glyph_hires(
+    img: &mut Bitmap,
+    g: char,
+    ox: u32,
+    oy: u32,
+    cw: u32,
+    ch: u32,
+    fg: Rgba,
+    attrs: Attrs,
+) -> bool {
+    let Ok(idx) = HIRES_GLYPHS.binary_search_by_key(&g, |(c, _)| *c) else {
+        return false;
+    };
+    let data = &HIRES_GLYPHS[idx].1;
+    // Two 4-bit pixels per byte, high nibble = left pixel.
+    let alpha_at = |sx: u32, sy: u32| -> u32 {
+        let b = data[(sy * (HIRES_W / 2) + sx / 2) as usize];
+        if sx % 2 == 0 {
+            (b >> 4) as u32
+        } else {
+            (b & 0x0F) as u32
+        }
+    };
+    if cw == 0 || ch == 0 {
+        return true;
+    }
+    for y in 0..ch {
+        let sy = (y * HIRES_H / ch).min(HIRES_H - 1);
+        for x in 0..cw {
+            let sx = (x * HIRES_W / cw).min(HIRES_W - 1);
+            let mut a = alpha_at(sx, sy);
+            // Bold smears one SOURCE pixel rightward — the same
+            // convention as the one-bit table, at the finer grain.
+            if attrs.contains(Attrs::BOLD) && sx > 0 {
+                a = a.max(alpha_at(sx - 1, sy));
+            }
+            if a == 0 {
+                continue;
+            }
+            let (px, py) = (ox + x, oy + y);
+            if let Some(under) = img.get(px, py) {
+                img.set(px, py, mix(fg, under, a, 15));
+            }
+        }
+    }
+    true
 }
 
 /// A character this build cannot draw: a hollow box, so the reader
@@ -268,12 +334,63 @@ mod geometry {
         fg: Rgba,
     ) -> bool {
         match g as u32 {
+            0x23BE..=0x23BF => dentistry(img, g, ox, oy, cw, ch, scale, fg),
+            0x23FA => record(img, ox, oy, cw, ch, fg),
             0x2500..=0x257F => box_drawing(img, g, ox, oy, cw, ch, scale, fg),
             0x2580..=0x259F => block(img, g, ox, oy, cw, ch, fg),
             0x2800..=0x28FF => braille(img, g, ox, oy, cw, ch, scale, fg),
             0x1FB00..=0x1FB3B => sextant(img, g, ox, oy, cw, ch, fg),
             _ => false,
         }
+    }
+
+    /// Dentistry corners ⎾ ⎿ (U+23BE/U+23BF) — the agent-console
+    /// connector glyphs DejaVu Sans Mono does not carry. The vertical
+    /// rides the same centre track as box drawing so a run under `│`
+    /// stays a straight line; the horizontal hugs the top/bottom of
+    /// the cell, which is what tells them apart from `┌`/`└`.
+    #[allow(clippy::too_many_arguments)]
+    fn dentistry(
+        img: &mut Bitmap,
+        g: char,
+        ox: u32,
+        oy: u32,
+        cw: u32,
+        ch: u32,
+        scale: u32,
+        fg: Rgba,
+    ) -> bool {
+        let mx = ox + cw / 2 - scale / 2;
+        if g == '\u{23BE}' {
+            // ⎾: horizontal at the top, vertical from it to the bottom.
+            let ty = oy + scale;
+            fill(img, mx, ty, ox + cw - mx, scale, fg);
+            fill(img, mx, ty, scale, oy + ch - ty, fg);
+        } else {
+            // ⎿: vertical from the top, horizontal at the bottom.
+            let by = oy + ch - 2 * scale;
+            fill(img, mx, oy, scale, by + scale - oy, fg);
+            fill(img, mx, by, ox + cw - mx, scale, fg);
+        }
+        true
+    }
+
+    /// Record disc ⏺ (U+23FA): a filled circle spanning the cell's
+    /// width, centred on the cell — integer midpoint test, no floats.
+    fn record(img: &mut Bitmap, ox: u32, oy: u32, cw: u32, ch: u32, fg: Rgba) -> bool {
+        // Doubled coordinates centre the disc on the cell regardless
+        // of parity; the diameter is the cell width.
+        let d = cw as i64;
+        for y in 0..ch {
+            let dy = (2 * y as i64 + 1) - ch as i64;
+            for x in 0..cw {
+                let dx = (2 * x as i64 + 1) - cw as i64;
+                if dx * dx + dy * dy <= d * d {
+                    fill(img, ox + x, oy + y, 1, 1, fg);
+                }
+            }
+        }
+        true
     }
 
     /// Stroke weights per side, in the order up, right, down, left.
@@ -695,8 +812,69 @@ mod tests {
         assert_eq!(&a[1..4], b"PNG", "PNG signature");
         // The decoder round-trips its own writer.
         let img = crate::gfx::decode_image(&a).expect("our own PNG must decode");
-        assert_eq!(img.width(), 20 * GLYPH_W);
-        assert_eq!(img.height(), 2 * GLYPH_H);
+        // The default scale is 2: the antialiased table, 16x32 cells.
+        assert_eq!(img.width(), 20 * GLYPH_W * 2);
+        assert_eq!(img.height(), 2 * GLYPH_H * 2);
+    }
+
+    /// Scale 2 text comes from the antialiased table: glyph edges
+    /// carry intermediate coverage, stroke cores stay pure ink.
+    #[test]
+    fn hires_text_is_antialiased() {
+        let b = bitmap("o", 1, 1);
+        let mut pure = 0usize;
+        let mut partial = 0usize;
+        for y in 0..b.height() {
+            for x in 0..b.width() {
+                let p = b.get(x, y).unwrap();
+                if p.r == 255 {
+                    pure += 1;
+                } else if p.r > 0 {
+                    partial += 1;
+                }
+            }
+        }
+        assert!(pure > 0, "stroke cores must stay pure ink");
+        assert!(partial > 0, "edges must blend — that IS the antialiasing");
+    }
+
+    /// Scale 1 keeps the one-bit table: byte-stable captures, no
+    /// blending — every pixel is exactly ink or exactly paper.
+    #[test]
+    fn scale_1_stays_one_bit() {
+        let b = shot("ox", 2, 1).to_bitmap(PngOpts {
+            scale: 1,
+            ..Default::default()
+        });
+        for y in 0..b.height() {
+            for x in 0..b.width() {
+                let p = b.get(x, y).unwrap();
+                assert!(
+                    p.r == 0 || p.r == 255,
+                    "scale 1 pixel at ({x},{y}) is blended: r={}",
+                    p.r
+                );
+            }
+        }
+    }
+
+    /// The agent-console glyphs the font lacks draw as GEOMETRY, not
+    /// as the placeholder box: ⏺ is a solid disc, ⎿ an L-connector.
+    #[test]
+    fn dentistry_and_record_draw_as_geometry() {
+        let b = bitmap("⏺", 1, 1);
+        assert!(ink(&b, 8, 16), "⏺ centre is ink");
+        assert!(!ink(&b, 0, 0), "⏺ corner is paper (a disc, not a box)");
+        let b = bitmap("⎿", 1, 1);
+        assert!(ink(&b, 7, 0), "⎿ vertical reaches the cell top");
+        assert!(ink(&b, 14, 28), "⎿ horizontal reaches the right edge");
+        assert!(
+            !ink(&b, 14, 4),
+            "⎿ top-right is paper (no placeholder frame)"
+        );
+        let b = bitmap("⎾", 1, 1);
+        assert!(ink(&b, 14, 2), "⎾ horizontal hugs the top");
+        assert!(ink(&b, 7, 31), "⎾ vertical reaches the cell bottom");
     }
 
     /// Scale is an integer multiplier, clamped, and the geometry holds

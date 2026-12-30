@@ -1528,7 +1528,11 @@ outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 - **Tree** — virtualized hierarchy with keyed nodes and lazy children: flatten-to-list rendering (10k nodes draw one screenful), `▸/▾` fold glyphs, the file-explorer keyboard vocabulary (Up/Down browse; Right expands or enters; Left collapses or jumps to the parent; Enter/Space toggle a branch; Enter activates a leaf — folding never opens, opening never folds), click toggles and timed double-click activates. Fold + selection live in `TreeState` keyed by stable node keys (a data rebuild keeps your place); `expanded_keys()`/`set_expanded` are the save/restore seam; `TreeNode::lazy` loads children on first expand. `cargo run --example tree`.
 - **Feed** — virtualized, append-only, keyed rich items (markdown in the full doc vocabulary — tables, lazy in-flow images, task lists — plus plain text, code fences, custom draws): the chat/log/transcript surface. Appends are O(1); a streaming tail item re-typesets only its open region (a streamed table renders as a table live); 10k items draw one screenful. A content-sized feed carries an intrinsic measure, so `Scroll::new(Feed::new(&state).view(cx))` scrolls the true extent from the first frame.
 - **Table** — fixed/percent/flex columns, styled header, virtualized rows, selection, hover ink, sort-indicator hook (the app sorts). Vocabulary: `on_select` = selection changed (fires on movement); `on_activate` = the user committed this row (Enter/Space/double-click — a single click only selects; see the Table section below).
-- **Tabs** — tab bar over lazily mounted panels; only the active panel is mounted.
+- **Tabs** — tab bar over lazily mounted panels; only the active panel is
+  mounted. `Tabs::style(TabStyle)` picks how the active tab is marked:
+  `Underline` (default, a `border_focus` cell strip), `Pill` (the
+  selection pair as a filled block, one-row bar) or `Minimal` (bold ink
+  alone).
 - **PageHost** — the page-level tab host: N FULL pages behind one themed tab bar, exactly one mounted (see [its own section](#widgetspagehost--the-page-level-tab-host) below).
 - **DrawerDock** — the right-edge drawer rail: always-visible semantic keyboard tabs rendered portably as stacked graphemes, each fronting a docked side panel — at most one open, fully collapsed to the bare rail otherwise, with reactive badge dots (see [its own section](#widgetsdrawerdock--the-right-edge-drawer-rail) below).
 - **Disclosure** — the fold/unfold card: a one-row title header (glyph + truncating title + muted detail slot) that expands a body in place. Click or Enter/Space toggles; `max_body_rows` caps the body behind a scrollbar; state is widget-internal (`initially_folded`) or app-owned (`folded(Signal<bool>)`); `motion(Duration)` eases the body open and shut instead of snapping (see the Disclosure section below).
@@ -4920,10 +4924,13 @@ both PNG and SVG.
 
 `Screenshot::to_png()` / `to_png_with(PngOpts)` / `to_bitmap()` /
 `write_png()` render the capture as pixels the engine decides itself:
-text from an embedded 8x16 bitmap, and the ranges that must TILE — box
-drawing, block elements, braille, sextants — drawn geometrically, so
-strokes meet exactly at every cell boundary on any machine. Output is
-deterministic. `to_svg` remains the EMBEDDABLE artifact (GitHub renders
+text from embedded DejaVu Sans Mono bitmaps — `PngOpts::scale: 1` draws
+the one-bit 8x16 table, scale 2 (the default) draws each cell at 16x32
+from an ANTIALIASED table so the capture reads like a terminal, higher
+scales resample it — and the ranges that must TILE — box drawing, block
+elements, braille, sextants, the dentistry corners `⎾`/`⎿` and the
+record disc `⏺` — drawn geometrically, so strokes meet exactly at every
+cell boundary on any machine. Output is deterministic at every scale. `to_svg` remains the EMBEDDABLE artifact (GitHub renders
 it inline in a README) at the cost of depending on the viewer's
 monospace font; the PNG is the faithful one. Capture is on-demand only: nothing here runs per-frame, and an
 idle app still costs zero.

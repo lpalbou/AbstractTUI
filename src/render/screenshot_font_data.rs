@@ -10,14 +10,16 @@
 //! Copyright — permissive, attribution only; see
 //! ACKNOWLEDGEMENTS.md). Box drawing, block elements, braille and
 //! sextants are absent ON PURPOSE: `screenshot_png` draws those
-//! geometrically so they tile exactly.
+//! geometrically so they tile exactly. Scale >= 2 draws from the
+//! antialiased table in
+//! [`screenshot_font_hires_data`](super::screenshot_font_hires_data).
 
 /// Glyph cell size in pixels.
 pub const GLYPH_W: u32 = 8;
 pub const GLYPH_H: u32 = 16;
 
-/// Codepoint + 16 pixel rows, sorted by codepoint (169 glyphs).
-pub static GLYPHS: [(char, [u8; 16]); 169] = [
+/// Codepoint + 16 pixel rows, sorted by codepoint (173 glyphs).
+pub static GLYPHS: [(char, [u8; 16]); 173] = [
     (
         '\u{0020}',
         [
@@ -1191,6 +1193,34 @@ pub static GLYPHS: [(char, [u8; 16]); 169] = [
         '\u{2727}',
         [
             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x18, 0x38, 0x66, 0x18, 0x10, 0x00, 0x00, 0x00,
+            0x00, 0x00,
+        ],
+    ),
+    (
+        '\u{2733}',
+        [
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x74, 0x38, 0xfe, 0x3c, 0x54, 0x10, 0x00, 0x00,
+            0x00, 0x00,
+        ],
+    ),
+    (
+        '\u{2736}',
+        [
+            0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x5e, 0x3c, 0x3c, 0x7e, 0x10, 0x00, 0x00, 0x00,
+            0x00, 0x00,
+        ],
+    ),
+    (
+        '\u{276e}',
+        [
+            0x00, 0x00, 0x00, 0x04, 0x0c, 0x18, 0x38, 0x30, 0x70, 0x30, 0x18, 0x1c, 0x0c, 0x00,
+            0x00, 0x00,
+        ],
+    ),
+    (
+        '\u{276f}',
+        [
+            0x00, 0x00, 0x00, 0x20, 0x30, 0x38, 0x18, 0x0c, 0x0c, 0x0c, 0x18, 0x38, 0x30, 0x00,
             0x00, 0x00,
         ],
     ),

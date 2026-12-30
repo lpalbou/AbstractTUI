@@ -276,8 +276,12 @@
 </g>
 <text x="0" y="32" textLength="126" lengthAdjust="spacingAndGlyphs" fill="#eeeeee">      Abstract</text>
 <text x="126" y="32" textLength="27" lengthAdjust="spacingAndGlyphs" fill="#e94560">TUI</text>
-<text x="225" y="32" textLength="216" lengthAdjust="spacingAndGlyphs" fill="#e94560"> Dark (Abstract) · dark </text>
-<text x="531" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#e94560">●</text>
+<text x="225" y="32" textLength="225" lengthAdjust="spacingAndGlyphs" fill="#e94560"> Dark (Abstract) · dark ●</text>
+<text x="459" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
+<text x="477" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
+<text x="495" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
+<text x="513" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
+<text x="531" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
 <text x="549" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
 <text x="567" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
 <text x="585" y="32" textLength="9" lengthAdjust="spacingAndGlyphs" fill="#666666">·</text>
