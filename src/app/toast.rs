@@ -313,6 +313,14 @@ fn show_impl(
     });
     progress.set(1.0);
     after(duration, move || {
+        // The toast's scope can die before its clock runs out — early
+        // dismissal, a closing modal that owned it, world teardown. A
+        // one-shot `after` is not scope-bound, so the dead case belongs
+        // to the closure (the anchored_completion precedent): a gone
+        // toast has nothing to close.
+        if !closing.is_alive() {
+            return;
+        }
         closing.set(true);
         progress.set(0.0);
     });

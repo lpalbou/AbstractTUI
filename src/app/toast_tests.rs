@@ -188,3 +188,34 @@ fn toasts_stack_and_close_rank_on_departure() {
         lines.join("\n")
     );
 }
+
+/// A toast whose owning scope dies before its clock runs out: the
+/// expiry timer must land on the dead handles as a no-op, never a
+/// panic. Field-found (the 0.13 adoption probe's chrome torture run):
+/// `run_due_timers` fired `show_impl`'s duration closure after the
+/// scope was disposed and `closing.set(true)` hit a dead node. A
+/// one-shot `after` is not scope-bound, so the dead case belongs to
+/// the closure (the anchored_completion precedent).
+#[test]
+fn an_expiry_timer_outliving_the_toasts_scope_is_inert() {
+    let size = Size::new(30, 8);
+    let mut r = rig(size);
+    r.turns(1, 0);
+    let overlays = r.app.overlays();
+    let child = r.cx.child();
+    Toast::show_tone_with_motion(
+        &overlays,
+        child,
+        size,
+        Tone::Info,
+        "outlived",
+        Duration::from_millis(50),
+        Duration::from_millis(6),
+    );
+    r.turns(2, 2);
+    // The owner leaves before the clock runs out; then the turns cross
+    // the expiry on the injected clock. Surviving them IS the
+    // assertion: the timer fired into dead handles and did nothing.
+    child.dispose();
+    r.turns(10, 20);
+}

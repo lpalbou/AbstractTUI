@@ -67,6 +67,13 @@ real terminals, gradient text ink, and panel chrome you can click
   right-aligned seat: the label yields, never the shortcut.
 
 ### Fixed
+- **A toast outliving its scope no longer panics the turn.** The expiry
+  timer (`after(duration, …)`) wrote `closing`/`progress` unconditionally;
+  when the owning scope died first (early dismissal, a closing modal,
+  teardown) the write hit a disposed signal and `run_due_timers` panicked
+  mid-`Driver::turn`. Present since at least 0.8; found by a downstream
+  adoption probe, reproduced deterministically, and pinned. The closure
+  now checks `closing.is_alive()` first.
 
 - **The menu border is visible in every theme.** `ContextMenu` drew its
   box in `border`, which is tuned to `bg` and nearly matched
