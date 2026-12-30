@@ -5000,7 +5000,9 @@ selection advice and worked examples is
   picking, deterministic painter's-order rendering with honesty
   counters (`RenderStats.missing`), a fixed-timestep `Ticker`, and
   `IsoView` — the scene as a pure-over-props widget presenting through
-  the mosaic ladder (`cargo run --example iso` is the worked sandbox).
+  the mosaic ladder, with optional supersampling (box-filtered n x
+  rendering: antialiased edges in any terminal; `cargo run --example
+  iso` is the worked sandbox).
 
 ## Session cards
 

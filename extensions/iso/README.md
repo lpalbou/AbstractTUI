@@ -75,6 +75,21 @@ them from gestures (`on_tile`) or a `Ticker`-paced simulation, and
 bump a signal so the view repaints — the repo's `iso` example is the
 worked, eyeballed version.
 
+## Resolution in ordinary terminals
+
+The picture is as sharp as cells x mosaic subpixels — no terminal
+protocol needed, so this all works everywhere:
+
+- `IsoView::supersample(n)` renders the scene at `n` x the cell grid
+  internally and box-averages it down: plain antialiasing through
+  ordinary Unicode cells. Pair it with `n`x-scaled `TileGeometry` and
+  `n`x art for the same on-screen tile size with smooth edges (the
+  `iso` example ships `SCALE = 3`).
+- `MosaicMode::Sextant` (2x3 subpixels) is the densest full-color
+  mosaic; Braille has more dots but one color pair per cell.
+- Cell count is the biggest lever of all: a smaller terminal font
+  doubles the scene's pixels for free.
+
 ## Honesty markers
 
 `render` returns `RenderStats`: tiles and sprites drawn after culling,

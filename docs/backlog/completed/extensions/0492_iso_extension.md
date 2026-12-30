@@ -50,7 +50,16 @@ Two layers, cleanly split (the crate docs are the contract):
   balances one Up, coords ground-plane and unclamped by contract),
   deduped `on_hover` (`Some` in-map / `None` off), `on_wheel`,
   `stats_into(Rc<Cell<RenderStats>>)` (a Cell, not a signal — draw
-  purity made structurally safe).
+  purity made structurally safe), and `supersample(n)` — the scene
+  renders at n x the cell grid and is box-averaged down
+  (alpha-weighted, exact), antialiasing edges in ANY terminal with no
+  protocol requirement (added same day on the operator's resolution
+  question, constrained to widely-available terminals; the pixel-
+  protocol lane remains core's open image-widget seam). Picking,
+  determinism and the honesty counters are pinned unchanged under
+  supersampling; the example ships SCALE = 3 with its painters
+  parameterized, and the A/B zoom was eyeballed (edge blends vs
+  staircase, same scene extent).
 
 ## Evidence
 - Tests: 24 in-crate unit tests (projection round-trip, painter

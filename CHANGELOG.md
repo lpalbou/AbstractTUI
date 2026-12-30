@@ -45,8 +45,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `RenderStats.missing` names every in-view kind the atlas lacks), a
   fixed-timestep `Ticker` with a catch-up cap, and `IsoView` — the
   scene as a pure-over-props widget in the `Viewport3D` mold (mosaic
-  presentation, `on_tile` press/drag/release with pointer capture,
-  deduped `on_hover`, `on_wheel`, `stats_into`). The new `iso`
+  presentation with optional supersampling — rendered at n x the cell
+  grid and box-averaged down, antialiasing the scene in ANY terminal —
+  `on_tile` press/drag/release with pointer capture, deduped
+  `on_hover`, `on_wheel`, `stats_into`). The new `iso`
   example is a Populous-style island sandbox: procedural terrain with
   cliff-skirt art painted in code, mouse sculpting (raise/lower,
   drag paints), wandering walkers, hover highlight.

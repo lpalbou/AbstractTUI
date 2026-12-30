@@ -811,8 +811,9 @@ whole contract is visible on one screen. The integration is one call:
 The `abstracttui-iso` sandbox: `cargo run --example iso`.
 A procedurally generated island — water, beaches, grass terraces, a
 rock summit — rendered through the isometric extension with cliff
-skirts so elevation steps read as solid walls. All art is painted in
-code (no asset files). Walkers wander on a fixed-timestep `Ticker`,
+skirts so elevation steps read as solid walls, 3x supersampled
+(`IsoView::supersample`) so edges come out antialiased in any
+terminal. All art is painted in code (no asset files). Walkers wander on a fixed-timestep `Ticker`,
 the hovered tile lights up (a plain highlight sprite), and the status
 bar carries the `RenderStats` honesty line (`missing 0` = every
 referenced kind had atlas art).

@@ -31,6 +31,9 @@ SemVer.
     spiral-of-death guard), clock owned by the app.
   - `IsoView` — the scene as a pure-over-props widget (the
     `Viewport3D` mold): mosaic presentation at any density,
+    `supersample(n)` (the scene renders at n x the cell grid and is
+    box-averaged down — antialiased edges in any terminal, no
+    protocol needed; pair with n x geometry and art),
     `on_tile` press/drag/release gestures with pointer capture,
     `on_hover` (deduped), `on_wheel`, and `stats_into` for the
     honesty line.

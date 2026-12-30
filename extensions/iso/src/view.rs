@@ -72,6 +72,7 @@ pub struct IsoView {
     geometry: TileGeometry,
     focus: (f32, f32),
     mode: MosaicMode,
+    supersample: u32,
     background: Rgba,
     stats_into: Option<Rc<Cell<RenderStats>>>,
     on_tile: Option<Box<dyn FnMut(TileEvent)>>,
@@ -97,6 +98,7 @@ impl IsoView {
             geometry: TileGeometry::default(),
             focus: (0.5, 0.5),
             mode: MosaicMode::HalfBlock,
+            supersample: 1,
             background: Rgba::TRANSPARENT,
             stats_into: None,
             on_tile: None,
@@ -127,6 +129,23 @@ impl IsoView {
     /// `MosaicMode::auto(&caps).0` to match the terminal).
     pub fn mode(mut self, mode: MosaicMode) -> IsoView {
         self.mode = mode;
+        self
+    }
+
+    /// Supersampling: render the scene at `n` x the cell grid's
+    /// subpixel resolution and box-average it down before the mosaic
+    /// step (clamped to 1..=4; default 1 = off). This is plain
+    /// antialiasing through ordinary Unicode cells — it needs nothing
+    /// from the terminal, so it works everywhere the mosaic does.
+    ///
+    /// Geometry and atlas art are in RENDERED pixels: pair
+    /// `supersample(n)` with `n`x-scaled [`TileGeometry`] and `n`x
+    /// art for the same on-screen tile size with `n`x the edge
+    /// smoothness (the `iso` example does exactly this). Cost: the
+    /// scene pass touches `n*n` x the pixels — still small next to a
+    /// terminal frame.
+    pub fn supersample(mut self, n: u32) -> IsoView {
+        self.supersample = n.clamp(1, 4);
         self
     }
 
@@ -188,9 +207,13 @@ impl IsoView {
     pub fn element(self, _t: &TokenSet) -> Element {
         let (geometry, focus, mode, background) =
             (self.geometry, self.focus, self.mode, self.background);
+        let ss = self.supersample;
 
-        // Draw state persists inside the FnMut closure (RT8-3 mold).
+        // Draw state persists inside the FnMut closure (RT8-3 mold):
+        // the (possibly supersampled) scene target and the downscaled
+        // presentation buffer reallocate only on size change.
         let mut target = Bitmap::default();
+        let mut downscaled = Bitmap::default();
         let mut mosaic = MosaicRenderer::new();
         let (map, tiles, sprites) = (self.map.clone(), self.tiles.clone(), self.sprites.clone());
         let stats_into = self.stats_into.clone();
@@ -201,17 +224,27 @@ impl IsoView {
             }
             let (subw, subh) = mode.cell_pixels();
             let (pw, ph) = (rect.w as u32 * subw, rect.h as u32 * subh);
-            if target.width() != pw || target.height() != ph {
-                target = Bitmap::new(pw, ph, background);
+            let (rw, rh) = (pw * ss, ph * ss);
+            if target.width() != rw || target.height() != rh {
+                target = Bitmap::new(rw, rh, background);
             } else {
                 target.fill(background);
             }
-            let cam = IsoCamera::new(geometry, focus, (pw, ph));
+            let cam = IsoCamera::new(geometry, focus, (rw, rh));
             let stats = render(&mut target, &map.borrow(), &tiles, &sprites.borrow(), &cam);
             if let Some(out) = &stats_into {
                 out.set(stats);
             }
-            let grid = mosaic.render(&target, rect.w as u32, rect.h as u32, mode);
+            let source = if ss == 1 {
+                &target
+            } else {
+                if downscaled.width() != pw || downscaled.height() != ph {
+                    downscaled = Bitmap::new(pw, ph, Rgba::TRANSPARENT);
+                }
+                box_down(&target, ss, &mut downscaled);
+                &downscaled
+            };
+            let grid = mosaic.render(source, rect.w as u32, rect.h as u32, mode);
             for (pos, ch, fg, bg) in grid.cell_patches(rect.origin()) {
                 canvas.put(pos, ch, fg, bg);
             }
@@ -244,18 +277,22 @@ impl IsoView {
             let last_hover: Rc<RefCell<Option<Option<TileCoord>>>> = Rc::new(RefCell::new(None));
 
             // Cell -> tile: the center pixel of the cell, unprojected
-            // through the same camera the draw used. Pure in (props,
-            // rect, pos).
+            // through the same camera the draw used (supersampling
+            // scales the camera and the probe alike, so picking is
+            // density-independent). Pure in (props, rect, pos).
             let pick = move |pos: Point, rect: Rect| -> TileCoord {
                 let (subw, subh) = mode.cell_pixels();
                 let cam = IsoCamera::new(
                     geometry,
                     focus,
-                    (rect.w.max(0) as u32 * subw, rect.h.max(0) as u32 * subh),
+                    (
+                        rect.w.max(0) as u32 * subw * ss,
+                        rect.h.max(0) as u32 * subh * ss,
+                    ),
                 );
                 let px = (pos.x - rect.x) as f32 * subw as f32 + subw as f32 / 2.0;
                 let py = (pos.y - rect.y) as f32 * subh as f32 + subh as f32 / 2.0;
-                cam.pick(px, py)
+                cam.pick(px * ss as f32, py * ss as f32)
             };
 
             el = el.on_event(move |ctx, event| {
@@ -342,5 +379,87 @@ impl IsoView {
             });
         }
         el
+    }
+}
+
+/// Exact `n` x `n` box average, straight-alpha correct: color channels
+/// are alpha-weighted so transparent pixels never tint an edge. `src`
+/// must be exactly `n` x the size of `dst` (the draw path guarantees
+/// it by construction).
+fn box_down(src: &Bitmap, n: u32, dst: &mut Bitmap) {
+    debug_assert_eq!(src.width(), dst.width() * n);
+    debug_assert_eq!(src.height(), dst.height() * n);
+    let n2 = n * n;
+    for y in 0..dst.height() {
+        for x in 0..dst.width() {
+            let (mut r, mut g, mut b, mut a) = (0u32, 0u32, 0u32, 0u32);
+            for sy in 0..n {
+                let row = src.row(y * n + sy);
+                for sx in 0..n {
+                    let p = row[(x * n + sx) as usize];
+                    let pa = p.a as u32;
+                    r += p.r as u32 * pa;
+                    g += p.g as u32 * pa;
+                    b += p.b as u32 * pa;
+                    a += pa;
+                }
+            }
+            // a == 0 needs no branch: every weighted sum is 0 too,
+            // so the clamped divisor yields exactly TRANSPARENT.
+            let d = a.max(1);
+            dst.set(
+                x,
+                y,
+                Rgba::new(
+                    ((r + d / 2) / d) as u8,
+                    ((g + d / 2) / d) as u8,
+                    ((b + d / 2) / d) as u8,
+                    ((a + n2 / 2) / n2) as u8,
+                ),
+            );
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn box_down_averages_blocks_exactly() {
+        // One 2x2 block of four solids -> their mean.
+        let src = Bitmap::from_fn(2, 2, |x, y| match (x, y) {
+            (0, 0) => Rgba::rgb(100, 0, 0),
+            (1, 0) => Rgba::rgb(0, 100, 0),
+            (0, 1) => Rgba::rgb(0, 0, 100),
+            _ => Rgba::rgb(100, 100, 100),
+        });
+        let mut dst = Bitmap::new(1, 1, Rgba::TRANSPARENT);
+        box_down(&src, 2, &mut dst);
+        assert_eq!(dst.get(0, 0).unwrap(), Rgba::rgb(50, 50, 50));
+    }
+
+    #[test]
+    fn box_down_weights_color_by_alpha() {
+        // Half opaque white, half TRANSPARENT (whose stored color is
+        // black): an unweighted average would smear gray; the weighted
+        // one keeps white ink at half coverage.
+        let src = Bitmap::from_fn(2, 2, |x, _| {
+            if x == 0 {
+                Rgba::WHITE
+            } else {
+                Rgba::TRANSPARENT
+            }
+        });
+        let mut dst = Bitmap::new(1, 1, Rgba::rgb(9, 9, 9));
+        box_down(&src, 2, &mut dst);
+        let p = dst.get(0, 0).unwrap();
+        assert_eq!((p.r, p.g, p.b), (255, 255, 255), "{p:?}");
+        assert_eq!(p.a, 128);
+        // All-transparent stays transparent.
+        let clear = Bitmap::new(4, 4, Rgba::TRANSPARENT);
+        let mut out = Bitmap::new(1, 1, Rgba::WHITE);
+        box_down(&clear, 4, &mut out);
+        assert_eq!(out.get(0, 0).unwrap(), Rgba::TRANSPARENT);
     }
 }

@@ -19,9 +19,12 @@
 //! - **Pixels → terminal** ([`IsoView`]): a widget in the
 //!   `Viewport3D` mold — PURE over its props (camera focus arrives as
 //!   plain floats each build; signals live app-side), rendering
-//!   map + sprites into mosaic cells each draw, and REPORTING input
-//!   (tile press / drag / hover, wheel steps) through callbacks. The
-//!   app owns all state and all policy.
+//!   map + sprites into mosaic cells each draw — optionally
+//!   supersampled ([`IsoView::supersample`]): rendered at n x the
+//!   cell grid and box-averaged down, which antialiases edges in ANY
+//!   terminal — and REPORTING input (tile press / drag / hover,
+//!   wheel steps) through callbacks. The app owns all state and all
+//!   policy.
 //!
 //! ## The projection contract
 //!

@@ -76,23 +76,39 @@ fn kind_for(elevation: u8) -> u16 {
     }
 }
 
+/// Supersampling factor: the scene is rendered at SCALE x the cell
+/// grid and box-averaged down by `IsoView::supersample`, so diamond
+/// edges and cliffs come out antialiased in ANY terminal — geometry
+/// and all painted art below are in rendered (SCALE x) pixels.
+const SCALE: u32 = 3;
+
+/// The projection, in rendered pixels (16x8 faces on screen).
+fn geometry() -> TileGeometry {
+    TileGeometry {
+        tile_w: 16 * SCALE,
+        tile_h: 8 * SCALE,
+        elevation_step: 4 * SCALE,
+    }
+}
+
 /// How far one terrain entry's cliff skirt reaches below its face:
 /// deep enough to cover the biggest elevation drop, so steps read as
 /// solid ground, never as holes.
-const SKIRT: u32 = MAX_ELEV as u32 * 4; // elevation_step = 4 px
+const SKIRT: u32 = MAX_ELEV as u32 * 4 * SCALE;
 
-/// Half-width of the 16x8 diamond face at row `r` (of 8).
+/// Half-width of the diamond face at rendered row `r`.
 fn face_half(r: u32) -> f32 {
-    (1.0 - ((r as f32 + 0.5) / 8.0 - 0.5).abs() * 2.0) * 8.0
+    let h = (8 * SCALE) as f32;
+    (1.0 - ((r as f32 + 0.5) / h - 0.5).abs() * 2.0) * (8 * SCALE) as f32
 }
 
-/// Paint one 16x8 diamond face at `(ox, oy)`: top half `hi`, bottom
-/// half `lo` (a cheap sun-from-the-north shading).
+/// Paint one diamond face at `(ox, oy)`: top half `hi`, bottom half
+/// `lo` (a cheap sun-from-the-north shading).
 fn paint_face(img: &mut Bitmap, ox: u32, oy: u32, hi: Rgba, lo: Rgba) {
-    for r in 0..8u32 {
-        for x in 0..16u32 {
-            if (x as f32 + 0.5 - 8.0).abs() < face_half(r) {
-                img.set(ox + x, oy + r, if r < 4 { hi } else { lo });
+    for r in 0..8 * SCALE {
+        for x in 0..16 * SCALE {
+            if (x as f32 + 0.5 - (8 * SCALE) as f32).abs() < face_half(r) {
+                img.set(ox + x, oy + r, if r < 4 * SCALE { hi } else { lo });
             }
         }
     }
@@ -110,24 +126,26 @@ fn paint_terrain(img: &mut Bitmap, ox: u32, hi: Rgba, lo: Rgba, side: Rgba) {
         (side.g as u32 * 7 / 10) as u8,
         (side.b as u32 * 7 / 10) as u8,
     );
-    for x in 0..16u32 {
+    for x in 0..16 * SCALE {
         // The last face row this column covers; the skirt starts
         // right below it.
-        let bottom = (4..8u32)
+        let bottom = (4 * SCALE..8 * SCALE)
             .rev()
-            .find(|r| (x as f32 + 0.5 - 8.0).abs() < face_half(*r))
-            .unwrap_or(3);
-        for r in (bottom + 1)..(8 + SKIRT) {
-            img.set(ox + x, r, if x < 8 { dark } else { side });
+            .find(|r| (x as f32 + 0.5 - (8 * SCALE) as f32).abs() < face_half(*r))
+            .unwrap_or(4 * SCALE - 1);
+        for r in (bottom + 1)..(8 * SCALE + SKIRT) {
+            img.set(ox + x, r, if x < 8 * SCALE { dark } else { side });
         }
     }
 }
 
-/// All the art, painted in code: four terrain entries (face + cliff
-/// skirt), a translucent highlight face, an overheight tree, a
-/// walker. One atlas bitmap, entries pushed in kind order.
+/// All the art, painted in code at SCALE x resolution: four terrain
+/// entries (face + cliff skirt), a translucent highlight face, an
+/// overheight tree, a walker. One atlas bitmap, entries pushed in
+/// kind order.
 fn build_tiles() -> TileSet {
-    let mut img = Bitmap::new(64, 40, Rgba::TRANSPARENT);
+    let s = SCALE;
+    let mut img = Bitmap::new(64 * s, 40 * s, Rgba::TRANSPARENT);
     let terrain = [
         // (top, bottom, cliff side)
         (
@@ -152,77 +170,80 @@ fn build_tiles() -> TileSet {
         ), // rock
     ];
     for (i, (hi, lo, side)) in terrain.iter().enumerate() {
-        paint_terrain(&mut img, i as u32 * 16, *hi, *lo, *side);
+        paint_terrain(&mut img, i as u32 * 16 * s, *hi, *lo, *side);
     }
-    // Second band (y = 24): the non-terrain art.
+    // Second band (y = 24 * SCALE): the non-terrain art.
     // Highlight: a translucent white face, composited by blit_over.
     paint_face(
         &mut img,
         0,
-        24,
+        24 * s,
         Rgba::new(255, 255, 255, 110),
         Rgba::new(255, 255, 255, 110),
     );
-    // Tree at (16, 24), 8x14: canopy over trunk, feet at bottom center.
-    for y in 9..14u32 {
-        for x in 3..5u32 {
-            img.set(16 + x, 24 + y, Rgba::rgb(96, 64, 32));
+    // Tree: canopy over trunk, feet at bottom center.
+    for y in 9 * s..14 * s {
+        for x in 3 * s..5 * s {
+            img.set(16 * s + x, 24 * s + y, Rgba::rgb(96, 64, 32));
         }
     }
-    for y in 0..9u32 {
-        for x in 0..8u32 {
-            let (dx, dy) = (x as f32 - 3.5, y as f32 - 4.0);
+    for y in 0..9 * s {
+        for x in 0..8 * s {
+            let (dx, dy) = (
+                (x as f32 + 0.5) / s as f32 - 3.5,
+                (y as f32 + 0.5) / s as f32 - 4.0,
+            );
             if dx * dx / 16.0 + dy * dy / 20.0 <= 1.0 {
-                img.set(16 + x, 24 + y, Rgba::rgb(34, 120, 50));
+                img.set(16 * s + x, 24 * s + y, Rgba::rgb(34, 120, 50));
             }
         }
     }
-    // Walker at (32, 24), 4x8: a little standing figure.
-    for y in 3..8u32 {
-        for x in 1..3u32 {
-            img.set(32 + x, 24 + y, Rgba::rgb(200, 70, 40));
+    // Walker: a little standing figure.
+    for y in 3 * s..8 * s {
+        for x in s..3 * s {
+            img.set(32 * s + x, 24 * s + y, Rgba::rgb(200, 70, 40));
         }
     }
-    for y in 0..3u32 {
-        for x in 1..3u32 {
-            img.set(32 + x, 24 + y, Rgba::rgb(240, 200, 160));
+    for y in 0..3 * s {
+        for x in s..3 * s {
+            img.set(32 * s + x, 24 * s + y, Rgba::rgb(240, 200, 160));
         }
     }
 
     let mut set = TileSet::new(img);
     for i in 0..4 {
         set.push(TileEntry {
-            x: i * 16,
+            x: i * 16 * s,
             y: 0,
-            w: 16,
-            h: 8 + SKIRT,
-            anchor_x: 8,
-            anchor_y: 4,
+            w: 16 * s,
+            h: 8 * s + SKIRT,
+            anchor_x: 8 * s,
+            anchor_y: 4 * s,
         });
     }
     set.push(TileEntry {
         x: 0,
-        y: 24,
-        w: 16,
-        h: 8,
-        anchor_x: 8,
-        anchor_y: 4,
+        y: 24 * s,
+        w: 16 * s,
+        h: 8 * s,
+        anchor_x: 8 * s,
+        anchor_y: 4 * s,
     });
     set.push(TileEntry {
-        x: 16,
-        y: 24,
-        w: 8,
-        h: 14,
-        anchor_x: 4,
-        anchor_y: 13,
+        x: 16 * s,
+        y: 24 * s,
+        w: 8 * s,
+        h: 14 * s,
+        anchor_x: 4 * s,
+        anchor_y: 13 * s,
     });
     set.push(TileEntry {
-        x: 32,
-        y: 24,
-        w: 4,
-        h: 8,
-        anchor_x: 2,
-        anchor_y: 7,
+        x: 32 * s,
+        y: 24 * s,
+        w: 4 * s,
+        h: 8 * s,
+        anchor_x: 2 * s,
+        anchor_y: 7 * s,
     });
     set
 }
@@ -517,7 +538,8 @@ fn main() -> abstracttui::base::Result<()> {
 
                 let t = theme.get().tokens;
                 IsoView::new(map.clone(), tiles.clone(), sprites.clone())
-                    .geometry(TileGeometry::default())
+                    .geometry(geometry())
+                    .supersample(SCALE)
                     .focus(f.0, f.1)
                     .mode(mode)
                     .background(t.surface)

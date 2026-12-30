@@ -42,6 +42,12 @@ struct Rig {
 }
 
 fn rig() -> Rig {
+    rig_at(1)
+}
+
+/// `ss > 1`: the same scene with `ss`x-scaled geometry under
+/// `supersample(ss)` — identical on-screen tile extent, antialiased.
+fn rig_at(ss: u32) -> Rig {
     let map = Rc::new(RefCell::new(IsoMap::new(6, 6, Tile::new(0, 0))));
     map.borrow_mut().set(TileCoord::new(2, 2), Tile::new(1, 0));
     let tiles = Rc::new(checker_tiles());
@@ -56,8 +62,14 @@ fn rig() -> Rig {
     let t = default_theme().tokens;
     let mut tree = UiTree::new(SIZE);
     let (_root, ()) = create_root(|cx| {
+        let base = TileGeometry::default();
         let view = IsoView::new(map, tiles, sprites)
-            .geometry(TileGeometry::default())
+            .geometry(TileGeometry {
+                tile_w: base.tile_w * ss,
+                tile_h: base.tile_h * ss,
+                elevation_step: base.elevation_step * ss,
+            })
+            .supersample(ss)
             .focus(2.5, 2.5)
             .mode(MosaicMode::HalfBlock)
             .background(abstracttui::base::Rgba::rgb(10, 10, 20))
@@ -220,4 +232,28 @@ fn an_interactive_scene_owns_left_drags() {
     let mut r = rig();
     draw(&mut r.tree);
     assert!(r.tree.press_probe_at(Point::new(16, 8)).drag_owner);
+}
+
+#[test]
+fn supersampling_blends_edges_without_moving_picks_or_honesty() {
+    // Same scene, same extent: 2x geometry under supersample(2). The
+    // box filter must change edge cells, and NOTHING else may move —
+    // determinism holds, the honesty counters match, and the center
+    // cell still picks tile (2, 2).
+    let mut plain = rig();
+    let mut smooth = rig_at(2);
+    let fa = draw(&mut plain.tree);
+    let fb = draw(&mut smooth.tree);
+    assert_ne!(fa, fb, "antialiasing must reach the cells");
+    assert_eq!(fb, draw(&mut smooth.tree), "same props, same cells");
+
+    let st = smooth.stats.get();
+    assert_eq!(st.missing, 0, "{st:?}");
+    assert_eq!(st.sprites, 1, "{st:?}");
+    assert_eq!(st.tiles, plain.stats.get().tiles, "same culled extent");
+
+    mouse(&mut smooth.tree, MouseKind::Down(MouseButton::Left), 16, 8);
+    mouse(&mut smooth.tree, MouseKind::Up(MouseButton::Left), 16, 8);
+    let ev = smooth.events.borrow();
+    assert_eq!(ev[0].coord, TileCoord::new(2, 2), "{ev:?}");
 }
