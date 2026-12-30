@@ -56,6 +56,7 @@
 
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::time::Duration;
 
 use crate::layout::{Dimension, Edges, Style as LayoutStyle};
 use crate::reactive::{Scope, Signal};
@@ -67,6 +68,9 @@ use crate::ui::{
 
 use super::feed::{Feed, FeedItem, FeedState};
 use super::scroll::Scroll;
+
+#[path = "disclosure_motion.rs"]
+mod motion;
 
 /// The body builder: called once per EXPANSION with the body's
 /// generation scope (disposed on fold).
@@ -88,6 +92,7 @@ pub struct Disclosure {
     folded: Option<Signal<bool>>,
     initially_folded: bool,
     max_body_rows: i32,
+    motion: Duration,
     layout: Option<LayoutStyle>,
     on_toggle: Option<Box<dyn FnMut(bool)>>,
 }
@@ -106,6 +111,7 @@ impl Disclosure {
             folded: None,
             initially_folded: true,
             max_body_rows: 8,
+            motion: Duration::ZERO,
             layout: None,
             on_toggle: None,
         }
@@ -197,6 +203,26 @@ impl Disclosure {
     /// body takes its natural height with no scroll region.
     pub fn max_body_rows(mut self, rows: i32) -> Disclosure {
         self.max_body_rows = rows;
+        self
+    }
+
+    /// Animate the fold: the body's height eases (EaseOut, the drawer
+    /// precedent) between 0 and its settled height over `d` instead of
+    /// jumping. `Duration::ZERO` (the default) is today's instant
+    /// behavior, byte for byte.
+    ///
+    /// Mechanics worth knowing: a motion body always routes through the
+    /// internal [`Scroll`] (it both MEASURES the natural height and
+    /// CLIPS the overflow mid-flight), so an UNCAPPED motion body
+    /// reserves the same one-cell scrollbar gutter a capped body does.
+    /// On fold the body stays mounted until the flight lands, then
+    /// unmounts (per-generation state still dies with the fold); a card
+    /// that MOUNTS unfolded eases open from one row — the progressive
+    /// entrance. Fold INTENT is instant everywhere it is read: the
+    /// glyph, the a11y value and `on_toggle` all switch when the user
+    /// acts, not when the flight lands.
+    pub fn motion(mut self, d: Duration) -> Disclosure {
+        self.motion = d;
         self
     }
 
@@ -375,10 +401,24 @@ impl Disclosure {
         };
 
         let cap = self.max_body_rows;
+        let fold_motion = self.motion;
         // The measured body extent, durable across fold cycles (a
         // re-expand warm-starts at its last height instead of the cap).
         let extent: Signal<(i32, i32)> = cx.signal((0, 0));
         let body_region = make_body.take().map(|mut build| {
+            if !fold_motion.is_zero() {
+                return motion::animated_body_region(
+                    cx,
+                    build,
+                    folded,
+                    extent,
+                    cap,
+                    fold_motion,
+                    tokens,
+                    text_fg,
+                    ground,
+                );
+            }
             dyn_view_scoped(
                 LayoutStyle::default()
                     .width(Dimension::Percent(1.0))
@@ -555,3 +595,7 @@ fn draw_header(
 #[cfg(test)]
 #[path = "disclosure_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "disclosure_motion_tests.rs"]
+mod motion_tests;
