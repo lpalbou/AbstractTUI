@@ -203,25 +203,23 @@ same dependency discipline, public core API only —
 [ADR-0004](docs/adr/0004-extension-packaging.md)):
 
 ```sh
-cargo add abstracttui-graph      # 0.12 — graph auto-layout + GraphView
-cargo add abstracttui-mermaid    # 0.12 — mermaid subset renderer
+cargo add abstracttui-graph      # 0.13 — graph auto-layout + GraphView
+cargo add abstracttui-mermaid    # 0.13 — mermaid subset renderer
 ```
 
-**What's new in 0.13.0:** the professional-app layer —
-`app::CommandPalette` puts a fuzzy-filtered, keyboard-first palette
-over the actions registry (`cargo run --example palette`); context
-menus wear a border that is visible in every theme (the new
-`border_raised` token, audited at 3:1 on raised surfaces) and their
-highlight follows the pointer on real terminals (the engine arms
-mouse-motion reporting only while a popup is open); gradient text
-ink ramps a `GradientSpec` through plain text or a bigtext headline
-(`cargo run --example effects`); panel chrome you can click —
-STROKE ACTIONS put interactive runs on a `Block`'s own border
-(`.title_action` / `.footer_action` + `.on_action`;
-`cargo run --example panels`); and a five-theme professional set —
-graphite, oxford, pine, porcelain, sage — bringing the audited
-registry to 31 themes (`--theme abstract-graphite` on any example).
-See the [changelog](CHANGELOG.md#0130---2026-12-30).
+**What's new in 0.14.0:** windows — movable, resizable panels inside
+the terminal. `app::Windows` puts framed windows with a header bar
+(minimize `─`, maximize `□`, close `✕`) over the page: drag the header
+to move, drag a side, the bottom or a corner to resize (usual window
+strategy — the edge you grab is the axis you size), click anywhere to
+raise; keys follow the raise, a minimized window collapses to its
+header bar, and `WindowHandle` drives all of it programmatically
+(`cargo run --example windows`). `Disclosure::motion(Duration)` gives
+the fold/unfold card an eased flight — the body grows and shrinks
+instead of snapping, and `Duration::ZERO` is the instant path, byte
+for byte. Plus two small disposal-safety conveniences: `Scope::after`
+(a timer that silently doesn't fire if its scope died) and
+`Toast::WRAP_CAP`. See the [changelog](CHANGELOG.md#0140---2026-12-30).
 
 ## Run the examples
 

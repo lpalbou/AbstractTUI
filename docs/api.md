@@ -50,7 +50,11 @@ hands your component a ready `Scope`.) Two time-aware helpers round out the
 module: `animate(cx, source, easing, duration)` returns a signal following
 `source` through eased transitions (settled values cost zero frames), and
 `after(delay, f)` runs a one-shot closure on the UI thread, costing zero
-wakeups until due.
+wakeups until due. `Scope::after(delay, f)` is its disposal-safe twin:
+the closure runs only if the scope is still alive at the deadline, so a
+delayed action whose pane closed silently does not fire — reach for the
+scope-owned form whenever the callback touches signals or layers the
+scope owns.
 
 Timers arm AND fire against the loop's clock, never a stray wall-clock
 read: inside a driven turn the driver publishes its (injectable) clock,
@@ -371,7 +375,7 @@ outlier is `Drawer::bind(Signal<bool>)`. The catalog:
 - **Tabs** — tab bar over lazily mounted panels; only the active panel is mounted.
 - **PageHost** — the page-level tab host: N FULL pages behind one themed tab bar, exactly one mounted (see [its own section](#widgetspagehost--the-page-level-tab-host) below).
 - **DrawerDock** — the right-edge drawer rail: always-visible semantic keyboard tabs rendered portably as stacked graphemes, each fronting a docked side panel — at most one open, fully collapsed to the bare rail otherwise, with reactive badge dots (see [its own section](#widgetsdrawerdock--the-right-edge-drawer-rail) below).
-- **Disclosure** — the fold/unfold card: a one-row title header (glyph + truncating title + muted detail slot) that expands a body in place. Click or Enter/Space toggles; `max_body_rows` caps the body behind a scrollbar; state is widget-internal (`initially_folded`) or app-owned (`folded(Signal<bool>)`).
+- **Disclosure** — the fold/unfold card: a one-row title header (glyph + truncating title + muted detail slot) that expands a body in place. Click or Enter/Space toggles; `max_body_rows` caps the body behind a scrollbar; state is widget-internal (`initially_folded`) or app-owned (`folded(Signal<bool>)`); `motion(Duration)` eases the body open and shut instead of snapping (see the Disclosure section below).
 - **FilePicker** — directory browser for modals and attach flows: breadcrumb header, type-to-filter input, entry rows with kind glyphs and an optional size column, opt-in multi-select, `on_pick(Vec<String>)`; entries come from the pluggable `FileSource` seam (see [the file-attachments section](#file-attachments--paste-intercept-drop-classifier-filepicker) below).
 - **Scroll** — clipped viewport over oversized content, mounted once so state, focus, and hit testing survive scrolling. The content extent is measured by the layout solver (`content_size` is an optional override) and can be read back through `extent_signal`; `follow_tail` binds the pinned-to-bottom idiom; `scrollbar_auto_hide` hides the bar while content fits, and `scrollbar_width` widens its reserved gutter.
 - **SplitPane** — resizable docked splits: two children, `vertical` (`│` divider) or `horizontal` (`─`), the divider dragged by mouse (pointer capture holds the drag outside the strip) or focused and nudged by arrows (Shift ×5; Enter collapses the second pane and restores it). The position is an app-owned `Signal<Option<i32>>` (first-pane cells; `None` solves to half and backfills) so saving and restoring a layout is one line; `min_first`/`min_second` floors re-clamp on every drag and resize; children stay mounted; splits nest. `cargo run --example splits`.
@@ -1343,6 +1347,17 @@ fn cycle_card(cx: Scope, n: usize, reasoning_md: &str) -> View {
 }
 ```
 
+`motion(Duration)` animates the fold: the body's rows ease open and
+shut (EaseOut, retargetable mid-flight) instead of snapping. Intent
+stays INSTANT — the glyph flips, the a11y row updates and `on_toggle`
+fires at the click; only the rows fly. A folding body stays mounted
+until the flight lands, then unmounts (the folded card still costs
+zero idle work — a settled flight leaves no frame task). The animated
+body always rides a `Scroll`, so an UNCAPPED motion body pays the
+one-cell scrollbar gutter that a capped one already pays;
+`motion(Duration::ZERO)` (the default) is the instant path, byte for
+byte. ~160 ms reads as deliberate without feeling slow.
+
 #### The message-card recipe (Feed + Disclosure semantics)
 
 A hub/chat transcript wants Feed virtualization AND per-card fold —
@@ -2230,7 +2245,9 @@ Around the core loop the module provides:
   `Toast::show_tone`) — wear a `▌` tone bar and glyph (`ℹ ✓ ▲ ✕`) in the
   semantic ink (the `Tone` vocabulary `Badge` speaks) with per-tone
   default durations (4/3/6/8 s — calm news leaves sooner, failures stay
-  readable), and long messages word-wrap onto continuation rows.
+  readable), and long messages word-wrap onto continuation rows at
+  `Toast::WRAP_CAP` columns (44; narrower viewports wrap sooner), a
+  published constant so message composers can predict the fold.
   `Toast::show` remains the neutral one-row chip. Every toast joins the
   top-right STACK: simultaneous chips rest one under another and close
   rank when one departs — `cargo run --example toasts` shows all of it.
@@ -2493,6 +2510,53 @@ state-name binding convention in the widgets intro — its state word
 would be "open", which reads like a verb; renaming would be breaking
 and is not planned.) See `examples/shell.rs` (the 'i'/'g' drawers) and
 `examples/drawers.rs`.
+
+## app::Windows — movable panels
+
+Windows put framed, draggable panels OVER the page — a dashboard whose
+tools float, an inspector you pull aside, a monitor you park in a
+corner. Each window is an overlay layer with a one-row header bar
+(accent-barred when active) and a frame; the body holds any view with
+full layout, focus and scrolling:
+
+```rust,ignore
+let windows = Windows::new(cx, &overlays);        // once, at mount
+let health = Window::new("health")
+    .at(Rect::new(76, 4, 42, 16))                 // or .size(w, h) to cascade
+    .on_close(|| log("health closed"))
+    .content(|cx| health_panel(cx))               // FnOnce(Scope) -> View
+    .open(&windows, cx);
+```
+
+The mouse drives everything the way a desktop does:
+
+- **Move** — drag the header anywhere; the drag follows the pointer
+  outside the frame (pointer capture), and dragging a maximized window
+  restores it under the cursor first.
+- **Resize** — drag a side stroke for one axis, the bottom row for
+  height, a corner for both; the grabbed edge moves, the opposite edge
+  stays pinned, and the frame floors at 12×2 so the header stays
+  reachable.
+- **Raise** — press anywhere in a window; keys follow the raise (the
+  focused tree of the topmost window owns the keyboard).
+- **Buttons** — minimize `─` collapses to the header bar (the window
+  holds no focus while minimized), maximize `□` fills the viewport
+  (`❐` restores), close `✕` removes the window. On narrow frames the
+  buttons drop off right-to-left rather than overlap the title.
+
+`WindowHandle` is the programmatic face: `raise()`, `minimize()`,
+`maximize()`, `restore()`, `close()`, `set_bounds(rect)`, plus
+`bounds()`, `mode()` and `is_open()` to read state. `on_close` fires
+exactly once no matter how the window dies — button, handle or scope
+disposal. Content keeps its NATURAL height and the frame clips the
+surplus (a window is a viewport, not a press): a body that wants more
+rows than the window has is cut at the frame, never crushed; give the
+body a `Scroll` when the content should scroll instead. Windows live
+in their own z-band (100–899) below modals and toasts; viewport
+resizes re-clamp every window so headers stay on screen. Escape never
+closes a window — close is a deliberate act. `cargo run --example
+windows` (drag, resize, minimize, the animated fold, and `n` reopening
+a closed window).
 
 ## app::CommandPalette — the searchable command list
 

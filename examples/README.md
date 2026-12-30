@@ -54,6 +54,7 @@ the previous one:
 | 5 · content + live data | `voice_mock.rs` | push-to-talk, dB meter, band spectrum, scope — no audio needed |
 | 6 · the app shell | `shell.rs` | `PageHost` full pages behind one tab bar + `Drawer` panels from both edges |
 | 6 · the app shell | `drawers.rs` | the drawer system alone: modal inspector vs passive nav panel |
+| 6 · the app shell | `windows.rs` | movable windows (`Windows`): drag headers, resize from edges and corners, minimize/maximize/close buttons, raise-on-click with keys following, and a `Disclosure` with the animated fold inside one |
 | 6 · the app shell | `dashboard/` | the flagship capstone: charts, log tail, sortable table, toasts, modal, pane nav |
 | 7 · graphics + 3D | `images.rs` | four mosaic families, dithering, pixel-protocol placement |
 | 7 · graphics + 3D | `avatar.rs` | procedural Halo/Hover, observed poses, voice level and cancellable motion (`--features avatar`) |
@@ -616,6 +617,24 @@ while the inspector is open.
 - Looks like: a live page dimming under an opaque right panel sliding
   in; the left panel floats over it undimmed, keys staying with the
   page until clicked.
+
+## windows
+
+Movable windows over a live page: an event feed streaming inside a
+`Scroll`, a notes form (two inputs and a checkbox whose state survives
+minimize), and a health monitor holding a `Disclosure` with the
+animated fold (`motion(160ms)`). Drag any header to move its window —
+the drag follows the pointer outside the frame; drag a side stroke,
+the bottom row or a corner to resize (the grabbed edge moves, the far
+edge stays pinned, 12×2 floor); click anywhere to raise, and the
+keyboard follows the raise. Header buttons: minimize `─` collapses to
+the bar, maximize `□` fills the viewport (`❐` restores — or drag the
+header to restore under the cursor), close `✕` fires `on_close` once.
+Content taller than its window clips at the frame, never crushes.
+
+- Keys: drag headers/edges · click to raise · `n` reopen notes ·
+  `t` theme · `q` quit.
+- Needs: any tty; a mouse for dragging and the header buttons.
 
 ## dashboard
 

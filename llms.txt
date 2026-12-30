@@ -10,8 +10,10 @@
 > convention: single click selects, Enter or engine-synthesized double-click activates),
 > an app-shell vocabulary
 > (a page-level tab host, edge-anchored drawer panels — both hosting full pages —
-> resizable split panes with draggable dividers and app-owned positions, and a
-> keyed virtualized tree view with lazy children),
+> resizable split panes with draggable dividers and app-owned positions, a
+> keyed virtualized tree view with lazy children, and movable WINDOWS over the
+> page: header-bar drag, edge/corner resize, minimize/maximize/close buttons,
+> raise-on-click with the keyboard following the raise),
 > 31 built-in themes over 37
 > contrast-audited semantic design tokens with a drop-in theme-switcher control
 > (grouped dark/light menu with live preview, or a one-click mode toggle that

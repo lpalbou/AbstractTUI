@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-30
+
+Windows: movable, resizable, minimizable panels inside the terminal —
+a window manager over the overlay compositor — plus an animated fold
+for `Disclosure` and two disposal-safety conveniences the downstream
+consoles asked for. The extension crates move to 0.13.0 for the new
+engine floor, with no API change.
+
+### Added
+
+- **`app::Windows`** — draggable windows over the page. `Windows::new(cx,
+  &overlays)` opens a manager; `Window::new("title").at(rect).content(|cx| …)
+  .open(&windows, cx)` puts a framed, header-barred window on screen that
+  can hold any view. The header carries minimize `─`, maximize `□` (restore
+  `❐`) and close `✕` buttons and drags the window anywhere (pointer capture
+  holds the drag outside the frame; dragging a maximized window restores it
+  under the cursor). Frames resize from the side strokes (one axis), the
+  bottom row (height) and the corners (both axes), pinning at a 12×2
+  minimum with the usual moving-edge strategy. Clicking anywhere raises;
+  keys follow the raise; a minimized window collapses to its header bar
+  and holds no focus. `WindowHandle` drives everything programmatically
+  (`raise`/`minimize`/`maximize`/`restore`/`close`/`set_bounds`/`bounds`/
+  `mode`), `on_close` fires exactly once however the window dies, and
+  windows live in their own z-band (100–899) below modals and toasts.
+  `cargo run --example windows`.
+- **`Disclosure::motion(Duration)`** — the animated fold. The body eases
+  open and shut (EaseOut) instead of snapping; intent stays instant
+  (glyph, a11y row and `on_toggle` fire at the click) while the rows fly;
+  a folding body stays mounted until the flight lands, then unmounts;
+  `motion(Duration::ZERO)` is the instant path, byte for byte. The demo
+  window "health" folds its details this way.
+- **`Scope::after(delay, f)`** — a one-shot timer owned by its scope: the
+  callback runs only if the scope is still alive at the deadline, so a
+  toast outliving its tab or a debounce whose pane closed silently does
+  not fire instead of touching disposed nodes.
+- **`Toast::WRAP_CAP`** — the toned-chip wrap cap (44 columns) is now a
+  published constant, so message composers can predict the fold.
+- **`LayerHandle::set_bounds` / `set_z` / `z`** — overlay layers can now
+  be moved, resized and restacked live; `Overlays` routes mouse drag and
+  release to the layer tree holding pointer capture even outside its
+  bounds, which is what makes window dragging and resizing feel right.
+
+### Fixed
+
+- A window body whose content wants more rows than the window has now
+  clips at the frame instead of letting flex crush the first one-row
+  children (labels) to nothing: window content keeps its natural height
+  and the frame is the viewport onto it.
+
 ## [0.13.0] - 2026-12-30
 
 The professional-app layer: a command palette over the actions registry,

@@ -3,7 +3,7 @@ name: abstracttui
 description: Build terminal interfaces with the abstracttui Rust library. Use for reactive widgets, application shells, Markdown and chat panels, keyboard and mouse controls, or terminal rendering.
 license: MIT
 metadata:
-  package-version: "0.12.0"
+  package-version: "0.14.0"
 ---
 
 # Use AbstractTUI
@@ -14,7 +14,7 @@ Chat widgets do not make network calls or load models.
 
 ## Workflow
 
-1. Add `abstracttui = "0.13"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
+1. Add `abstracttui = "0.14"` to your Cargo dependencies. Use `abstracttui::prelude::*`.
 2. Create `App::new(Size::new(width, height))`, then `app.mount(move |cx| { ... })?`.
 3. Allocate persistent state with `cx.signal(value)` outside reactive child rebuilds.
    Read signals inside `Element::dyn_child` to rebuild only their dependent region.
@@ -50,7 +50,15 @@ Chat widgets do not make network calls or load models.
 - `app::CommandPalette`: `CommandPalette::new(&actions).open(cx)` — fuzzy-filtered,
   keyboard-first palette over the `Actions` registry, chords right-aligned.
 - `app::Toast`: fire-and-forget notices (`Toast::info/ok/warn/error`), stacked
-  top-right, semantic inks, long messages wrap.
+  top-right, semantic inks, long messages wrap at `Toast::WRAP_CAP` (44) columns.
+- `app::Windows`: movable windows over the page — `Windows::new(cx, &overlays)`
+  once, then `Window::new("title").at(rect).content(|cx| view).open(&windows, cx)`.
+  Headers drag, frames resize from edges/corners (12×2 floor), buttons
+  minimize/maximize/close, clicks raise and keys follow the raise; drive it
+  programmatically through `WindowHandle`. Content taller than the window
+  clips at the frame — put a `Scroll` in the body when it should scroll.
+- `Disclosure`: the fold/unfold card; `.motion(Duration)` eases the body open
+  and shut (intent stays instant; `Duration::ZERO` = the snap path).
 - Theming: 31 audited built-in themes; expose a `--theme <id>` flag and call
   `set_theme_by_id(&id)` (never an environment variable), or mount the drop-in
   `ThemeSwitcher`. Gradient headlines: `BigTextStyle::ink_gradient(&GradientSpec)`.
@@ -130,6 +138,15 @@ screen-copy fallback. See [the API](../../docs/api.md#feed--logical-content-sele
   `overlays.on_outside_press(modal.layer(), ...)` to route the press through an
   unsaved-changes guard. Read `modal.layer().is_alive()` rather than tracking
   "modal open" yourself.
+- `Modal::close()` and `LayerHandle::remove()` are idempotent: closing an
+  already-closed modal or removing a dead layer is a no-op, so teardown paths
+  may call them unconditionally.
+- A delayed callback that touches scope-owned state belongs on
+  `cx.after(delay, f)` (fires only if the scope is still alive), not the free
+  `reactive::after`.
+- Deterministic tests: `Driver::set_clock(...)` injects the loop clock, so
+  timers, animation flights and toast durations run on a scripted timeline
+  (`reactive::run_frame_tasks(now)` / `run_due_timers(now)` in bare rigs).
 - Terminal image support depends on the terminal; use cell-based rendering when
   pixel protocols are unavailable. The library supplies presentation, not speech
   synthesis, microphone recognition or an assistant service.
