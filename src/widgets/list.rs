@@ -976,14 +976,24 @@ impl List {
                                 if let Some(rich) =
                                     rich_items_inner.as_ref().and_then(|v| v.get(idx))
                                 {
-                                    let shaped = rich.wrap(text_w.max(0));
+                                    // SINGLE-LINE shaping, not wrap: a
+                                    // row truncates at the column like
+                                    // its plain twin, and a leading
+                                    // "  " gutter span keeps marker
+                                    // columns aligned (wrap drops
+                                    // whitespace at line starts).
+                                    let line = rich
+                                        .lines
+                                        .first()
+                                        .map(|l| l.truncate_ellipsis(text_w.max(0)))
+                                        .unwrap_or_default();
                                     // Hover ink reaches rich rows too —
                                     // it is the row's BASE ink, so spans
                                     // that set their own `fg` still win.
                                     draw_rich_lines(
                                         canvas,
                                         crate::base::Rect::new(rect.x, y, text_w, 1),
-                                        shaped.lines.iter().take(1),
+                                        std::iter::once(&line),
                                         if selected {
                                             sel_fg
                                         } else if hot_zone.is_some() {

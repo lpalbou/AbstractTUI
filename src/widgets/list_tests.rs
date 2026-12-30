@@ -852,6 +852,71 @@ fn rich_items_render_styled_body() {
 }
 
 #[test]
+fn rich_rows_keep_leading_whitespace_and_truncate_like_their_plain_twins() {
+    use crate::render::rich::{RichLine, RichText, Span};
+    use crate::render::Style as Ink;
+    let t = default_theme().tokens;
+    // A marker gutter: "\u{25cf} " on the current row, "  " on the rest —
+    // the classic two-cell column. Row 2 is wider than the list.
+    let (_root, mut tree) = mount_widget(Size::new(20, 4), |cx| {
+        let rich = vec![
+            RichText::from_lines(vec![RichLine::from_spans(vec![
+                Span::plain("\u{25cf} "),
+                Span::new("alpha", Ink::new().fg(t.accent)),
+            ])]),
+            RichText::from_lines(vec![RichLine::from_spans(vec![
+                Span::plain("  "),
+                Span::plain("beta"),
+            ])]),
+            RichText::from_lines(vec![RichLine::from_spans(vec![
+                Span::plain("  "),
+                Span::plain("a very long workflow label"),
+            ])]),
+        ];
+        Element::new()
+            .style(
+                LayoutStyle::default()
+                    .width(Dimension::Percent(1.0))
+                    .height(Dimension::Percent(1.0)),
+            )
+            .child(
+                List::of(["\u{25cf} alpha", "  beta", "  a very long workflow label"])
+                    .rich_items(rich)
+                    .element(cx, &t)
+                    .build(),
+            )
+            .build()
+    });
+    crate::reactive::flush_effects();
+    tree.layout();
+    let canvas = render(&mut tree, Size::new(20, 4));
+    let r0 = canvas.row_text(0);
+    let r1 = canvas.row_text(1);
+    let r2 = canvas.row_text(2);
+    // The gutter survives: both labels start in the SAME column
+    // (char positions — the marker glyph is multi-byte).
+    let col = |row: &str, word: &str| {
+        let bytes = row.find(word).unwrap();
+        row[..bytes].chars().count()
+    };
+    assert_eq!(
+        col(&r0, "alpha"),
+        col(&r1, "beta"),
+        "marker gutter aligns rich rows: {r0:?} vs {r1:?}"
+    );
+    // The long row truncates at the column with an ellipsis — the
+    // plain twin's semantics, not a word-boundary wrap cut.
+    assert!(
+        r2.trim_end().ends_with('\u{2026}'),
+        "overflow truncates with an ellipsis: {r2:?}"
+    );
+    assert!(
+        r2.contains("a very"),
+        "leading gutter intact on the truncated row: {r2:?}"
+    );
+}
+
+#[test]
 fn scroll_to_tail_keeps_row_in_viewport() {
     let t = default_theme().tokens;
     let mut scroll_req = None;

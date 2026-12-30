@@ -137,6 +137,54 @@ impl RichLine {
         self.spans.iter().map(|s| s.text.as_str()).collect()
     }
 
+    /// The line cut to `max_width` columns with a trailing `…`, span
+    /// styles preserved — [`text::truncate_ellipsis`]'s semantics for
+    /// styled text. This is the SINGLE-LINE shaping: unlike
+    /// [`RichText::wrap`], leading whitespace spans survive (a `"  "`
+    /// gutter span keeps a marker column aligned across rows), and the
+    /// cut lands at the width, never at a word boundary short of it.
+    pub fn truncate_ellipsis(&self, max_width: i32) -> RichLine {
+        if max_width <= 0 {
+            return RichLine::new();
+        }
+        if self.width() <= max_width {
+            return self.clone();
+        }
+        // The line is too wide, so a cut is certain: reserve the
+        // ellipsis column up front (the plain path's budget rule).
+        let budget = max_width - 1;
+        let mut out = RichLine::new();
+        let mut used = 0i32;
+        for span in &self.spans {
+            let w = span.width();
+            if used + w <= budget {
+                out.spans.push(span.clone());
+                used += w;
+                continue;
+            }
+            // The crossing span: grapheme-prefix it into the budget,
+            // then the ellipsis wears this span's style.
+            let mut cut = span.clone();
+            let mut kept = String::new();
+            let mut kw = 0i32;
+            for cluster in
+                unicode_segmentation::UnicodeSegmentation::graphemes(span.text.as_str(), true)
+            {
+                let cw = text::width(cluster);
+                if used + kw + cw > budget {
+                    break;
+                }
+                kept.push_str(cluster);
+                kw += cw;
+            }
+            kept.push('…');
+            cut.text = kept;
+            out.spans.push(cut);
+            break;
+        }
+        out
+    }
+
     /// Builds a line from a plain string tinted by a [`text::Highlighter`],
     /// with `map` turning token kinds into style patches (the theme hook —
     /// render stays theme-agnostic). Bytes outside every token get

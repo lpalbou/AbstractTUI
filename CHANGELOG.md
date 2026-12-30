@@ -55,6 +55,13 @@ engine floor, with no API change.
   clips at the frame instead of letting flex crush the first one-row
   children (labels) to nothing: window content keeps its natural height
   and the frame is the viewport onto it.
+- `List` rich rows (`rich_items`) now truncate like their plain twins
+  instead of word-wrapping and showing the first wrapped segment: a
+  leading whitespace span survives (a `"  "` marker gutter stays
+  aligned across plain and rich rows) and overflow cuts at the column
+  with an ellipsis, never at a word boundary short of it. The new
+  single-line shaping is public as `RichLine::truncate_ellipsis`
+  (span styles preserved; the ellipsis wears the cut span's style).
 
 ## [0.13.0] - 2026-12-30
 
