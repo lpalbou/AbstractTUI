@@ -122,6 +122,21 @@ impl Scope {
         Scope { id }
     }
 
+    /// Arm a one-shot timer OWNED by this scope: `f` runs only if the
+    /// scope is still alive when the delay elapses. This is the
+    /// disposal-safe [`super::after`] — a toast that outlives its tab,
+    /// a debounce whose pane closed, a delayed focus on a dismissed
+    /// dialog all silently don't fire instead of touching dead nodes.
+    /// (A recycled scope slot counts as dead: liveness is checked by
+    /// generation, not by slot.)
+    pub fn after(self, delay: std::time::Duration, f: impl FnOnce() + 'static) {
+        super::after(delay, move || {
+            if self.is_alive() {
+                f();
+            }
+        });
+    }
+
     /// Register a cleanup on THIS scope (explicit target). For "cleanup
     /// before my effect re-runs", use the free function
     /// [`super::runtime::on_cleanup`] inside the effect body instead.

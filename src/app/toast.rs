@@ -55,11 +55,17 @@ const GAP: i32 = 1;
 /// Toned-chip prefix: `▌ g ` (bar, space, glyph, space).
 const PREFIX: i32 = 4;
 /// Toned-chip wrap cap — chips are glanceable, not documents.
-const WRAP_CAP: i32 = 44;
+const WRAP_CAP: i32 = Toast::WRAP_CAP;
 
 impl Toast {
     /// Default duration for [`Toast::info`].
     pub const INFO_DURATION: Duration = Duration::from_secs(4);
+
+    /// The column cap a toned chip wraps its message at (narrow
+    /// viewports wrap sooner: `viewport.w - 6` rules below this).
+    /// Published so callers composing messages can predict the fold
+    /// instead of hard-coding the number.
+    pub const WRAP_CAP: i32 = 44;
     /// Default duration for [`Toast::ok`].
     pub const OK_DURATION: Duration = Duration::from_secs(3);
     /// Default duration for [`Toast::warn`].

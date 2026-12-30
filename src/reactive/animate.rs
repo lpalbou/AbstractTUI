@@ -295,6 +295,31 @@ mod tests {
     }
 
     #[test]
+    fn scope_after_fires_alive_and_stays_silent_disposed() {
+        let (_root, ()) = create_root(|cx| {
+            use std::cell::Cell;
+            use std::rc::Rc;
+            let fired = Rc::new(Cell::new(0));
+
+            let live = cx.child();
+            let f = fired.clone();
+            live.after(Duration::from_millis(5), move || f.set(f.get() + 1));
+
+            let dead = cx.child();
+            let f = fired.clone();
+            dead.after(Duration::from_millis(5), move || f.set(f.get() + 10));
+            dead.dispose();
+
+            run_due_timers(Instant::now() + Duration::from_millis(20));
+            assert_eq!(
+                fired.get(),
+                1,
+                "the live scope's timer fires once; the disposed scope's never"
+            );
+        });
+    }
+
+    #[test]
     fn retarget_mid_flight_starts_from_current_value() {
         let (_root, ()) = create_root(|cx| {
             let source = cx.signal(0.0f32);
